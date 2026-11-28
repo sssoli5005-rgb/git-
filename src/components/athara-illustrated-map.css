@@ -15,7 +15,7 @@
   position:relative; width:100%; aspect-ratio:3 / 2; min-height:0;
   overflow:hidden; isolation:isolate; direction:ltr;
   border:3px solid #bd914b; border-radius:8px;
-  background:#d5a85f url("/heritage-experiences/egypt-map.webp") center / 100% 100% no-repeat;
+  background:#d5a85f url("/heritage-experiences/egypt-map.svg") center / 100% 100% no-repeat;
   box-shadow:inset 0 0 22px #20120566,0 10px 28px #0007;
 }
 .athara-illustrated-map:after {
@@ -72,3 +72,5 @@
 @media(prefers-reduced-motion:reduce) {
   .athara-illustrated-map-pin { animation:none; transition:none; }
 }
+
+.athara-map-ai-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:14px;padding:11px 18px;border:1px solid #e5c17c;border-radius:8px;background:linear-gradient(135deg,#78512b,#3d2a19);color:#fff0cf;font:700 14px inherit;cursor:pointer;box-shadow:0 4px 14px #0005;transition:transform .18s,filter .18s}.athara-map-ai-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.15)}.athara-map-ai-button:disabled{opacity:.65;cursor:wait}.athara-map-ai-answer{margin-top:12px;padding:16px 18px;border:1px solid #c49a59;border-radius:9px;background:linear-gradient(135deg,#302315,#1d1710);color:#f3e1bd;box-shadow:0 6px 20px #0004}.athara-map-ai-answer strong{color:#eac77f;letter-spacing:.08em}.athara-map-ai-answer p{margin:9px 0 0;line-height:1.95;white-space:pre-wrap}.athara-map-ai-error{color:#f0b6a2;font-size:13px}
