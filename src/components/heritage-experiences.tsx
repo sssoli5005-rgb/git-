@@ -580,6 +580,9 @@ export function HeritageExperiences() {
   const [selectedSite, setSelectedSite] = useState(sites[0].id);
   const [selectedMapPin, setSelectedMapPin] = useState("giza");
   const [mapCategory, setMapCategory] = useState<keyof typeof mapLegendNames.en>("all");
+  const [mapAiText, setMapAiText] = useState("");
+  const [mapAiLoading, setMapAiLoading] = useState(false);
+  const [mapAiError, setMapAiError] = useState("");
   const [period, setPeriod] = useState("all");
   const [firstArtifact, setFirstArtifact] = useState("djoser");
   const [secondArtifact, setSecondArtifact] = useState("khufu");
@@ -609,6 +612,18 @@ export function HeritageExperiences() {
     } catch {
       // Keep the current session usable if browser storage is unavailable.
     }
+  };
+  const explainMapSite = async () => {
+    setMapAiLoading(true); setMapAiError(""); setMapAiText("");
+    const labels = { ar: ["اشرح لي الموقع بالذكاء الاصطناعي", "جاري إعداد الشرح…", "تعذر إعداد الشرح حاليًا. حاول مرة أخرى."], en: ["Explain this site with AI", "Preparing the explanation…", "The explanation is temporarily unavailable. Please try again."], fr: ["Expliquer ce site avec l’IA", "Préparation de l’explication…", "Explication temporairement indisponible. Réessayez."], de: ["Diesen Ort mit KI erklären", "Erklärung wird erstellt…", "Die Erklärung ist momentan nicht verfügbar. Bitte erneut versuchen."], es: ["Explicar este sitio con IA", "Preparando la explicación…", "La explicación no está disponible temporalmente. Inténtalo de nuevo."], it: ["Spiega questo sito con l’IA", "Preparazione della spiegazione…", "Spiegazione temporaneamente non disponibile. Riprova."], ru: ["Объяснить это место с помощью ИИ", "Подготавливаем объяснение…", "Объяснение временно недоступно. Попробуйте ещё раз."], ja: ["AIでこの遺跡を解説", "解説を準備しています…", "解説を一時的に利用できません。もう一度お試しください。"], zh: ["使用 AI 讲解此遗址", "正在准备讲解…", "讲解暂时不可用，请重试。"] } as const;
+    const copy = labels[lang as keyof typeof labels] ?? labels.en;
+    try {
+      const reference = [currentSite.region, currentSite.period, ...currentSite.events.map((event) => `${event.date}: ${event.title}. ${event.detail}`)].join("\\n");
+      const response = await fetch("/api/guide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: lang, mode: "story", artifact: currentSite.name, reference }) });
+      const payload = await response.json();
+      if (!response.ok || typeof payload?.answer !== "string") throw new Error("guide unavailable");
+      setMapAiText(payload.answer);
+    } catch { setMapAiError(copy[2]); } finally { setMapAiLoading(false); }
   };
   const startQuiz = () => {
     setQuestionIndex(0);
@@ -716,6 +731,9 @@ export function HeritageExperiences() {
                 <div className="athara-map-detail">
                   <Landmark size={20} /><div><strong>{currentSite.name}</strong><p>{currentSite.region} · {c[currentSite.period as keyof typeof c]}</p><small>{currentSite.events[0].detail}</small></div>
                 </div>
+                <button className="athara-map-ai-button" type="button" onClick={explainMapSite} disabled={mapAiLoading}>{mapAiLoading ? ( { ar: "جاري إعداد الشرح…", en: "Preparing the explanation…", fr: "Préparation de l’explication…", de: "Erklärung wird erstellt…", es: "Preparando la explicación…", it: "Preparazione della spiegazione…", ru: "Подготавливаем объяснение…", ja: "解説を準備しています…", zh: "正在准备讲解…" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Preparing…") : ( { ar: "اشرح لي الموقع بالذكاء الاصطناعي", en: "Explain this site with AI", fr: "Expliquer ce site avec l’IA", de: "Diesen Ort mit KI erklären", es: "Explicar este sitio con IA", it: "Spiega questo sito con l’IA", ru: "Объяснить это место с помощью ИИ", ja: "AIでこの遺跡を解説", zh: "使用 AI 讲解此遗址" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Explain this site with AI")}</button>
+                {mapAiError && <p className="athara-map-ai-error" role="status">{mapAiError}</p>}
+                {mapAiText && <article className="athara-map-ai-answer" aria-live="polite"><strong>𓂀 ATHARA AI</strong><p>{mapAiText}</p></article>}
                 <p className="athara-feature-note">{c.mapNote}</p>
               </div>
             )}
