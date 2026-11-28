@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import "./athara-illustrated-map.css";
 import {
   Clock3,
   MapPinned,
@@ -284,6 +285,29 @@ const sites: Site[] = [
   },
 ];
 
+const mapPins = [
+  { id: "alexandria", number: 1, name: "الإسكندرية", left: 39, top: 12.7, siteIds: ["tanis"] },
+  { id: "mansoura", number: 2, name: "المنصورة", left: 54, top: 13, siteIds: ["hawara"] },
+  { id: "giza", number: 3, name: "أهرامات الجيزة", left: 42.7, top: 28.5, siteIds: ["giza", "saqqara", "dahshur", "memphis"] },
+  { id: "suez", number: 4, name: "قناة السويس", left: 61.5, top: 22.7, siteIds: ["amarna"] },
+  { id: "luxor", number: 5, name: "الأقصر", left: 55.8, top: 45, siteIds: ["karnak", "luxor-west-bank", "deir-el-medina"] },
+  { id: "aswan", number: 6, name: "أسوان", left: 60.4, top: 59, siteIds: ["edfu", "philae", "abydos"] },
+  { id: "abu-simbel", number: 7, name: "معبد أبو سمبل", left: 40.3, top: 67.4, siteIds: ["abu-simbel"] },
+] as const;
+
+const siteMapCategories: Record<string, "temples" | "pyramids" | "tombs" | "museums" | "fortresses" | "other"> = {
+  giza: "pyramids", karnak: "temples", "abu-simbel": "temples", saqqara: "tombs",
+  hawara: "pyramids", tanis: "tombs", "luxor-west-bank": "tombs", "deir-el-medina": "tombs",
+  edfu: "temples", philae: "temples", dahshur: "pyramids", abydos: "temples",
+  amarna: "other", memphis: "temples",
+};
+
+const mapLegendNames = {
+  ar: { all: "الكل", temples: "المعابد", pyramids: "الأهرامات", tombs: "المقابر", museums: "المتاحف", fortresses: "القلاع", other: "الآثار الأخرى" },
+  en: { all: "All", temples: "Temples", pyramids: "Pyramids", tombs: "Tombs", museums: "Museums", fortresses: "Fortresses", other: "Other antiquities" },
+  de: { all: "Alle", temples: "Tempel", pyramids: "Pyramiden", tombs: "Gräber", museums: "Museen", fortresses: "Festungen", other: "Weitere Altertümer" },
+} as const;
+
 const artifacts = [
   { id: "djoser", name: "هرم زوسر المدرج", period: "الدولة القديمة – الأسرة الثالثة", function: "مجمع جنائزي ملكي", material: "الحجر الجيري", significance: "مرحلة مبكرة بارزة في تطور بناء الأهرامات والعمارة الحجرية." },
   { id: "khufu", name: "هرم خوفو", period: "الدولة القديمة – الأسرة الرابعة", function: "هرم جنائزي ملكي", material: "الحجر الجيري والجرانيت", significance: "أكبر أهرامات الجيزة، ويعكس قدرات تنظيمية وهندسية كبيرة." },
@@ -554,6 +578,11 @@ export function HeritageExperiences() {
   const optionNames = researcherOptionNames[lang as keyof typeof researcherOptionNames] ?? null;
   const [active, setActive] = useState<FeatureId | null>(null);
   const [selectedSite, setSelectedSite] = useState(sites[0].id);
+  const [selectedMapPin, setSelectedMapPin] = useState("giza");
+  const [mapCategory, setMapCategory] = useState<keyof typeof mapLegendNames.en>("all");
+  const [mapAiText, setMapAiText] = useState("");
+  const [mapAiLoading, setMapAiLoading] = useState(false);
+  const [mapAiError, setMapAiError] = useState("");
   const [period, setPeriod] = useState("all");
   const [firstArtifact, setFirstArtifact] = useState("djoser");
   const [secondArtifact, setSecondArtifact] = useState("khufu");
@@ -583,6 +612,18 @@ export function HeritageExperiences() {
     } catch {
       // Keep the current session usable if browser storage is unavailable.
     }
+  };
+  const explainMapSite = async () => {
+    setMapAiLoading(true); setMapAiError(""); setMapAiText("");
+    const labels = { ar: ["اشرح لي الموقع بالذكاء الاصطناعي", "جاري إعداد الشرح…", "تعذر إعداد الشرح حاليًا. حاول مرة أخرى."], en: ["Explain this site with AI", "Preparing the explanation…", "The explanation is temporarily unavailable. Please try again."], fr: ["Expliquer ce site avec l’IA", "Préparation de l’explication…", "Explication temporairement indisponible. Réessayez."], de: ["Diesen Ort mit KI erklären", "Erklärung wird erstellt…", "Die Erklärung ist momentan nicht verfügbar. Bitte erneut versuchen."], es: ["Explicar este sitio con IA", "Preparando la explicación…", "La explicación no está disponible temporalmente. Inténtalo de nuevo."], it: ["Spiega questo sito con l’IA", "Preparazione della spiegazione…", "Spiegazione temporaneamente non disponibile. Riprova."], ru: ["Объяснить это место с помощью ИИ", "Подготавливаем объяснение…", "Объяснение временно недоступно. Попробуйте ещё раз."], ja: ["AIでこの遺跡を解説", "解説を準備しています…", "解説を一時的に利用できません。もう一度お試しください。"], zh: ["使用 AI 讲解此遗址", "正在准备讲解…", "讲解暂时不可用，请重试。"] } as const;
+    const copy = labels[lang as keyof typeof labels] ?? labels.en;
+    try {
+      const reference = [currentSite.region, currentSite.period, ...currentSite.events.map((event) => `${event.date}: ${event.title}. ${event.detail}`)].join("\\n");
+      const response = await fetch("/api/guide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: lang, mode: "story", artifact: currentSite.name, reference }) });
+      const payload = await response.json();
+      if (!response.ok || typeof payload?.answer !== "string") throw new Error("guide unavailable");
+      setMapAiText(payload.answer);
+    } catch { setMapAiError(copy[2]); } finally { setMapAiLoading(false); }
   };
   const startQuiz = () => {
     setQuestionIndex(0);
@@ -658,16 +699,30 @@ export function HeritageExperiences() {
                     </select>
                   </label>
                 </div>
-                <div className="athara-schematic-map" role="group" aria-label={c.map}>
-                  <span className="athara-map-compass">𓇳 N</span>
-                  {visibleSites.map((site, index) => (
-                    <button key={site.id} type="button" className={`athara-map-pin ${selectedSite === site.id ? "is-selected" : ""}`} style={{ left: `${site.x}%`, top: `${site.y}%` }} onClick={() => setSelectedSite(site.id)} title={optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name} aria-label={optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}>
-                      <span>{index + 1}</span><small>{optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}</small>
+                <div className="athara-map-legend" role="group" aria-label={c.map}>
+                  {(["all", "temples", "pyramids", "tombs", "museums", "fortresses", "other"] as const).map((category) => (
+                    <button key={category} type="button" className={mapCategory === category ? "is-active" : ""} aria-pressed={mapCategory === category} onClick={() => setMapCategory(category)}>
+                      {mapLegendNames[lang as keyof typeof mapLegendNames]?.[category] ?? mapLegendNames.en[category]}
+                    </button>
+                  ))}
+                </div>
+                <div className="athara-illustrated-map" role="group" aria-label={c.map}>
+                  <span className="athara-illustrated-map-title" aria-hidden="true">مصر · أرض الحضارة</span>
+                  {mapPins.filter((pin) => {
+                    const members = pin.siteIds.map((id) => sites.find((site) => site.id === id)).filter(Boolean) as Site[];
+                    return members.some((site) => visibleSites.some((visible) => visible.id === site.id) && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory));
+                  }).map((pin) => (
+                    <button key={pin.id} type="button" className={`athara-illustrated-map-pin ${selectedMapPin === pin.id ? "is-selected" : ""}`} style={{ left: `${pin.left}%`, top: `${pin.top}%` }} onClick={() => {
+                      setSelectedMapPin(pin.id);
+                      const firstSite = pin.siteIds.map((id) => sites.find((site) => site.id === id)).find((site) => site && visibleSites.some((visible) => visible.id === site.id) && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory));
+                      if (firstSite) setSelectedSite(firstSite.id);
+                    }} title={pin.name} aria-label={pin.name}>
+                      <span>{pin.number}</span><small>{pin.name}</small>
                     </button>
                   ))}
                 </div>
                 <nav className="athara-map-site-list" aria-label={c.chooseSite}>
-                  {visibleSites.map((site, index) => (
+                  {mapPins.filter((pin) => pin.id === selectedMapPin).flatMap((pin) => pin.siteIds.map((id) => sites.find((site) => site.id === id)).filter((site): site is Site => Boolean(site))).filter((site) => visibleSites.some((visible) => visible.id === site.id) && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory)).map((site, index) => (
                     <button key={site.id} type="button" className={selectedSite === site.id ? "is-selected" : ""} onClick={() => setSelectedSite(site.id)}>
                       <span>{index + 1}</span>{optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}
                     </button>
@@ -676,6 +731,9 @@ export function HeritageExperiences() {
                 <div className="athara-map-detail">
                   <Landmark size={20} /><div><strong>{currentSite.name}</strong><p>{currentSite.region} · {c[currentSite.period as keyof typeof c]}</p><small>{currentSite.events[0].detail}</small></div>
                 </div>
+                <button className="athara-map-ai-button" type="button" onClick={explainMapSite} disabled={mapAiLoading}>{mapAiLoading ? ( { ar: "جاري إعداد الشرح…", en: "Preparing the explanation…", fr: "Préparation de l’explication…", de: "Erklärung wird erstellt…", es: "Preparando la explicación…", it: "Preparazione della spiegazione…", ru: "Подготавливаем объяснение…", ja: "解説を準備しています…", zh: "正在准备讲解…" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Preparing…") : ( { ar: "اشرح لي الموقع بالذكاء الاصطناعي", en: "Explain this site with AI", fr: "Expliquer ce site avec l’IA", de: "Diesen Ort mit KI erklären", es: "Explicar este sitio con IA", it: "Spiega questo sito con l’IA", ru: "Объяснить это место с помощью ИИ", ja: "AIでこの遺跡を解説", zh: "使用 AI 讲解此遗址" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Explain this site with AI")}</button>
+                {mapAiError && <p className="athara-map-ai-error" role="status">{mapAiError}</p>}
+                {mapAiText && <article className="athara-map-ai-answer" aria-live="polite"><strong>𓂀 ATHARA AI</strong><p>{mapAiText}</p></article>}
                 <p className="athara-feature-note">{c.mapNote}</p>
               </div>
             )}
