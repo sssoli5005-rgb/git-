@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" role="img" aria-label="Illustrated antique map of Egypt">
+<defs>
+ <linearGradient id="paper" x2="0" y2="1"><stop stop-color="#f6e5bd"/><stop offset=".48" stop-color="#e8c98d"/><stop offset="1" stop-color="#cda66b"/></linearGradient>
+ <linearGradient id="sand" x2=".8" y2="1"><stop stop-color="#e8c17d"/><stop offset="1" stop-color="#b77d43"/></linearGradient>
+ <linearGradient id="sea" x2="0" y2="1"><stop stop-color="#83b9b0"/><stop offset=".45" stop-color="#327f82"/><stop offset="1" stop-color="#174e5b"/></linearGradient>
+ <linearGradient id="river" x2="1" y2="0"><stop stop-color="#2c7780"/><stop offset=".5" stop-color="#75b5a5"/><stop offset="1" stop-color="#286b76"/></linearGradient>
+ <pattern id="grain" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="5" cy="8" r="1.2" fill="#855b31" opacity=".16"/><circle cx="29" cy="32" r="1" fill="#fff4d5" opacity=".5"/><path d="M12 39l7-2" stroke="#8e673d" opacity=".13"/></pattern>
+ <pattern id="waves" width="80" height="28" patternUnits="userSpaceOnUse"><path d="M0 13q10-7 20 0t20 0t20 0t20 0" fill="none" stroke="#c3e0c9" stroke-width="2" opacity=".42"/></pattern>
+ <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
+ <g id="palm"><path d="M0 0q-3-26 3-52" stroke="#70482a" stroke-width="8" fill="none"/><path d="M2-50q-40-22-50-5q24 1 43 13q-36-2-44 14q29-7 48-5q-23 14-23 28q23-18 29-27q8 22 23 28q-4-23-17-35q31 8 48 0q-25-13-48-10q26-14 29-29q-26 7-43 29q1-28-12-41q-8 24-3 40z" fill="#496a43" stroke="#31543b" stroke-width="2"/></g>
+ <g id="column"><path d="M-13 0h26l-3-12h-20z" fill="#8b5a31"/><path d="M-9-12v-54h18v54z" fill="#e3bd7c" stroke="#85552e" stroke-width="2"/><path d="M-13-66h26l-3-8h-20z" fill="#9a6636"/><path d="M-18-75q18-26 36 0q-18 8-36 0z" fill="#4f6c49" stroke="#79512e" stroke-width="2"/></g>
+ <g id="boat"><path d="M-45 0q42 12 90 0l-10 13h-70z" fill="#74472b" stroke="#4a3022" stroke-width="2"/><path d="M0-2v-66" stroke="#60412b" stroke-width="4"/><path d="M-2-64q-34 10-29 48h29z" fill="#f8e8c2" stroke="#8c6940" stroke-width="2"/><path d="M4-55q28 8 26 39H4z" fill="#d9b779" stroke="#8c6940" stroke-width="2"/></g>
+</defs>
+<rect width="1536" height="1024" fill="url(#paper)"/>
+<path d="M0 0h1536v170q-180 30-310 0t-300 5t-300-5t-310 0T0 150z" fill="url(#sea)"/>
+<path d="M0 0h1536v170q-180 30-310 0t-300 5t-300-5t-310 0T0 150z" fill="url(#waves)"/>
+<path d="M0 170q190-24 340 20t300 0t290 8t300-10t306 0v836H0z" fill="url(#sand)"/>
+<path d="M0 170q190-24 340 20t300 0t290 8t300-10t306 0v836H0z" fill="url(#grain)"/>
+<!-- Sinai and Red Sea -->
+<path d="M1180 170q90 65 126 155t-5 164q-38 80 22 147t83 139q-4 130-115 249H1536V170z" fill="url(#sea)" stroke="#986c3c" stroke-width="10"/>
+<path d="M1180 170q90 65 126 155t-5 164q-38 80 22 147t83 139q-4 130-115 249H1536V170z" fill="url(#waves)"/>
+<path d="M1190 190l100 95-34 65 72 84-54 80 92 97-42 72 86 91-42 91" fill="none" stroke="#e4c18a" stroke-width="34" opacity=".5"/>
+<!-- Sinai mountains -->
+<path d="M1170 230l100-90 75 84 72-65 119 132v245l-100-57-74 50-95-80-86 42-58-108z" fill="#98704f" stroke="#6e4b35" stroke-width="8"/>
+<path d="M1200 225l72-57 43 66 48-44 69 89-66-31-40 39-49-32-37 42-40-42z" fill="#c89a68"/>
+<path d="M1240 400l95-58 54 70 70-40 77 82-94-27-60 53-64-36-49 30z" fill="#76533d"/>
+<!-- Western desert ridges -->
+<path d="M0 290l105-92 85 45 96-88 130 95 84-40 102 108-112 70-105-40-116 70-128-43L0 500z" fill="#bd8b55" stroke="#8e633e" stroke-width="7"/>
+<path d="M0 290l105-92 85 45 96-88 130 95 84-40 102 108-112 70-105-40-116 70-128-43" fill="none" stroke="#e4bd7c" stroke-width="8"/>
+<path d="M0 670l105-70 90 40 95-90 90 58 105-35 110 96-120 68-95-28-120 70-130-35L0 820z" fill="#a97749" opacity=".75"/>
+<!-- Nile delta -->
+<path d="M750 135q-10 90 5 170q-65 52-155 76q-92 26-183 25q100 22 194 5q85-15 153-69q50 62 110 75q89 20 180 3q-91-42-160-58q-61-15-105-72q73-42 126-107q-82 47-153 68q-8-58-12-116z" fill="#6d9660" stroke="#466f50" stroke-width="9"/>
+<path d="M750 135q-10 90 5 170q-65 52-155 76q-92 26-183 25q100 22 194 5q85-15 153-69q50 62 110 75q89 20 180 3q-91-42-160-58q-61-15-105-72q73-42 126-107" fill="none" stroke="#b7c47b" stroke-width="12" opacity=".75"/>
+<!-- Nile ribbon -->
+<path d="M765 120q-20 90 12 170q30 80-30 150q-78 82-35 168q40 83 5 157q-32 68 28 125q68 68 10 154" fill="none" stroke="#235e67" stroke-width="105" opacity=".35"/>
+<path d="M765 120q-20 90 12 170q30 80-30 150q-78 82-35 168q40 83 5 157q-32 68 28 125q68 68 10 154" fill="none" stroke="url(#river)" stroke-width="78"/>
+<path d="M765 120q-20 90 12 170q30 80-30 150q-78 82-35 168q40 83 5 157q-32 68 28 125q68 68 10 154" fill="none" stroke="#c5e0bc" stroke-width="3" stroke-dasharray="18 22" opacity=".65"/>
+<!-- green river banks -->
+<path d="M705 260q-70 82-22 155M740 520q-80 75-40 150M742 710q-65 60-16 116M780 855q55 50 12 105" fill="none" stroke="#62844d" stroke-width="35" opacity=".85"/>
+<g opacity=".95"><use href="#palm" x="640" y="380"/><use href="#palm" x="850" y="415"/><use href="#palm" x="675" y="590"/><use href="#palm" x="845" y="670"/><use href="#palm" x="690" y="790"/><use href="#palm" x="850" y="900"/><use href="#palm" x="530" y="360"/><use href="#palm" x="950" y="465"/></g>
+<!-- Giza pyramids -->
+<ellipse cx="300" cy="350" rx="220" ry="38" fill="#5b3e27" opacity=".22" filter="url(#shadow)"/>
+<path d="M90 360L220 170l135 190z" fill="#d9b77d" stroke="#8e653e" stroke-width="7"/><path d="M220 170l135 190H220z" fill="#a97949"/><path d="M265 360l100-145 110 145z" fill="#e8c991" stroke="#91663d" stroke-width="7"/><path d="M365 215l110 145H365z" fill="#b17d4a"/>
+<path d="M180 360l40-190 35 190" fill="none" stroke="#f4dca9" stroke-width="5" opacity=".7"/>
+<!-- Sphinx -->
+<path d="M420 382q30-34 70-20l18-50 32 10 12 49q48 10 65 45l-18 22H415z" fill="#b78956" stroke="#78502f" stroke-width="6"/><path d="M489 310l-8-42 28 20 25-20-5 47" fill="#8e6039"/><path d="M510 338l15 4" stroke="#3d2b20" stroke-width="5"/>
+<!-- Karnak / Luxor temple complex -->
+<g transform="translate(260 610)"><ellipse cx="190" cy="100" rx="235" ry="35" fill="#563a25" opacity=".25" filter="url(#shadow)"/><path d="M0 55h390v18H0z" fill="#8d5b31"/><path d="M28 50V-28h34v78M95 50V-55h35V50M162 50V-38h34V50M230 50V-62h36V50M300 50V-34h34V50" fill="#d9b477" stroke="#8a5b32" stroke-width="5"/><path d="M18-28h54v-20H18zM85-55h55v-20H85zM151-38h56v-20h-56zM219-62h58v-20h-58zM289-34h56v-20h-56z" fill="#496d4b" stroke="#80552e" stroke-width="4"/><path d="M-20-90h430v18H-20zM-5-110h400v20H-5z" fill="#e7c58a" stroke="#8a5b32" stroke-width="5"/><path d="M-20-90l40-30 35 30 40-30 35 30 40-30 35 30 40-30 35 30 40-30 35 30 40-30 35 30" fill="#53744e" stroke="#80552e" stroke-width="4"/></g>
+<!-- Edfu temple -->
+<g transform="translate(960 665)"><ellipse cx="100" cy="85" rx="150" ry="28" fill="#4d3524" opacity=".25" filter="url(#shadow)"/><path d="M0 65V-40l48-45 48 45V65zM150 65V-40l48-45 48 45V65z" fill="#d6b17a" stroke="#80562f" stroke-width="6"/><path d="M45 65V-10h110V65" fill="#a87949" stroke="#80562f" stroke-width="5"/><path d="M68 65V5h20v60M112 65V5h20v60" fill="#e6c58d"/><path d="M-5-40h260v14H-5z" fill="#9b6d3d"/></g>
+<!-- Abu Simbel rock-cut facade -->
+<g transform="translate(140 850)"><path d="M-70 75L-35-40 55-100 160-65 260 5 285 85z" fill="#8e603c" stroke="#69452e" stroke-width="7"/><path d="M0 72V-10q25-80 55 0v82M70 72V-18q25-80 55 0v90M140 72V-10q25-80 55 0v82" fill="#d5ad75" stroke="#76502f" stroke-width="6"/><path d="M-10 72h230v18H-10z" fill="#70492d"/><path d="M25-42h155" stroke="#e6c58d" stroke-width="8"/></g>
+<!-- boats -->
+<use href="#boat" x="550" y="230" transform="translate(550 230) scale(.7) translate(-550 -230)"/>
+<use href="#boat" x="900" y="560" transform="translate(900 560) scale(.75) translate(-900 -560)"/>
+<use href="#boat" x="770" y="880" transform="translate(770 880) scale(.65) translate(-770 -880)"/>
+<!-- desert tracks, dunes -->
+<g fill="none" stroke="#f4d9a7" stroke-width="7" opacity=".55"><path d="M40 520q110-60 230 0t230 0M20 930q130-75 270 0t250 0M1040 300q80-42 160 0M1060 930q90-48 180 0"/></g>
+<!-- border and cartographic ornament -->
+<rect x="14" y="14" width="1508" height="996" rx="16" fill="none" stroke="#754b2b" stroke-width="12"/>
+<rect x="29" y="29" width="1478" height="966" rx="10" fill="none" stroke="#f4d69c" stroke-width="3"/>
+<g fill="none" stroke="#80562f" stroke-width="4"><path d="M55 55h120M55 55v120M1481 55h-120M1481 55v120M55 969h120M55 969V849M1481 969h-120M1481 969V849"/></g>
+<g fill="#8c5c31" opacity=".9"><circle cx="80" cy="80" r="8"/><circle cx="1456" cy="80" r="8"/><circle cx="80" cy="944" r="8"/><circle cx="1456" cy="944" r="8"/></g>
+</svg>
