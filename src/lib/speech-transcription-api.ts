@@ -9,7 +9,7 @@ export type SpeechTranscriptionEnv = {
 };
 
 type ProviderResult = {
-  provider: "deepgram" | "assemblyai" | "azure" | "cloudflare-whisper";
+  provider: "deepgram" | "assemblyai" | "azure" | "cloudflare-whisper" | "cloudflare-whisper-turbo";
   text: string;
   confidence: number | null;
 };
