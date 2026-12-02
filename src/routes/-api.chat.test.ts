@@ -2343,7 +2343,7 @@ describe("handleChatPost production provider configuration", () => {
     const response = await handleChatPost(createChatRequest(), fetcher);
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("خدمة الإجابة مش متاحة مؤقتًا");
+    expect(await response.text()).toContain("مش هقدّم تخمين على إنه حقيقة");
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
