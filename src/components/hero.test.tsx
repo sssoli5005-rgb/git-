@@ -1,3 +1,6 @@
+const { transcribeAudioBlobMock } = vi.hoisted(() => ({ transcribeAudioBlobMock: vi.fn() }));
+vi.mock("@/lib/speech-transcription", () => ({ transcribeAudioBlob: transcribeAudioBlobMock }));
+
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -5,6 +8,7 @@ import { LanguageProvider } from "@/i18n/language";
 import { ChatWorkspace } from "./hero";
 
 afterEach(() => {
+  transcribeAudioBlobMock.mockReset();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -465,4 +469,77 @@ describe("ChatWorkspace response completion", () => {
       ]);
     },
   );
+});
+
+
+describe("ChatWorkspace voice transcription", () => {
+  class FakeMediaRecorder {
+    static isTypeSupported() { return true; }
+    state: RecordingState = "inactive";
+    mimeType = "audio/webm";
+    ondataavailable: ((event: BlobEvent) => void) | null = null;
+    onstop: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    constructor(_stream: MediaStream, _options?: MediaRecorderOptions) {}
+    start() { this.state = "recording"; }
+    stop() {
+      if (this.state === "inactive") return;
+      this.state = "inactive";
+      this.ondataavailable?.({ data: new Blob(["fake audio"], { type: this.mimeType }) } as BlobEvent);
+      this.onstop?.();
+    }
+  }
+
+  function renderVoiceChat() {
+    const track = { stop: vi.fn() };
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })) },
+    });
+    vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
+    return render(
+      <LanguageProvider>
+        <ChatWorkspace
+          conversations={[]}
+          activeConversation={null}
+          sessionKey={0}
+          onHome={vi.fn()}
+          onStartNew={vi.fn()}
+          onOpenConversation={vi.fn()}
+          onMessagesChange={vi.fn()}
+        />
+      </LanguageProvider>,
+    );
+  }
+
+  async function recordAndStop() {
+    fireEvent.click(screen.getByRole("button", { name: "تسجيل صوتي" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "إيقاف التسجيل" })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: "إيقاف التسجيل" }));
+  }
+
+  it("puts the returned transcript into the chat input before showing success", async () => {
+    transcribeAudioBlobMock.mockResolvedValue("أهلاً بالعالم");
+    renderVoiceChat();
+    await recordAndStop();
+    await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("أهلاً بالعالم"));
+    expect(screen.getByRole("status")).toHaveTextContent("تم تحويل التسجيل إلى نص");
+  });
+
+  it("does not show success when the speech model returns an empty transcript", async () => {
+    transcribeAudioBlobMock.mockResolvedValue("");
+    renderVoiceChat();
+    await recordAndStop();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("لم أتمكن من استخراج كلام واضح"));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(screen.getByRole("status")).not.toHaveTextContent("تم تحويل التسجيل إلى نص");
+  });
+
+  it("shows a failure instead of success when transcription throws", async () => {
+    transcribeAudioBlobMock.mockRejectedValue(new Error("model failed"));
+    renderVoiceChat();
+    await recordAndStop();
+    await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("تعذر تحويل التسجيل بالكامل"));
+    expect(screen.getByRole("status")).not.toHaveTextContent("تم تحويل التسجيل إلى نص");
+  });
 });
