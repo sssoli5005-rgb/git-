@@ -18,6 +18,19 @@ describe("trusted Egyptian heritage search", () => {
     expect(
       isEgyptianHeritageQuery([{ role: "user", content: "How were hieroglyphs written?" }]),
     ).toBe(true);
+    expect(
+      isEgyptianHeritageQuery([{
+        role: "user",
+        content: "في المصرية الوسطى، الفعل jrj (يصنع / يفعل) في صيغة Stative للمتكلم المفرد مع D54؟",
+      }]),
+    ).toBe(true);
+    const grammarQuery = buildHeritageSearchQuery([{
+      role: "user",
+      content: "في المصرية الوسطى، الفعل jrj (يصنع / يفعل) في صيغة Stative للمتكلم المفرد مع D54؟",
+    }]);
+    expect(grammarQuery).toContain("Middle Egyptian grammar");
+    expect(grammarQuery).toContain("first person common singular stative suffix -kw -kwi");
+    expect(grammarQuery).toContain("Gardiner D54 walking legs determinative");
     expect(isEgyptianHeritageQuery([{ role: "user", content: "إيه أكل الفراعنة؟" }])).toBe(true);
     expect(
       isEgyptianHeritageQuery([{ role: "user", content: "كيف كان التحنيط في مصر القديمة؟" }]),

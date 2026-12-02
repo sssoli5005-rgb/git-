@@ -1,5 +1,8 @@
 import { isSourceRequest } from "./source-request";
-import { correctKnownResearchEntities } from "./trusted-source-catalog";
+import {
+  correctKnownResearchEntities,
+  isAncientEgyptianLanguageQuestion,
+} from "./trusted-source-catalog";
 
 export type HeritageSearchSource = {
   title: string;
@@ -11,6 +14,9 @@ export type HeritageSearchSource = {
 const TRUSTED_DOMAINS = [
   "whc.unesco.org",
   "egymonuments.gov.eg",
+  "faculty.georgetown.edu",
+  "mals.org.au",
+  "thesaurus-linguae-aegyptiae.de",
   "ucl.ac.uk",
   "griffith.ox.ac.uk",
   "sourcebooks.fordham.edu",
@@ -41,6 +47,10 @@ const TRUSTED_DOMAINS = [
 ] as const;
 
 const SOURCE_PRIORITY = [
+  "faculty.georgetown.edu",
+  "cambridge.org",
+  "mals.org.au",
+  "thesaurus-linguae-aegyptiae.de",
   "egymonuments.gov.eg",
   "whc.unesco.org",
   "ucl.ac.uk",
@@ -476,6 +486,7 @@ export function isPyramidDiscoveryQuestion(value: string): boolean {
 }
 
 function matchesHeritageQuery(value: string): boolean {
+  if (isAncientEgyptianLanguageQuestion(value)) return true;
   const corrections = correctKnownResearchEntities(value);
   const normalized = normalizeSearchText([
     value,
@@ -828,6 +839,17 @@ export function buildHeritageSearchQuery(
 
 function focusedHeritageSearchQuery(query: string): string {
   const normalized = normalizeSearchText(query);
+  if (isAncientEgyptianLanguageQuestion(query)) {
+    return [
+      query,
+      "Middle Egyptian grammar Stative Old Perfective pseudoparticiple",
+      "first person common singular stative suffix -kw -kwi",
+      "weak verb IIIae infirmae jrj jri iri.kw to do make",
+      "Gardiner D54 walking legs determinative movement sign placement before or after stative endings",
+      "Georgetown Egyptian linguistics Cambridge Middle Egyptian Macquarie Ockinga Allen Gardiner",
+      "Thesaurus Linguae Aegyptiae lexical attestations",
+    ].join(" ");
+  }
   if (
     /(?:افسس|ephesus|خلقيدون|chalcedon|كيرلس|cyril|اوطاخ|eutyches|miaphys|monophys|mia physis)/u.test(
       normalized,

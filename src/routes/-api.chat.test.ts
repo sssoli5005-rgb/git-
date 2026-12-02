@@ -2858,7 +2858,7 @@ describe("handleChatPost Ollama stream handling", () => {
     expect(body).not.toContain("example.com/fake");
     expect(body).not.toContain("britannica.com");
     expect(body).not.toContain("المصادر:");
-    expect(body).toContain("مش هقدّم تخمين على إنه حقيقة");
+    expect(body).toContain("محركات الإجابة ما رجّعتش إجابة مكتملة");
   });
   it("uses trusted live research without showing unrequested sources", async () => {
     vi.stubEnv("CHAT_GROQ_API_KEY", "test-groq-key");
