@@ -64,6 +64,20 @@ export const TRUSTED_SOURCE_CATALOG: readonly TrustedSource[] = [
       "قاعدة معجمية للنصوص المصرية القديمة؛ تُستخدم كمرجع للبحث عن الكلمات، لا كبديل عن قراءة النص وسياقه أو التحقق الأكاديمي",
   },
   {
+    domain: "faculty.georgetown.edu",
+    name: "Georgetown University – Egyptian Linguistics",
+    topics: ["egyptology", "world-history"],
+    purpose:
+      "مادة جامعية في المورفولوجيا والنحو التاريخي للمصرية القديمة، ومنها صيغ الأفعال ونهايات الـ Stative",
+  },
+  {
+    domain: "mals.org.au",
+    name: "Macquarie University Ancient Languages – Egyptian Grammar Course Notes",
+    topics: ["egyptology", "world-history"],
+    purpose:
+      "مذكرات تدريس متقدمة للمصرية الوسطى مع أمثلة صرفية، ومراجع تشمل Ockinga وAllen وGardiner؛ تُستخدم للتدريس لا بدلًا من النصوص الأصلية",
+  },
+  {
     domain: "britishmuseum.org",
     name: "المتحف البريطاني",
     topics: ["egyptology", "archaeology", "world-history"],
@@ -245,8 +259,8 @@ export const TRUSTED_SOURCE_CATALOG: readonly TrustedSource[] = [
   {
     domain: "cambridge.org",
     name: "Cambridge University Press",
-    topics: ["world-history", "religion", "scripture", "general"],
-    purpose: "كتب وأبحاث أكاديمية محكّمة في التاريخ والدراسات الدينية",
+    topics: ["egyptology", "world-history", "religion", "scripture", "general"],
+    purpose: "كتب وأبحاث أكاديمية محكّمة في التاريخ والدراسات الدينية وعلم المصريات",
   },
   {
     domain: "loc.gov",
@@ -647,6 +661,21 @@ function normalizeForMatching(value: string): string {
     .trim();
 }
 
+export function isAncientEgyptianLanguageQuestion(question: string): boolean {
+  const normalized = normalizeForMatching(question);
+  const namedLanguageStage =
+    /(?:المصريه الوسطى|المصريه القديمه|المصريه المتاخره|اللغه المصريه|النحو المصري|قواعد المصريه|المصريه الديموطيقيه|المصريه القبطيه|middle egyptian|old egyptian|late egyptian|ancient egyptian language|egyptian grammar|egyptian linguistics|hieroglyphic grammar)/iu.test(
+      normalized,
+    );
+  const technicalGrammar =
+    /(?:stative|old perfective|pseudoparticiple|pseudo participle|verb conjugation|verbal morphology|inflection|weak verb|third weak|tertiae infirmae|gardiner|transliteration)/iu.test(
+      question,
+    );
+  const egyptianTechnicalNotation =
+    /(?:\b(?:jrj|jri|iri|iwi|sḏm|sdm)\b|\bD\s?\d{1,2}\b)/iu.test(question);
+  return namedLanguageStage || (technicalGrammar && egyptianTechnicalNotation);
+}
+
 export function inferResearchTopics(question: string): ResearchTopic[] {
   const corrections = correctKnownResearchEntities(question);
   const searchable = [
@@ -656,6 +685,9 @@ export function inferResearchTopics(question: string): ResearchTopic[] {
   const topics = TOPIC_RULES.filter(({ pattern }) => pattern.test(searchable)).map(
     ({ topic }) => topic,
   );
+  if (isAncientEgyptianLanguageQuestion(question) && !topics.includes("egyptology")) {
+    topics.push("egyptology");
+  }
   return topics.length ? [...new Set(topics)] : ["general"];
 }
 
@@ -664,10 +696,7 @@ export function getTrustedSourcesForQuestion(question: string): TrustedSource[] 
   const matches = TRUSTED_SOURCE_CATALOG.filter((source) =>
     source.topics.some((topic) => topics.includes(topic)),
   );
-  const ancientEgyptianLanguageQuestion =
-    /(?:هيروغليف|هيراطيق|ديموطيق|اللغة المصرية القديمة|قاموس|معجم|hieroglyph|hieratic|demotic|ancient Egyptian language|dictionary|lexicon|transliteration)/iu.test(
-      question,
-    );
+  const ancientEgyptianLanguageQuestion = isAncientEgyptianLanguageQuestion(question);
   if (topics.includes("religion")) {
     const copticTheologyQuestion =
       /(?:مجمع|افسس|ephesus|خلقيدون|chalcedon|كيرلس|cyril|اوطاخ|eutyches|miaphys|monophys)/iu.test(
@@ -688,6 +717,9 @@ export function getTrustedSourcesForQuestion(question: string): TrustedSource[] 
     const priority = topics.includes("egyptology")
       ? ancientEgyptianLanguageQuestion
         ? [
+          "faculty.georgetown.edu",
+          "cambridge.org",
+          "mals.org.au",
           "thesaurus-linguae-aegyptiae.de",
           "uee.ucla.edu",
           "escholarship.org",
