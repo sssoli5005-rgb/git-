@@ -2753,11 +2753,11 @@ describe("handleChatPost Ollama stream handling", () => {
       const url = new URL(String(input));
       if (url.hostname === "api.groq.com") {
         providerOrder.push("Groq");
-        return new Response("provider unavailable", { status: 503 });
+        return new Response("provider unavailable", { status: 401 });
       }
       if (url.hostname === "generativelanguage.googleapis.com") {
         providerOrder.push("Gemini");
-        return new Response("provider unavailable", { status: 503 });
+        return new Response("provider unavailable", { status: 401 });
       }
       if (url.hostname === "openrouter.ai") {
         providerOrder.push("OpenRouter");
@@ -2858,7 +2858,7 @@ describe("handleChatPost Ollama stream handling", () => {
     expect(body).not.toContain("example.com/fake");
     expect(body).not.toContain("britannica.com");
     expect(body).not.toContain("المصادر:");
-    expect(body).toContain("مش متاحة مؤقتًا");
+    expect(body).toContain("مش هقدّم تخمين على إنه حقيقة");
   });
   it("uses trusted live research without showing unrequested sources", async () => {
     vi.stubEnv("CHAT_GROQ_API_KEY", "test-groq-key");
