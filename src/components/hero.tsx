@@ -13,12 +13,14 @@ import {
   Compass,
   Lightbulb,
   MessagesSquare,
+  Mic,
   Plus,
   Send,
   Square,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/language";
 import { tourismCopy } from "@/i18n/translations";
+import { transcribeAudioBlob } from "@/lib/speech-transcription";
 
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -348,6 +350,32 @@ function ChatConversation({
   const [streamedReply, setStreamedReply] = useState("");
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
+  const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  const [recordingSeconds, setRecordingSeconds] = useState(0);
+  const [voiceStatus, setVoiceStatus] = useState("");
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const microphoneStreamRef = useRef<MediaStream | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const voiceTranscriptRef = useRef("");
+  const voiceActiveRef = useRef(false);
+  const voiceSegmentBusyRef = useRef(false);
+  const voiceRecorderStopRef = useRef(false);
+  const voiceStartedAtRef = useRef(0);
+  const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const voiceQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const voiceFinalizingRef = useRef(false);
+  const voiceCopy = ({
+    ar: { start: "تسجيل صوتي", stop: "إيقاف التسجيل", working: "جاري تحويل الصوت إلى كتابة...", loading: "تحميل نموذج التعرف على الكلام لأول مرة...", recording: "جاري التسجيل", permission: "اسمحي للمتصفح باستخدام الميكروفون لبدء التسجيل.", unsupported: "التسجيل الصوتي غير مدعوم في هذا المتصفح.", failed: "تعذر تحويل هذا الجزء الصوتي. حاولي مرة أخرى أو اكتبي الرسالة.", done: "تم تحويل التسجيل إلى نص. راجعيه قبل الإرسال." },
+    en: { start: "Record voice", stop: "Stop recording", working: "Transcribing audio...", loading: "Loading speech model for the first time...", recording: "Recording", permission: "Allow microphone access in your browser to start recording.", unsupported: "Audio recording is not supported in this browser.", failed: "This audio segment could not be transcribed. Try again or type your message.", done: "Transcription is ready. Review it before sending." },
+    fr: { start: "Enregistrer la voix", stop: "Arrêter l’enregistrement", working: "Transcription audio...", loading: "Chargement initial du modèle vocal...", recording: "Enregistrement", permission: "Autorisez le microphone dans le navigateur.", unsupported: "L’enregistrement audio n’est pas pris en charge.", failed: "Impossible de transcrire ce segment. Réessayez ou écrivez votre message.", done: "La transcription est prête. Relisez-la avant l’envoi." },
+    es: { start: "Grabar voz", stop: "Detener grabación", working: "Transcribiendo audio...", loading: "Cargando el modelo de voz por primera vez...", recording: "Grabando", permission: "Permite el acceso al micrófono en el navegador.", unsupported: "Este navegador no admite grabación de audio.", failed: "No se pudo transcribir este segmento. Inténtalo de nuevo o escribe el mensaje.", done: "La transcripción está lista. Revísala antes de enviarla." },
+    it: { start: "Registra voce", stop: "Ferma registrazione", working: "Trascrizione audio...", loading: "Caricamento iniziale del modello vocale...", recording: "Registrazione", permission: "Consenti l’accesso al microfono nel browser.", unsupported: "La registrazione audio non è supportata.", failed: "Impossibile trascrivere questo segmento. Riprova o scrivi il messaggio.", done: "La trascrizione è pronta. Controllala prima dell’invio." },
+    de: { start: "Sprache aufnehmen", stop: "Aufnahme stoppen", working: "Audio wird transkribiert...", loading: "Sprachmodell wird erstmals geladen...", recording: "Aufnahme läuft", permission: "Bitte erlaube den Mikrofonzugriff im Browser.", unsupported: "Audioaufnahmen werden in diesem Browser nicht unterstützt.", failed: "Dieser Abschnitt konnte nicht transkribiert werden. Versuche es erneut oder schreibe deine Nachricht.", done: "Die Transkription ist fertig. Bitte vor dem Senden prüfen." },
+    ru: { start: "Записать голос", stop: "Остановить запись", working: "Распознавание аудио...", loading: "Первая загрузка модели распознавания речи...", recording: "Идёт запись", permission: "Разрешите доступ к микрофону в браузере.", unsupported: "Запись аудио не поддерживается этим браузером.", failed: "Не удалось распознать этот фрагмент. Попробуйте ещё раз или напишите сообщение.", done: "Текст готов. Проверьте его перед отправкой." },
+    ja: { start: "音声を録音", stop: "録音を停止", working: "音声を文字に変換中...", loading: "音声モデルを初回読み込み中...", recording: "録音中", permission: "ブラウザーでマイクの使用を許可してください。", unsupported: "このブラウザーは音声録音に対応していません。", failed: "この音声を文字に変換できませんでした。再試行するか入力してください。", done: "文字起こしが完了しました。送信前に確認してください。" },
+    zh: { start: "录制语音", stop: "停止录音", working: "正在转写音频...", loading: "首次加载语音识别模型...", recording: "正在录音", permission: "请在浏览器中允许使用麦克风。", unsupported: "此浏览器不支持录音。", failed: "无法转写此音频片段，请重试或输入文字。", done: "转写已完成，请在发送前检查。" },
+  } as const)[lang];
   const sendingRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);
@@ -388,9 +416,119 @@ function ChatConversation({
     () => () => {
       requestIdRef.current += 1;
       controllerRef.current?.abort();
+      voiceActiveRef.current = false;
+      if (voiceTimerRef.current) clearInterval(voiceTimerRef.current);
+      microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+      mediaRecorderRef.current?.stop();
     },
     [],
   );
+
+  function queueVoiceSegment(blob: Blob) {
+    if (!blob.size) return;
+    voiceQueueRef.current = voiceQueueRef.current.then(async () => {
+      setTranscribing(true);
+      setVoiceStatus(voiceCopy.working);
+      try {
+        const transcript = await transcribeAudioBlob(blob, (progress) => {
+          if (progress > 0 && progress < 100) setVoiceStatus(`${voiceCopy.loading} ${progress}%`);
+        });
+        if (transcript) {
+          voiceTranscriptRef.current = [voiceTranscriptRef.current, transcript].filter(Boolean).join(" ");
+          setInput((current) => [current, transcript].filter(Boolean).join(" "));
+        }
+      } catch (error) {
+        console.error("[Chat voice] Local transcription failed", error);
+        setVoiceStatus(voiceCopy.failed);
+      } finally {
+        setTranscribing(false);
+      }
+    });
+  }
+
+  function stopVoiceRecording() {
+    voiceActiveRef.current = false;
+    setRecording(false);
+    if (voiceTimerRef.current) {
+      clearInterval(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state !== "inactive") {
+      voiceRecorderStopRef.current = true;
+      recorder.stop();
+    }
+    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+    microphoneStreamRef.current = null;
+    void voiceQueueRef.current.then(() => {
+      setVoiceStatus(voiceCopy.done);
+      setTranscribing(false);
+    });
+  }
+
+  async function startVoiceRecording() {
+    if (recording || transcribing) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceStatus(voiceCopy.unsupported);
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      microphoneStreamRef.current = stream;
+      voiceTranscriptRef.current = "";
+      voiceActiveRef.current = true;
+      voiceStartedAtRef.current = Date.now();
+      setRecordingSeconds(0);
+      setVoiceStatus(voiceCopy.recording);
+      setRecording(true);
+
+      const createSegmentRecorder = () => {
+        if (!voiceActiveRef.current) return;
+        const preferredMime = ["audio/webm;codecs=opus", "audio/ogg;codecs=opus", "audio/mp4"].find(
+          (mime) => MediaRecorder.isTypeSupported(mime),
+        );
+        const recorder = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime })
+          : new MediaRecorder(stream);
+        const chunks: Blob[] = [];
+        mediaRecorderRef.current = recorder;
+        recorder.ondataavailable = (event) => {
+          if (event.data.size) chunks.push(event.data);
+        };
+        recorder.onerror = () => {
+          setVoiceStatus(voiceCopy.failed);
+          stopVoiceRecording();
+        };
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+          queueVoiceSegment(blob);
+          if (voiceActiveRef.current) createSegmentRecorder();
+          else {
+            microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+            microphoneStreamRef.current = null;
+          }
+        };
+        recorder.start();
+        window.setTimeout(() => {
+          if (recorder.state === "recording" && voiceActiveRef.current) recorder.stop();
+        }, 60_000);
+      };
+      createSegmentRecorder();
+      voiceTimerRef.current = setInterval(() => {
+        setRecordingSeconds(Math.floor((Date.now() - voiceStartedAtRef.current) / 1000));
+      }, 1000);
+    } catch (error) {
+      console.error("[Chat voice] Microphone could not start", error);
+      setRecording(false);
+      setVoiceStatus(
+        error instanceof DOMException && error.name === "NotAllowedError"
+          ? voiceCopy.permission
+          : voiceCopy.failed,
+      );
+      microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+      microphoneStreamRef.current = null;
+    }
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -647,6 +785,16 @@ function ChatConversation({
 
       <div className="border-t border-border/70 px-4 py-3">
         <form onSubmit={handleSubmit} className="flex items-end gap-2">
+          <button
+            type="button"
+            onClick={recording ? stopVoiceRecording : startVoiceRecording}
+            disabled={transcribing && !recording}
+            aria-label={recording ? voiceCopy.stop : voiceCopy.start}
+            title={recording ? voiceCopy.stop : voiceCopy.start}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors disabled:opacity-45 ${recording ? "bg-destructive text-destructive-foreground" : "border border-border bg-muted text-foreground hover:bg-accent"}`}
+          >
+            {recording ? <Square className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+          </button>
           <textarea
             value={input}
             onChange={(event) => setInput(event.target.value)}
@@ -678,6 +826,13 @@ function ChatConversation({
             </button>
           )}
         </form>
+        {(recording || transcribing || voiceStatus) && (
+          <p role="status" aria-live="polite" className="mt-2 text-xs text-muted-foreground">
+            {recording
+              ? `${voiceCopy.recording} · ${Math.floor(recordingSeconds / 60)}:${String(recordingSeconds % 60).padStart(2, "0")}`
+              : voiceStatus}
+          </p>
+        )}
         {status && (
           <p role="status" aria-live="polite" className="mt-2 text-xs text-muted-foreground">
             {status}
