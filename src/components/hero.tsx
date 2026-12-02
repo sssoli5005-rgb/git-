@@ -435,6 +435,7 @@ function ChatConversation({
         const transcript = await (async () => {
           const form = new FormData();
           form.append("audio", blob, "recording");
+          form.append("language", lang);
           try {
             const response = await fetch("/api/voice/transcribe", { method: "POST", body: form });
             if (response.ok) {
