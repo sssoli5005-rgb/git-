@@ -1,5 +1,5 @@
 name: Deploy to Cloudflare Workers
-# Trigger deployment verification from main.
+# Trigger deployment verification from main, including merged chat voice-input updates.
 
 on:
   push:
