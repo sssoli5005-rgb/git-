@@ -1,3 +1,4 @@
+/* Voice input uses local browser transcription; no scanner or camera integration. */
 import {
   useEffect,
   useRef,
