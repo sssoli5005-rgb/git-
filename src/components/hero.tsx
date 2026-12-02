@@ -356,15 +356,11 @@ function ChatConversation({
   const [voiceStatus, setVoiceStatus] = useState("");
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
   const voiceTranscriptRef = useRef("");
   const voiceActiveRef = useRef(false);
-  const voiceSegmentBusyRef = useRef(false);
-  const voiceRecorderStopRef = useRef(false);
   const voiceStartedAtRef = useRef(0);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const voiceQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const voiceFinalizingRef = useRef(false);
   const voiceCopy = ({
     ar: { start: "تسجيل صوتي", stop: "إيقاف التسجيل", working: "جاري تحويل الصوت إلى كتابة...", loading: "تحميل نموذج التعرف على الكلام لأول مرة...", recording: "جاري التسجيل", permission: "اسمحي للمتصفح باستخدام الميكروفون لبدء التسجيل.", unsupported: "التسجيل الصوتي غير مدعوم في هذا المتصفح.", failed: "تعذر تحويل هذا الجزء الصوتي. حاولي مرة أخرى أو اكتبي الرسالة.", done: "تم تحويل التسجيل إلى نص. راجعيه قبل الإرسال." },
     en: { start: "Record voice", stop: "Stop recording", working: "Transcribing audio...", loading: "Loading speech model for the first time...", recording: "Recording", permission: "Allow microphone access in your browser to start recording.", unsupported: "Audio recording is not supported in this browser.", failed: "This audio segment could not be transcribed. Try again or type your message.", done: "Transcription is ready. Review it before sending." },
@@ -455,15 +451,15 @@ function ChatConversation({
     }
     const recorder = mediaRecorderRef.current;
     if (recorder && recorder.state !== "inactive") {
-      voiceRecorderStopRef.current = true;
       recorder.stop();
+    } else {
+      void voiceQueueRef.current.then(() => {
+        setVoiceStatus(voiceCopy.done);
+        setTranscribing(false);
+      });
     }
     microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
     microphoneStreamRef.current = null;
-    void voiceQueueRef.current.then(() => {
-      setVoiceStatus(voiceCopy.done);
-      setTranscribing(false);
-    });
   }
 
   async function startVoiceRecording() {
@@ -506,6 +502,10 @@ function ChatConversation({
           else {
             microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
             microphoneStreamRef.current = null;
+            void voiceQueueRef.current.then(() => {
+              setVoiceStatus(voiceCopy.done);
+              setTranscribing(false);
+            });
           }
         };
         recorder.start();
