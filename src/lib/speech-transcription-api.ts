@@ -55,10 +55,18 @@ async function readJson(response: Response): Promise<unknown> {
   return response.json().catch(() => null);
 }
 
-async function transcribeDeepgram(audio: Blob, apiKey: string, fetcher: typeof fetch): Promise<ProviderResult> {
+function providerLocale(language: string): string {
+  const locales: Record<string, string> = {
+    ar: "ar", en: "en", fr: "fr", es: "es", it: "it", de: "de",
+    ru: "ru", ja: "ja", zh: "zh",
+  };
+  return locales[language] ?? "";
+}
+
+async function transcribeDeepgram(audio: Blob, apiKey: string, language: string, fetcher: typeof fetch): Promise<ProviderResult> {
   const url = new URL("https://api.deepgram.com/v1/listen");
   url.searchParams.set("model", "nova-3");
-  url.searchParams.set("language", "multi");
+  url.searchParams.set("language", providerLocale(language) || "multi");
   url.searchParams.set("smart_format", "true");
   const response = await fetcher(url, {
     method: "POST",
@@ -158,7 +166,7 @@ async function transcribeAzure(
   const form = new FormData();
   form.append("audio", audio, "recording");
   // Omitting locales enables Azure's language identification instead of forcing one language.
-  form.append("definition", JSON.stringify({}));
+  form.append("definition", JSON.stringify({ locales: providerLocale(language) ? [language === "ar" ? "ar-EG" : language === "en" ? "en-US" : language === "fr" ? "fr-FR" : language === "es" ? "es-ES" : language === "it" ? "it-IT" : language === "de" ? "de-DE" : language === "ru" ? "ru-RU" : language === "ja" ? "ja-JP" : "zh-CN"] : [] }));
   const response = await fetcher(url, {
     method: "POST",
     headers: { "Ocp-Apim-Subscription-Key": apiKey },
@@ -233,11 +241,11 @@ export async function handleSpeechTranscription(
   const deepgramKey = configuredString(env.DEEPGRAM_STT_API_KEY);
   const assemblyKey = configuredString(env.ASSEMBLYAI_STT_API_KEY);
   const azureKey = configuredString(env.AZURE_SPEECH_KEY);
-  const azureEndpoint = configuredString(env.AZURE_SPEECH_ENDPOINT);
+  const azureEndpoint = configuredString(env.AZURE_SPEECH_ENDPOINT);\n  const language = typeof form.get("language") === "string" ? String(form.get("language")) : "";
   const tasks: Array<Promise<ProviderResult>> = [];
-  if (deepgramKey) tasks.push(transcribeDeepgram(audio, deepgramKey, fetcher));
+  if (deepgramKey) tasks.push(transcribeDeepgram(audio, deepgramKey, language, fetcher));
   if (assemblyKey) tasks.push(transcribeAssemblyAI(audio, assemblyKey, fetcher));
-  if (azureKey && azureEndpoint) tasks.push(transcribeAzure(audio, azureKey, azureEndpoint, fetcher));
+  if (azureKey && azureEndpoint) tasks.push(transcribeAzure(audio, azureKey, azureEndpoint, language, fetcher));
   if (!tasks.length) {
     return Response.json({ code: "speech_providers_not_configured" }, { status: 503 });
   }
