@@ -1,4 +1,4 @@
-/* Voice input uses local browser transcription; no scanner or camera integration. */
+/* Voice input uses isolated server-side speech providers with local fallback; scanner and camera remain separate. */
 import {
   useEffect,
   useRef,
@@ -432,9 +432,22 @@ function ChatConversation({
       setTranscribing(true);
       setVoiceStatus(voiceCopy.working);
       try {
-        const transcript = (await transcribeAudioBlob(blob, (progress) => {
-          if (progress > 0 && progress < 100) setVoiceStatus(voiceCopy.loading + " " + progress + "%");
-        })).trim();
+        const transcript = await (async () => {
+          const form = new FormData();
+          form.append("audio", blob, "recording");
+          try {
+            const response = await fetch("/api/voice/transcribe", { method: "POST", body: form });
+            if (response.ok) {
+              const payload = await response.json() as { text?: unknown };
+              if (typeof payload.text === "string" && payload.text.trim()) return payload.text.trim();
+            }
+          } catch (error) {
+            console.warn("[Chat voice] Remote speech providers unavailable; using local fallback", error);
+          }
+          return (await transcribeAudioBlob(blob, (progress) => {
+            if (progress > 0 && progress < 100) setVoiceStatus(voiceCopy.loading + " " + progress + "%");
+          })).trim();
+        })();
         if (!transcript) {
           voiceNoSpeechRef.current = true;
           setVoiceStatus(voiceCopy.noSpeech);
