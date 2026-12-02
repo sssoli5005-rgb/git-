@@ -2767,20 +2767,20 @@ describe("handleChatPost Ollama stream handling", () => {
         return Response.json({
           choices: [{
             finish_reason: "stop",
-            message: { content: "علامة القدم D58 تُقرأ وفق سياقها اللغوي والنقشي، ولا يثبت لها معنى ميتافيزيقي مستقل لمجرد رقمها في قائمة جاردنر." },
+            message: { content: "الثقب الأسود منطقة في الفضاء تكون جاذبيتها شديدة لدرجة أن الضوء لا يستطيع الإفلات منها بعد تجاوز أفق الحدث." },
           }],
         });
       }
       throw new Error("Unexpected provider: " + url.hostname);
     });
     const response = await handleChatPost(
-      createChatRequest("ما دلالة علامة جاردنر D58؟"),
+      createChatRequest("يعني إيه الثقب الأسود؟"),
       fetcher,
     );
     const body = await response.text();
     expect(response.status).toBe(200);
     expect(providerOrder).toEqual(["Groq", "Gemini", "OpenRouter"]);
-    expect(body).toContain("لا يثبت لها معنى ميتافيزيقي");
+    expect(body).toContain("الثقب الأسود منطقة في الفضاء");
     expect(body).not.toContain("خدمة الإجابة مش متاحة مؤقتًا");
   });
 
