@@ -358,6 +358,7 @@ function ChatConversation({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const voiceTranscriptRef = useRef("");
+  const voiceAutoSubmitRef = useRef(false);
   const voiceFailedRef = useRef(false);
   const voiceNoSpeechRef = useRef(false);
   const voiceActiveRef = useRef(false);
@@ -469,12 +470,17 @@ function ChatConversation({
   function finishVoiceTranscription() {
     void voiceQueueRef.current.then(() => {
       setTranscribing(false);
+      const transcript = voiceTranscriptRef.current.trim();
       if (voiceFailedRef.current) {
         setVoiceStatus(voiceCopy.failed);
-      } else if (voiceNoSpeechRef.current || !voiceTranscriptRef.current.trim()) {
+      } else if (!transcript) {
         setVoiceStatus(voiceCopy.noSpeech);
       } else {
         setVoiceStatus(voiceCopy.done);
+        if (!voiceAutoSubmitRef.current) {
+          voiceAutoSubmitRef.current = true;
+          void submitMessage(transcript);
+        }
       }
     });
   }
@@ -506,6 +512,7 @@ function ChatConversation({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       microphoneStreamRef.current = stream;
       voiceTranscriptRef.current = "";
+      voiceAutoSubmitRef.current = false;
       voiceFailedRef.current = false;
       voiceNoSpeechRef.current = false;
       voiceActiveRef.current = true;
@@ -565,7 +572,11 @@ function ChatConversation({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const content = input.trim();
+    await submitMessage(input);
+  }
+
+  async function submitMessage(rawContent: string) {
+    const content = rawContent.trim();
     if (!content || pending || sendingRef.current) return;
     sendingRef.current = true;
 
