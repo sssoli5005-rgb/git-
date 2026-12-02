@@ -33,6 +33,9 @@ describe("trusted source directory", () => {
         (source) => source.domain === "thesaurus-linguae-aegyptiae.de",
       ),
     ).toBe(true);
+    expect(
+      TRUSTED_SOURCE_CATALOG.some((source) => source.domain === "faculty.georgetown.edu"),
+    ).toBe(true);
   });
 
   it.each([
@@ -49,6 +52,8 @@ describe("trusted source directory", () => {
     ["ايه الفرق بين الانجليين و الكاثوليك؟", "religion"],
     ["What do Hindus believe about the Vedas?", "religion"],
     ["ما معتقدات المصريين القدماء عن الآلهة والطقوس؟", "egyptology"],
+    ["في المصرية الوسطى، ما صيغة Stative للفعل jrj مع D54؟", "egyptology"],
+    ["Middle Egyptian grammar: the first-person Stative of jrj", "egyptology"],
     ["ما أعراض نقص الحديد؟", "health"],
     ["ما آخر تعديل في قانون العمل؟", "law"],
     ["كيف تتكون الثقوب السوداء؟", "science"],
@@ -61,6 +66,12 @@ describe("trusted source directory", () => {
     expect(getPreferredResearchDomains("ما الموجود في سانت كترين؟")).toContain(
       "egymonuments.gov.eg",
     );
+    const middleEgyptianGrammarSources = getPreferredResearchDomains(
+      "في المصرية الوسطى، الفعل jrj في صيغة Stative للمتكلم المفرد مع علامة D54",
+    );
+    expect(middleEgyptianGrammarSources[0]).toBe("faculty.georgetown.edu");
+    expect(middleEgyptianGrammarSources).toContain("thesaurus-linguae-aegyptiae.de");
+    expect(middleEgyptianGrammarSources).toContain("cambridge.org");
     expect(getPreferredResearchDomains("ما أعراض نقص الحديد؟")).toContain("who.int");
     expect(getPreferredResearchDomains("ما معنى سفر يشوع؟")).toContain("biblegateway.com");
     const quranSources = getPreferredResearchDomains("ما معنى آية الكرسي في القرآن؟");
