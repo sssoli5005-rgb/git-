@@ -1309,6 +1309,7 @@ export async function handleChatPost(
   const hasConfiguredHostedProvider = [
     "CHAT_GROQ_API_KEY",
     "CHAT_GEMINI_API_KEY",
+    "CHAT_OPENROUTER_API_KEY",
   ].some((key) => readProviderEnv(suppliedEnv, key)?.trim());
   if (
     (parsed.data.language === "ar" &&
@@ -1389,6 +1390,7 @@ export async function handleChatPost(
           ? "If no app-level page excerpt is available, answer the safe stable question from established model knowledge; do not claim that you used a search tool or invent citations."
           : "",
         "For ancient Egypt, distinguish archaeological or textual evidence from interpretation and identify uncertainty. When the user repeats a myth, legend, conspiracy theory, or false premise, correct it directly and respectfully, then explain what the evidence supports. Separate documented ancient religious beliefs from literal historical events, later folklore, and modern viral claims; never agree merely to please the user. For scriptural questions, use any relevant retrieved passage supplied in the conversation, identify the translation or tradition when known, and distinguish the text's wording from later interpretation. Never invent a verse quotation or reference. For religious history and theology, identify whose doctrine each claim represents rather than treating it as universal consensus. Answer safe questions about religious traditions broadly without endorsing one doctrine.",
+        "For specialist Egyptology questions, search and reason across the exact named corpus, king, tomb, site, period, and sign. Cover royal titulary and the five names, New Kingdom royal tomb books and religious compositions, Gardiner sign-list codes and palaeography, and medical papyri including the Edwin Smith Surgical Papyrus, Ebers, Kahun, and Hearst. Treat a proposed 'secret', 'metaphysical', or otherwise non-standard meaning as unproven unless a published inscription or specialist study supports it. Gardiner codes identify sign forms; do not infer a universal metaphysical meaning from a sign's modern code or phonetic value. For ancient medical cases, distinguish the original Egyptian wording, modern transliteration/translation, clinical description, and the ancient prognosis; never invent an exact hieroglyphic spelling or diagnosis. Check whether the premise is historically attested before answering, and say clearly when a requested term or title is not attested.";
         ...(/(?:alexandria|اسكندريه)/u.test(
           normalizeResearchQuery(latestQuestion),
         )
@@ -1864,10 +1866,82 @@ export async function handleChatPost(
     }
   }
 
-  // Exactly two hosted conversational AI engines are used: Groq, then Gemini.
-  // OpenRouter is not a third answer engine; source verification remains in
-  // the independent specialist website-search pipeline.
-
+  // Third independent conversational provider. It is attempted only after
+  // Groq and Gemini fail, so healthy primary providers keep their existing path.
+  const openRouterApiKey = readProviderEnv(suppliedEnv, "CHAT_OPENROUTER_API_KEY")?.trim();
+  if (openRouterApiKey && !request.signal.aborted) {
+    const localPayload = JSON.parse(chatRequest.body) as {
+      messages: { role: string; content: string }[];
+    };
+    const model =
+      readProviderEnv(suppliedEnv, "CHAT_OPENROUTER_MODEL")?.trim() || "openai/gpt-oss-20b";
+    const timeout = AbortSignal.timeout(liveResearchRequested ? 25_000 : 15_000);
+    try {
+      const response = await fetchChatProviderWithRetry(
+        fetcher,
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + openRouterApiKey,
+            "HTTP-Referer": "https://athara-heritage.app",
+            "X-Title": "ATHARA",
+          },
+          signal: AbortSignal.any([request.signal, timeout]),
+          body: JSON.stringify({
+            model,
+            messages: localPayload.messages,
+            max_tokens: 4096,
+          }),
+        },
+        "OpenRouter",
+      );
+      if (response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          choices?: Array<{
+            finish_reason?: string;
+            message?: {
+              content?: string | null;
+              annotations?: Array<{
+                type?: string;
+                url_citation?: { url?: string; title?: string; content?: string };
+              }>;
+            };
+          }>;
+        } | null;
+        const choice = payload?.choices?.[0];
+        const message = choice?.message;
+        const answer = typeof message?.content === "string" ? message.content.trim() : "";
+        const sources = trustedSourcesFromOpenRouter(message ?? {});
+        if (liveResearchRequested && sources.length) {
+          verifiedTurnSources = mergeResearchSources(verifiedTurnSources, sources);
+          if (includeSources) responseSources = mergeResearchSources(responseSources, sources);
+        }
+        const evidenceOk =
+          Boolean(answer) && (!providerEvidenceRequired || verifiedTurnSources.length > 0);
+        const languageOk = parsed.data.language !== "ar" || !hasArabicLanguageMix(answer);
+        if (answer && choice?.finish_reason !== "length" && languageOk && evidenceOk) {
+          const cleaned = removeRepeatedSentences(
+            liveResearchRequested ? removeInlineResearchCitations(answer) : answer,
+          );
+          return asChatStream(cleaned.content, responseSources, parsed.data.language);
+        }
+        console.warn("[OpenRouter] Discarded incomplete, invalid-language, or unsupported answer", {
+          hasAnswer: Boolean(answer),
+          languageOk,
+          evidenceOk,
+        });
+      } else {
+        console.error("[OpenRouter] Request failed", { httpStatus: response.status });
+      }
+    } catch (error) {
+      console.error("[OpenRouter] Provider request failed", {
+        timedOut: timeout.aborted,
+        reason: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  }
 
   if (
     liveResearchRequested &&
@@ -1928,10 +2002,12 @@ export async function handleChatPost(
   // Ollama is available only when explicitly configured, or as the sole local provider.
   const ollamaBaseUrl = readProviderEnv(suppliedEnv, "CHAT_OLLAMA_BASE_URL")?.trim();
   const production = readProviderEnv(suppliedEnv, "NODE_ENV") === "production";
-  if (!ollamaBaseUrl && (production || groqApiKey || geminiApiKey)) {
+  const openRouterConfigured = Boolean(readProviderEnv(suppliedEnv, "CHAT_OPENROUTER_API_KEY")?.trim());
+  if (!ollamaBaseUrl && (production || groqApiKey || geminiApiKey || openRouterConfigured)) {
     console.error("[Chat] All configured hosted AI providers are unavailable", {
       groqConfigured: Boolean(groqApiKey),
       geminiConfigured: Boolean(geminiApiKey),
+      openRouterConfigured,
       cloudflareAIConfigured: false,
       geminiFailureCode,
       geminiFailureStatus,
