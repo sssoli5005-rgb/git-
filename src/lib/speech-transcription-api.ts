@@ -232,7 +232,7 @@ export async function handleSpeechTranscription(
     return Response.json({ code: "invalid_audio" }, { status: 400 });
   }
   const audio = form.get("audio");
-  if (!(audio instanceof Blob) || audio.size === 0 || audio.size > MAX_AUDIO_BYTES) {
+  if (!audio || typeof audio !== "object" || typeof (audio as Blob).arrayBuffer !== "function" || typeof (audio as Blob).size !== "number" || (audio as Blob).size === 0 || (audio as Blob).size > MAX_AUDIO_BYTES) {
     return Response.json({ code: "invalid_audio" }, { status: 400 });
   }
   if (audio.type && !audio.type.startsWith("audio/") && audio.type !== "application/octet-stream") {
