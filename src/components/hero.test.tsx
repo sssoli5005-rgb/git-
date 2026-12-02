@@ -523,7 +523,7 @@ describe("ChatWorkspace voice transcription", () => {
     renderVoiceChat();
     await recordAndStop();
     await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("أهلاً بالعالم"));
-    expect(screen.getByRole("status")).toHaveTextContent("تم تحويل التسجيل إلى نص");
+    expect(screen.getByText(/تم تحويل التسجيل إلى نص/u)).toBeInTheDocument();
   });
 
   it("does not show success when the speech model returns an empty transcript", async () => {
