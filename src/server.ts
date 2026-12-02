@@ -2,6 +2,7 @@ import "./lib/error-capture";
 import { handleAtharaApiRequest } from "./lib/athara-api";
 import { isValidSession } from "./lib/auth";
 import { handleChatPost } from "./routes/api.chat";
+import { handleSpeechTranscription } from "./lib/speech-transcription-api";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -54,6 +55,28 @@ export default {
     // TanStack/Nitro may create a different Request object for route handlers, so
     // mutating request.runtime is not a reliable way to expose Worker bindings.
     const url = new URL(request.url);
+    if (url.pathname === "/api/voice/transcribe" && request.method === "POST") {
+      if (!isValidSession(request.headers.get("cookie"))) {
+        return Response.json({ code: "unauthorized" }, { status: 401 });
+      }
+      const runtimeEnv = env && typeof env === "object"
+        ? env as Record<string, unknown>
+        : {};
+      try {
+        return await handleSpeechTranscription(request, {
+          DEEPGRAM_STT_API_KEY: runtimeEnv.DEEPGRAM_STT_API_KEY,
+          ASSEMBLYAI_STT_API_KEY: runtimeEnv.ASSEMBLYAI_STT_API_KEY,
+          AZURE_SPEECH_KEY: runtimeEnv.AZURE_SPEECH_KEY,
+          AZURE_SPEECH_ENDPOINT: runtimeEnv.AZURE_SPEECH_ENDPOINT,
+        });
+      } catch (error) {
+        console.error("[Voice] Transcription request failed", {
+          name: error instanceof Error ? error.name : "unknown",
+        });
+        return Response.json({ code: "speech_transcription_failed" }, { status: 502 });
+      }
+    }
+
     if (url.pathname === "/api/chat" && request.method === "POST") {
       if (!isValidSession(request.headers.get("cookie"))) {
         return Response.json({ code: "unauthorized" }, { status: 401 });
