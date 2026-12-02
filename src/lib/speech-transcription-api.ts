@@ -150,6 +150,7 @@ async function transcribeAzure(
   audio: Blob,
   apiKey: string,
   endpoint: string,
+  language: string,
   fetcher: typeof fetch,
 ): Promise<ProviderResult> {
   let base: URL;
