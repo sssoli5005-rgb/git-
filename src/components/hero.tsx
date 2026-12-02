@@ -358,20 +358,22 @@ function ChatConversation({
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const microphoneStreamRef = useRef<MediaStream | null>(null);
   const voiceTranscriptRef = useRef("");
+  const voiceFailedRef = useRef(false);
+  const voiceNoSpeechRef = useRef(false);
   const voiceActiveRef = useRef(false);
   const voiceStartedAtRef = useRef(0);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const voiceQueueRef = useRef<Promise<void>>(Promise.resolve());
   const voiceCopy = ({
-    ar: { start: "تسجيل صوتي", stop: "إيقاف التسجيل", working: "جاري تحويل الصوت إلى كتابة...", loading: "تحميل نموذج التعرف على الكلام لأول مرة...", recording: "جاري التسجيل", permission: "اسمحي للمتصفح باستخدام الميكروفون لبدء التسجيل.", unsupported: "التسجيل الصوتي غير مدعوم في هذا المتصفح.", failed: "تعذر تحويل هذا الجزء الصوتي. حاولي مرة أخرى أو اكتبي الرسالة.", done: "تم تحويل التسجيل إلى نص. راجعيه قبل الإرسال." },
-    en: { start: "Record voice", stop: "Stop recording", working: "Transcribing audio...", loading: "Loading speech model for the first time...", recording: "Recording", permission: "Allow microphone access in your browser to start recording.", unsupported: "Audio recording is not supported in this browser.", failed: "This audio segment could not be transcribed. Try again or type your message.", done: "Transcription is ready. Review it before sending." },
-    fr: { start: "Enregistrer la voix", stop: "Arrêter l’enregistrement", working: "Transcription audio...", loading: "Chargement initial du modèle vocal...", recording: "Enregistrement", permission: "Autorisez le microphone dans le navigateur.", unsupported: "L’enregistrement audio n’est pas pris en charge.", failed: "Impossible de transcrire ce segment. Réessayez ou écrivez votre message.", done: "La transcription est prête. Relisez-la avant l’envoi." },
-    es: { start: "Grabar voz", stop: "Detener grabación", working: "Transcribiendo audio...", loading: "Cargando el modelo de voz por primera vez...", recording: "Grabando", permission: "Permite el acceso al micrófono en el navegador.", unsupported: "Este navegador no admite grabación de audio.", failed: "No se pudo transcribir este segmento. Inténtalo de nuevo o escribe el mensaje.", done: "La transcripción está lista. Revísala antes de enviarla." },
-    it: { start: "Registra voce", stop: "Ferma registrazione", working: "Trascrizione audio...", loading: "Caricamento iniziale del modello vocale...", recording: "Registrazione", permission: "Consenti l’accesso al microfono nel browser.", unsupported: "La registrazione audio non è supportata.", failed: "Impossibile trascrivere questo segmento. Riprova o scrivi il messaggio.", done: "La trascrizione è pronta. Controllala prima dell’invio." },
-    de: { start: "Sprache aufnehmen", stop: "Aufnahme stoppen", working: "Audio wird transkribiert...", loading: "Sprachmodell wird erstmals geladen...", recording: "Aufnahme läuft", permission: "Bitte erlaube den Mikrofonzugriff im Browser.", unsupported: "Audioaufnahmen werden in diesem Browser nicht unterstützt.", failed: "Dieser Abschnitt konnte nicht transkribiert werden. Versuche es erneut oder schreibe deine Nachricht.", done: "Die Transkription ist fertig. Bitte vor dem Senden prüfen." },
-    ru: { start: "Записать голос", stop: "Остановить запись", working: "Распознавание аудио...", loading: "Первая загрузка модели распознавания речи...", recording: "Идёт запись", permission: "Разрешите доступ к микрофону в браузере.", unsupported: "Запись аудио не поддерживается этим браузером.", failed: "Не удалось распознать этот фрагмент. Попробуйте ещё раз или напишите сообщение.", done: "Текст готов. Проверьте его перед отправкой." },
-    ja: { start: "音声を録音", stop: "録音を停止", working: "音声を文字に変換中...", loading: "音声モデルを初回読み込み中...", recording: "録音中", permission: "ブラウザーでマイクの使用を許可してください。", unsupported: "このブラウザーは音声録音に対応していません。", failed: "この音声を文字に変換できませんでした。再試行するか入力してください。", done: "文字起こしが完了しました。送信前に確認してください。" },
-    zh: { start: "录制语音", stop: "停止录音", working: "正在转写音频...", loading: "首次加载语音识别模型...", recording: "正在录音", permission: "请在浏览器中允许使用麦克风。", unsupported: "此浏览器不支持录音。", failed: "无法转写此音频片段，请重试或输入文字。", done: "转写已完成，请在发送前检查。" },
+    ar: { start: "تسجيل صوتي", stop: "إيقاف التسجيل", working: "جاري تحويل الصوت إلى كتابة...", loading: "تحميل نموذج التعرف على الكلام لأول مرة...", recording: "جاري التسجيل", permission: "اسمحي للمتصفح باستخدام الميكروفون لبدء التسجيل.", unsupported: "التسجيل الصوتي غير مدعوم في هذا المتصفح.", failed: "تعذر تحويل التسجيل بالكامل. حاولي مرة أخرى أو اكتبي الرسالة.", noSpeech: "لم أتمكن من استخراج كلام واضح من التسجيل. جرّبي التحدث بالقرب من الميكروفون.", done: "تم تحويل التسجيل إلى نص. راجعيه قبل الإرسال." },
+    en: { start: "Record voice", stop: "Stop recording", working: "Transcribing audio...", loading: "Loading speech model for the first time...", recording: "Recording", permission: "Allow microphone access in your browser to start recording.", unsupported: "Audio recording is not supported in this browser.", failed: "The recording could not be fully transcribed. Try again or type your message.", noSpeech: "No clear speech was detected. Try speaking closer to the microphone.", done: "Transcription is ready. Review it before sending." },
+    fr: { start: "Enregistrer la voix", stop: "Arrêter l’enregistrement", working: "Transcription audio...", loading: "Chargement initial du modèle vocal...", recording: "Enregistrement", permission: "Autorisez le microphone dans le navigateur.", unsupported: "L’enregistrement audio n’est pas pris en charge.", failed: "L’enregistrement n’a pas pu être entièrement transcrit. Réessayez ou écrivez votre message.", noSpeech: "Aucune parole claire n’a été détectée. Parlez plus près du microphone.", done: "La transcription est prête. Relisez-la avant l’envoi." },
+    es: { start: "Grabar voz", stop: "Detener grabación", working: "Transcribiendo audio...", loading: "Cargando el modelo de voz por primera vez...", recording: "Grabando", permission: "Permite el acceso al micrófono en el navegador.", unsupported: "Este navegador no admite grabación de audio.", failed: "No se pudo transcribir toda la grabación. Inténtalo de nuevo o escribe el mensaje.", noSpeech: "No se detectó habla clara. Acércate al micrófono.", done: "La transcripción está lista. Revísala antes de enviarla." },
+    it: { start: "Registra voce", stop: "Ferma registrazione", working: "Trascrizione audio...", loading: "Caricamento iniziale del modello vocale...", recording: "Registrazione", permission: "Consenti l’accesso al microfono nel browser.", unsupported: "La registrazione audio non è supportata.", failed: "Non è stato possibile trascrivere tutta la registrazione. Riprova o scrivi il messaggio.", noSpeech: "Non è stato rilevato un parlato chiaro. Avvicinati al microfono.", done: "La trascrizione è pronta. Controllala prima dell’invio." },
+    de: { start: "Sprache aufnehmen", stop: "Aufnahme stoppen", working: "Audio wird transkribiert...", loading: "Sprachmodell wird erstmals geladen...", recording: "Aufnahme läuft", permission: "Bitte erlaube den Mikrofonzugriff im Browser.", unsupported: "Audioaufnahmen werden in diesem Browser nicht unterstützt.", failed: "Die Aufnahme konnte nicht vollständig transkribiert werden. Versuche es erneut oder schreibe deine Nachricht.", noSpeech: "Es wurde keine klare Sprache erkannt. Sprich näher am Mikrofon.", done: "Die Transkription ist fertig. Bitte vor dem Senden prüfen." },
+    ru: { start: "Записать голос", stop: "Остановить запись", working: "Распознавание аудио...", loading: "Первая загрузка модели распознавания речи...", recording: "Идёт запись", permission: "Разрешите доступ к микрофону в браузере.", unsupported: "Запись аудио не поддерживается.", failed: "Не удалось полностью распознать запись. Попробуйте ещё раз или напишите сообщение.", noSpeech: "Не удалось распознать речь. Говорите ближе к микрофону.", done: "Текст готов. Проверьте его перед отправкой." },
+    ja: { start: "音声を録音", stop: "録音を停止", working: "音声を文字に変換中...", loading: "音声モデルを初回読み込み中...", recording: "録音中", permission: "ブラウザーでマイクの使用を許可してください。", unsupported: "このブラウザーは音声録音に対応していません。", failed: "録音全体を文字に変換できませんでした。再試行するか入力してください。", noSpeech: "明瞭な音声を検出できませんでした。マイクに近づいて話してください。", done: "文字起こしが完了しました。送信前に確認してください。" },
+    zh: { start: "录制语音", stop: "停止录音", working: "正在转写音频...", loading: "首次加载语音识别模型...", recording: "正在录音", permission: "请在浏览器中允许使用麦克风。", unsupported: "此浏览器不支持录音。", failed: "无法完整转写这段录音，请重试或输入文字。", noSpeech: "未检测到清晰语音，请靠近麦克风说话。", done: "转写已完成，请在发送前检查。" },
   } as const)[lang];
   const sendingRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
@@ -422,23 +424,43 @@ function ChatConversation({
   );
 
   function queueVoiceSegment(blob: Blob) {
-    if (!blob.size) return;
+    if (!blob.size) {
+      voiceNoSpeechRef.current = true;
+      return;
+    }
     voiceQueueRef.current = voiceQueueRef.current.then(async () => {
       setTranscribing(true);
       setVoiceStatus(voiceCopy.working);
       try {
-        const transcript = await transcribeAudioBlob(blob, (progress) => {
-          if (progress > 0 && progress < 100) setVoiceStatus(`${voiceCopy.loading} ${progress}%`);
-        });
-        if (transcript) {
-          voiceTranscriptRef.current = [voiceTranscriptRef.current, transcript].filter(Boolean).join(" ");
-          setInput((current) => [current, transcript].filter(Boolean).join(" "));
+        const transcript = (await transcribeAudioBlob(blob, (progress) => {
+          if (progress > 0 && progress < 100) setVoiceStatus(voiceCopy.loading + " " + progress + "%");
+        })).trim();
+        if (!transcript) {
+          voiceNoSpeechRef.current = true;
+          setVoiceStatus(voiceCopy.noSpeech);
+          return;
         }
+        voiceTranscriptRef.current = [voiceTranscriptRef.current, transcript].filter(Boolean).join(" ");
+        setInput((current) => [current, transcript].filter(Boolean).join(" "));
       } catch (error) {
+        voiceFailedRef.current = true;
         console.error("[Chat voice] Local transcription failed", error);
         setVoiceStatus(voiceCopy.failed);
       } finally {
         setTranscribing(false);
+      }
+    });
+  }
+
+  function finishVoiceTranscription() {
+    void voiceQueueRef.current.then(() => {
+      setTranscribing(false);
+      if (voiceFailedRef.current) {
+        setVoiceStatus(voiceCopy.failed);
+      } else if (voiceNoSpeechRef.current || !voiceTranscriptRef.current.trim()) {
+        setVoiceStatus(voiceCopy.noSpeech);
+      } else {
+        setVoiceStatus(voiceCopy.done);
       }
     });
   }
@@ -454,10 +476,7 @@ function ChatConversation({
     if (recorder && recorder.state !== "inactive") {
       recorder.stop();
     } else {
-      void voiceQueueRef.current.then(() => {
-        setVoiceStatus(voiceCopy.done);
-        setTranscribing(false);
-      });
+      finishVoiceTranscription();
     }
     microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
     microphoneStreamRef.current = null;
@@ -473,6 +492,8 @@ function ChatConversation({
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       microphoneStreamRef.current = stream;
       voiceTranscriptRef.current = "";
+      voiceFailedRef.current = false;
+      voiceNoSpeechRef.current = false;
       voiceActiveRef.current = true;
       voiceStartedAtRef.current = Date.now();
       setRecordingSeconds(0);
@@ -503,10 +524,7 @@ function ChatConversation({
           else {
             microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
             microphoneStreamRef.current = null;
-            void voiceQueueRef.current.then(() => {
-              setVoiceStatus(voiceCopy.done);
-              setTranscribing(false);
-            });
+            finishVoiceTranscription();
           }
         };
         recorder.start();

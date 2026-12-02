@@ -116,6 +116,10 @@ export function resampleAudioBuffer(
   return output;
 }
 
+export function normalizeTranscriptionText(value: unknown): string {
+  return typeof value === "string" ? value.trim().replace(/\s+/gu, " ") : "";
+}
+
 export async function transcribeAudioBlob(
   blob: Blob,
   onModelProgress: (progress: number) => void = () => {},
@@ -141,7 +145,7 @@ export async function transcribeAudioBlob(
       task: "transcribe",
     });
 
-    return typeof result.text === "string" ? result.text.trim().replace(/\\s+/gu, " ") : "";
+    return normalizeTranscriptionText(result.text);
   } finally {
     if (audioContext.state !== "closed") {
       await audioContext.close().catch(() => undefined);
