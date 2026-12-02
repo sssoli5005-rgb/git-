@@ -1058,7 +1058,18 @@ function createUnverifiedHeritageReply(language: LangCode): string {
 }
 
 function createTemporaryProviderUnavailableReply(language: LangCode): string {
-  return translations[language].chat.providerUnavailable;
+  const messages: Record<LangCode, string> = {
+    ar: "مش هقدّم تخمين على إنه حقيقة. ما وصلنيش في المحاولة دي دليل كافٍ لتأكيد إجابة موثوقة عن السؤال. أقدر أوضح المعلومات المعروفة المرتبطة بالموضوع، مع الفصل بين الحقائق والتفسيرات وما لم يُحسم بحثيًا.",
+    en: "I won't present a guess as fact. I could not establish enough reliable evidence for a confident answer in this attempt. I can still explain the established background and distinguish documented facts from interpretations and unresolved questions.",
+    fr: "Je ne présenterai pas une supposition comme un fait. Les éléments fiables disponibles ici ne suffisent pas à confirmer une réponse. Je peux néanmoins expliquer le contexte établi et distinguer les faits, les interprétations et les questions non résolues.",
+    es: "No presentaré una suposición como un hecho. En este intento no he reunido pruebas fiables suficientes para confirmar una respuesta. Aun así, puedo explicar el contexto conocido y distinguir los hechos documentados de las interpretaciones y las cuestiones no resueltas.",
+    it: "Non presenterò un'ipotesi come un fatto. In questo tentativo non ho raccolto prove affidabili sufficienti per confermare una risposta. Posso comunque spiegare il contesto noto e distinguere i fatti documentati dalle interpretazioni e dalle questioni irrisolte.",
+    de: "Ich stelle eine Vermutung nicht als Tatsache dar. In diesem Versuch konnte ich keine ausreichenden verlässlichen Belege für eine sichere Antwort zusammentragen. Ich kann dennoch den gesicherten Hintergrund erläutern und Fakten, Deutungen und offene Fragen unterscheiden.",
+    ru: "Я не буду выдавать предположение за факт. В этой попытке не удалось собрать достаточно надежных свидетельств для уверенного ответа. Я могу объяснить известный контекст и отделить подтвержденные факты от интерпретаций и нерешенных вопросов.",
+    ja: "推測を事実として示すことはしません。今回の試行では、確かな回答を裏付ける十分な信頼できる証拠を確認できませんでした。それでも、確認されている背景を説明し、事実・解釈・未解決の点を区別できます。",
+    zh: "我不会把猜测当作事实。本次尝试未能找到足够可靠的证据来确认答案。我仍可以解释已有的可靠背景，并区分已证实的事实、解释和未解决的问题。",
+  };
+  return messages[language];
 }
 
 function createArabicTourismQuickReply(data: {
