@@ -1,14 +1,24 @@
 import { describe, expect, it, vi } from "vitest";
 import { handleSpeechTranscription } from "./speech-transcription-api";
 
-function audioRequest(language = "ar") {
-  const form = new FormData();
-  form.append("audio", new Blob(["fake audio"], { type: "audio/webm" }), "recording.webm");
-  form.append("language", language);
+function multipartRequest(parts: Array<{ name: string; value: string; filename?: string; contentType?: string }>) {
+  const boundary = "----athara-voice-test-boundary";
+  const body = parts.map((part) => {
+    const disposition = `Content-Disposition: form-data; name="${part.name}"${part.filename ? `; filename="${part.filename}"` : ""}`;
+    return `--${boundary}\r\n${disposition}\r\n${part.filename ? `Content-Type: ${part.contentType ?? "application/octet-stream"}\r\n` : ""}\r\n${part.value}\r\n`;
+  }).join("") + `--${boundary}--\r\n`;
   return new Request("https://athara.test/api/voice/transcribe", {
     method: "POST",
-    body: form,
+    headers: { "content-type": `multipart/form-data; boundary=${boundary}` },
+    body,
   });
+}
+
+function audioRequest(language = "ar") {
+  return multipartRequest([
+    { name: "audio", value: "fake audio", filename: "recording.webm", contentType: "audio/webm" },
+    { name: "language", value: language },
+  ]);
 }
 
 describe("isolated speech transcription providers", () => {
@@ -19,13 +29,11 @@ describe("isolated speech transcription providers", () => {
   });
 
   it("rejects empty audio before calling a provider", async () => {
-    const form = new FormData();
-    form.append("audio", new Blob([], { type: "audio/webm" }), "empty.webm");
+    const request = multipartRequest([
+      { name: "audio", value: "", filename: "empty.webm", contentType: "audio/webm" },
+    ]);
     const fetcher = vi.fn();
-    const response = await handleSpeechTranscription(new Request("https://athara.test/api/voice/transcribe", {
-      method: "POST",
-      body: form,
-    }), { DEEPGRAM_STT_API_KEY: "test" }, fetcher);
+    const response = await handleSpeechTranscription(request, { DEEPGRAM_STT_API_KEY: "test" }, fetcher);
     expect(response.status).toBe(400);
     expect(fetcher).not.toHaveBeenCalled();
   });
