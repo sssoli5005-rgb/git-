@@ -200,15 +200,25 @@ async function transcribeWithCloudflareAI(
   for (let offset = 0; offset < bytes.length; offset += chunkSize) {
     binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
   }
-  const payload = await ai.run("@cf/openai/whisper-large-v3-turbo", {
-    audio: btoa(binary),
-    task: "transcribe",
-    ...(providerLocale(language) ? { language: providerLocale(language) } : {}),
-    vad_filter: true,
-  }) as { text?: unknown };
-  const text = typeof payload?.text === "string" ? payload.text.trim() : "";
-  if (!normalizeText(text)) throw new Error("Cloudflare Whisper returned an empty transcript");
-  return { provider: "cloudflare-whisper", text, confidence: null };
+  const encodedAudio = btoa(binary);
+  const models = ["@cf/openai/whisper-large-v3-turbo", "@cf/openai/whisper"];
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const payload = await ai.run(model, {
+        audio: encodedAudio,
+        task: "transcribe",
+        ...(providerLocale(language) ? { language: providerLocale(language) } : {}),
+      }) as { text?: unknown; result?: { text?: unknown }; transcription_info?: { text?: unknown } };
+      const transcript = [payload?.text, payload?.result?.text, payload?.transcription_info?.text]
+        .find((value): value is string => typeof value === "string" && Boolean(normalizeText(value)));
+      if (!transcript) throw new Error("Cloudflare Whisper returned an empty transcript");
+      return { provider: model.endsWith("whisper") ? "cloudflare-whisper" : "cloudflare-whisper-turbo", text: transcript.trim(), confidence: null };
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("Cloudflare Whisper transcription failed");
 }
 
 function similarity(left: string, right: string): number {
