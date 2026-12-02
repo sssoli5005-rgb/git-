@@ -2764,6 +2764,8 @@ describe("handleChatPost Ollama stream handling", () => {
         const payload = JSON.parse(String(init?.body)) as { model: string; messages: unknown[] };
         expect(payload.model).toBe("openai/gpt-oss-20b");
         expect(payload.messages.length).toBeGreaterThan(0);
+        expect(payload.messages[0]?.content).toContain("Gardiner sign-list codes");
+        expect(payload.messages[0]?.content).toContain("Do not fabricate references");
         return Response.json({
           choices: [{
             finish_reason: "stop",
