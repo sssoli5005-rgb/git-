@@ -31,8 +31,12 @@ type TransformersModule = {
 };
 
 let transcriberPromise: Promise<Transcriber> | null = null;
+let transcriberUsesWebGPU = false;
 
-async function loadTranscriber(onProgress: (progress: number) => void): Promise<Transcriber> {
+async function loadTranscriber(
+  onProgress: (progress: number) => void,
+  allowWebGPU = true,
+): Promise<Transcriber> {
   const transformers = (await import(
     /* @vite-ignore */ TRANSFORMERS_CDN_URL
   )) as TransformersModule;
@@ -44,19 +48,22 @@ async function loadTranscriber(onProgress: (progress: number) => void): Promise<
   };
 
   const options = { dtype: "q8", progress_callback };
-  if (typeof navigator !== "undefined" && "gpu" in navigator) {
+  if (allowWebGPU && typeof navigator !== "undefined" && "gpu" in navigator) {
     try {
-      return await transformers.pipeline(
+      const transcriber = await transformers.pipeline(
         "automatic-speech-recognition",
         SPEECH_MODEL_ID,
         { ...options, device: "webgpu" },
       );
+      transcriberUsesWebGPU = true;
+      return transcriber;
     } catch {
       // WebGPU is not available on every device. Retry with the broadly
       // supported WebAssembly/CPU backend instead.
     }
   }
 
+  transcriberUsesWebGPU = false;
   return transformers.pipeline("automatic-speech-recognition", SPEECH_MODEL_ID, options);
 }
 
@@ -138,12 +145,25 @@ export async function transcribeAudioBlob(
     const decoded = await audioContext.decodeAudioData(await blob.arrayBuffer());
     const audio = resampleAudioBuffer(decoded);
     const transcriber = await getTranscriber(onModelProgress);
-    const result = await transcriber(audio, {
+    const options = {
       sampling_rate: TARGET_SAMPLE_RATE,
       chunk_length_s: 30,
       stride_length_s: 5,
-      task: "transcribe",
-    });
+      task: "transcribe" as const,
+    };
+    let result: TranscriptionOutput;
+    try {
+      result = await transcriber(audio, options);
+    } catch (webGpuError) {
+      // Some browsers can create a WebGPU pipeline but fail during inference.
+      // Retry once on the more compatible WASM/CPU backend before giving up.
+      if (!transcriberUsesWebGPU) throw webGpuError;
+      transcriberPromise = null;
+      transcriberUsesWebGPU = false;
+      const cpuTranscriber = await loadTranscriber(onModelProgress, false);
+      transcriberPromise = Promise.resolve(cpuTranscriber);
+      result = await cpuTranscriber(audio, options);
+    }
 
     return normalizeTranscriptionText(result.text);
   } finally {
