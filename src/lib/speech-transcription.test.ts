@@ -1,6 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { resampleAudioBuffer } from "./speech-transcription";
+import { normalizeTranscriptionText, resampleAudioBuffer } from "./speech-transcription";
+
+describe("normalizeTranscriptionText", () => {
+  it("collapses whitespace and preserves multilingual text", () => {
+    expect(normalizeTranscriptionText("  مرحبًا\n\tworld   again  ")).toBe("مرحبًا world again");
+  });
+
+  it("returns an empty string for missing or blank model output", () => {
+    expect(normalizeTranscriptionText(undefined)).toBe("");
+    expect(normalizeTranscriptionText("   ")).toBe("");
+  });
+});
 
 describe("resampleAudioBuffer", () => {
   it("converts stereo input to mono at the requested sample rate", () => {
