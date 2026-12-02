@@ -68,6 +68,10 @@ export default {
           ASSEMBLYAI_STT_API_KEY: runtimeEnv.ASSEMBLYAI_STT_API_KEY,
           AZURE_SPEECH_KEY: runtimeEnv.AZURE_SPEECH_KEY,
           AZURE_SPEECH_ENDPOINT: runtimeEnv.AZURE_SPEECH_ENDPOINT,
+          AI: runtimeEnv.AI && typeof runtimeEnv.AI === "object" &&
+            "run" in runtimeEnv.AI && typeof (runtimeEnv.AI as { run?: unknown }).run === "function"
+            ? runtimeEnv.AI as { run: (model: string, input: Record<string, unknown>) => Promise<unknown> }
+            : undefined,
         });
       } catch (error) {
         console.error("[Voice] Transcription request failed", {

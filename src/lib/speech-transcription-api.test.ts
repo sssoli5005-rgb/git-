@@ -20,6 +20,34 @@ describe("isolated speech transcription providers", () => {
     await expect(response.json()).resolves.toMatchObject({ code: "speech_providers_not_configured" });
   });
 
+  it("uses the Cloudflare Workers AI Whisper fallback when external keys are not configured", async () => {
+    const ai = { run: vi.fn().mockResolvedValue({ text: "أهلاً بك في مصر" }) };
+    const response = await handleSpeechTranscription(audioRequest("ar"), { AI: ai });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      text: "أهلاً بك في مصر",
+      providersUsed: ["cloudflare-whisper"],
+      agreement: 1,
+    });
+    expect(ai.run).toHaveBeenCalledWith("@cf/openai/whisper-large-v3-turbo", expect.objectContaining({
+      task: "transcribe", language: "ar", vad_filter: true,
+    }));
+  });
+
+  it("uses Cloudflare Whisper if a configured external provider fails", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("rate limited", { status: 429 }));
+    const ai = { run: vi.fn().mockResolvedValue({ text: "اختبار التسجيل الصوتي" }) };
+    const response = await handleSpeechTranscription(audioRequest("ar"), {
+      DEEPGRAM_STT_API_KEY: "test-key", AI: ai,
+    }, fetcher);
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      text: "اختبار التسجيل الصوتي",
+      providersUsed: ["cloudflare-whisper"],
+      providersFailed: 1,
+    });
+  });
+
   it("rejects empty audio before calling a provider", async () => {
     const request = audioRequest("ar", 0);
     const fetcher = vi.fn();

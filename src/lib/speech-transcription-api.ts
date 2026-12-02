@@ -3,10 +3,13 @@ export type SpeechTranscriptionEnv = {
   ASSEMBLYAI_STT_API_KEY?: unknown;
   AZURE_SPEECH_KEY?: unknown;
   AZURE_SPEECH_ENDPOINT?: unknown;
+  AI?: {
+    run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+  };
 };
 
 type ProviderResult = {
-  provider: "deepgram" | "assemblyai" | "azure";
+  provider: "deepgram" | "assemblyai" | "azure" | "cloudflare-whisper";
   text: string;
   confidence: number | null;
 };
@@ -185,6 +188,29 @@ async function transcribeAzure(
   };
 }
 
+
+async function transcribeWithCloudflareAI(
+  audio: Blob,
+  ai: NonNullable<SpeechTranscriptionEnv["AI"]>,
+  language: string,
+): Promise<ProviderResult> {
+  const bytes = new Uint8Array(await audio.arrayBuffer());
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  const payload = await ai.run("@cf/openai/whisper-large-v3-turbo", {
+    audio: btoa(binary),
+    task: "transcribe",
+    ...(providerLocale(language) ? { language: providerLocale(language) } : {}),
+    vad_filter: true,
+  }) as { text?: unknown };
+  const text = typeof payload?.text === "string" ? payload.text.trim() : "";
+  if (!normalizeText(text)) throw new Error("Cloudflare Whisper returned an empty transcript");
+  return { provider: "cloudflare-whisper", text, confidence: null };
+}
+
 function similarity(left: string, right: string): number {
   const a = new Set(normalizeText(left).split(" ").filter(Boolean));
   const b = new Set(normalizeText(right).split(" ").filter(Boolean));
@@ -248,7 +274,7 @@ export async function handleSpeechTranscription(
   if (deepgramKey) tasks.push(transcribeDeepgram(audio, deepgramKey, language, fetcher));
   if (assemblyKey) tasks.push(transcribeAssemblyAI(audio, assemblyKey, fetcher));
   if (azureKey && azureEndpoint) tasks.push(transcribeAzure(audio, azureKey, azureEndpoint, language, fetcher));
-  if (!tasks.length) {
+  if (!tasks.length && !env.AI) {
     return Response.json({ code: "speech_providers_not_configured" }, { status: 503 });
   }
 
@@ -259,11 +285,24 @@ export async function handleSpeechTranscription(
     if (result.status === "fulfilled") results.push(result.value);
     else failures.push({ provider: "speech_provider", reason: "transcription_failed" });
   }
+  if (!results.length && env.AI) {
+    try {
+      const fallback = await transcribeWithCloudflareAI(audio, env.AI, language);
+      return Response.json({
+        text: fallback.text,
+        providersUsed: [fallback.provider],
+        providersFailed: failures.length,
+        agreement: 1,
+      });
+    } catch {
+      // Keep the response generic; provider details and credentials stay server-side.
+    }
+  }
   if (!results.length) {
     return Response.json({
       code: "speech_transcription_failed",
-      providersAttempted: tasks.length,
-      providersFailed: failures.length,
+      providersAttempted: tasks.length + (env.AI ? 1 : 0),
+      providersFailed: failures.length + (env.AI ? 1 : 0),
     }, { status: 502 });
   }
 
