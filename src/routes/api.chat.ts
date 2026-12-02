@@ -12,6 +12,7 @@ import {
   correctKnownResearchEntities,
   describeTrustedSourcesForQuestion,
   inferResearchTopics,
+  isAncientEgyptianLanguageQuestion,
   isTrustedResearchHost,
   TRUSTED_SOURCE_CATALOG,
 } from "@/lib/trusted-source-catalog";
@@ -582,6 +583,17 @@ type ChatWebSearchResult = {
 function buildSpecialistSearchQuery(question: string): string {
   const normalized = normalizeResearchQuery(question);
   const directoryQuery = buildResearchSearchQuery(question);
+  if (isAncientEgyptianLanguageQuestion(question)) {
+    return [
+      question.trim(),
+      "Middle Egyptian grammar Stative Old Perfective pseudoparticiple",
+      "first person common singular stative suffix -kw -kwi",
+      "weak third-weak verb IIIae infirmae jrj jri iri.kw to do make",
+      "Gardiner D54 walking legs determinative movement classifier spelling position",
+      "Georgetown Egyptian linguistics Cambridge Middle Egyptian Macquarie Ockinga Allen Gardiner",
+      "Thesaurus Linguae Aegyptiae",
+    ].join(" ").slice(0, 1024);
+  }
   if (
     /(?:مكتبه\s+الاسكندريه|مكتبة\s+الإسكندرية|الاسكندريه\s+القديمه|alexandria.{0,30}librar|librar.{0,30}alexandria)/u.test(
       normalized,
@@ -1059,15 +1071,15 @@ function createUnverifiedHeritageReply(language: LangCode): string {
 
 function createTemporaryProviderUnavailableReply(language: LangCode): string {
   const messages: Record<LangCode, string> = {
-    ar: "مش هقدّم تخمين على إنه حقيقة. ما وصلنيش في المحاولة دي دليل كافٍ لتأكيد إجابة موثوقة عن السؤال. أقدر أوضح المعلومات المعروفة المرتبطة بالموضوع، مع الفصل بين الحقائق والتفسيرات وما لم يُحسم بحثيًا.",
-    en: "I won't present a guess as fact. I could not establish enough reliable evidence for a confident answer in this attempt. I can still explain the established background and distinguish documented facts from interpretations and unresolved questions.",
-    fr: "Je ne présenterai pas une supposition comme un fait. Les éléments fiables disponibles ici ne suffisent pas à confirmer une réponse. Je peux néanmoins expliquer le contexte établi et distinguer les faits, les interprétations et les questions non résolues.",
-    es: "No presentaré una suposición como un hecho. En este intento no he reunido pruebas fiables suficientes para confirmar una respuesta. Aun así, puedo explicar el contexto conocido y distinguir los hechos documentados de las interpretaciones y las cuestiones no resueltas.",
-    it: "Non presenterò un'ipotesi come un fatto. In questo tentativo non ho raccolto prove affidabili sufficienti per confermare una risposta. Posso comunque spiegare il contesto noto e distinguere i fatti documentati dalle interpretazioni e dalle questioni irrisolte.",
-    de: "Ich stelle eine Vermutung nicht als Tatsache dar. In diesem Versuch konnte ich keine ausreichenden verlässlichen Belege für eine sichere Antwort zusammentragen. Ich kann dennoch den gesicherten Hintergrund erläutern und Fakten, Deutungen und offene Fragen unterscheiden.",
-    ru: "Я не буду выдавать предположение за факт. В этой попытке не удалось собрать достаточно надежных свидетельств для уверенного ответа. Я могу объяснить известный контекст и отделить подтвержденные факты от интерпретаций и нерешенных вопросов.",
-    ja: "推測を事実として示すことはしません。今回の試行では、確かな回答を裏付ける十分な信頼できる証拠を確認できませんでした。それでも、確認されている背景を説明し、事実・解釈・未解決の点を区別できます。",
-    zh: "我不会把猜测当作事实。本次尝试未能找到足够可靠的证据来确认答案。我仍可以解释已有的可靠背景，并区分已证实的事实、解释和未解决的问题。",
+    ar: "ماقدرتش أجهّز ردًا صالحًا في المحاولة دي؛ محركات الإجابة ما رجّعتش إجابة مكتملة ومستوفية للشروط. ده لا يعني إن السؤال بلا إجابة أو إن مفيش دليل. جرّب مرة تانية بعد شوية.",
+    en: "I couldn't prepare a valid reply in this attempt because the answer providers did not return a complete response that met the required checks. This does not mean the question has no answer or that evidence does not exist. Please try again shortly.",
+    fr: "Je n’ai pas pu préparer une réponse valable lors de cette tentative : les moteurs de réponse n’ont pas fourni de réponse complète satisfaisant les vérifications requises. Cela ne signifie pas que la question n’a pas de réponse ni qu’il n’existe aucune preuve. Veuillez réessayer un peu plus tard.",
+    es: "No pude preparar una respuesta válida en este intento porque los proveedores de respuesta no devolvieron una respuesta completa que superara las comprobaciones necesarias. Esto no significa que la pregunta no tenga respuesta ni que no existan pruebas. Inténtalo de nuevo dentro de un momento.",
+    it: "Non sono riuscito a preparare una risposta valida in questo tentativo perché i servizi di risposta non hanno restituito una risposta completa che superasse i controlli richiesti. Questo non significa che la domanda non abbia risposta o che non esistano prove. Riprova tra poco.",
+    de: "Ich konnte bei diesem Versuch keine gültige Antwort erstellen, weil die Antwortdienste keine vollständige Antwort geliefert haben, die die erforderlichen Prüfungen bestand. Das bedeutet nicht, dass die Frage unbeantwortbar ist oder keine Belege existieren. Bitte versuchen Sie es gleich noch einmal.",
+    ru: "В этой попытке не удалось подготовить корректный ответ: службы ответов не вернули полный ответ, прошедший необходимые проверки. Это не означает, что у вопроса нет ответа или что доказательств не существует. Попробуйте ещё раз немного позже.",
+    ja: "今回の試行では、回答サービスから必要な確認を満たす完全な回答が返されなかったため、有効な回答を作成できませんでした。これは質問に答えがないことや、証拠が存在しないことを意味しません。少し時間をおいて再試行してください。",
+    zh: "本次未能生成有效答复，因为回答服务没有返回通过必要检查的完整答复。这并不意味着问题没有答案，也不意味着不存在证据。请稍后再试。",
   };
   return messages[language];
 }
@@ -1402,6 +1414,7 @@ export async function handleChatPost(
           : "",
         "For ancient Egypt, distinguish archaeological or textual evidence from interpretation and identify uncertainty. When the user repeats a myth, legend, conspiracy theory, or false premise, correct it directly and respectfully, then explain what the evidence supports. Separate documented ancient religious beliefs from literal historical events, later folklore, and modern viral claims; never agree merely to please the user. For scriptural questions, use any relevant retrieved passage supplied in the conversation, identify the translation or tradition when known, and distinguish the text's wording from later interpretation. Never invent a verse quotation or reference. For religious history and theology, identify whose doctrine each claim represents rather than treating it as universal consensus. Answer safe questions about religious traditions broadly without endorsing one doctrine.",
         "For specialist Egyptology, identify the exact king, tomb, site, period, sign, and textual corpus. Treat royal titulary and the five names, New Kingdom tomb books, Gardiner sign-list codes and palaeography, and medical papyri (Edwin Smith, Ebers, Kahun, Hearst) precisely. A Gardiner code identifies a sign form, not a universal metaphysical meaning. Separate attested inscriptions from scholarly interpretation. For medical texts, distinguish Egyptian wording, transliteration, translation, modern clinical description, and ancient prognosis. Never invent a title, sign reading, hieroglyphic spelling, quotation, or diagnosis; state when a premise is unattested.",
+        "ANCIENT EGYPTIAN LANGUAGE TEACHER MODE: For grammar, morphology, syntax, verb forms, transliteration, and Gardiner signs, teach the rule directly even when live search gives no excerpt. Explain the lemma/root, weak-verb class, inflected form, person/number ending, determinative, syntax, and translation separately. In Middle Egyptian Stative (Old Perfective/pseudoparticiple), the first-person common singular ending is -kw (sometimes transcribed -kwi); a Macquarie University course table records weak verb iri 'do/make' as iri.kw. Do not mechanically concatenate endings to jrj without checking the weak stem and attestation. D54 (𓂻) is normally a movement determinative/classifier, not the Stative ending; it can have a specific logographic/phonetic role in 'come'. A course reference records -w/-t before a determinative but -kw/-ti after it. Explain this orthographic detail rather than confusing the sign with the inflection. For transitive Statives in Middle Egyptian, explain the usual passive/resultative reading and note contextual/historical first-person active exceptions. For an unverified manuscript spelling, still teach the established rule and isolate only the graphic uncertainty.",,
         ...(/(?:alexandria|اسكندريه)/u.test(
           normalizeResearchQuery(latestQuestion),
         )
@@ -1896,6 +1909,7 @@ export async function handleChatPost(
         [
           "You are ATHARA, a careful conversational guide. Answer the exact question directly in the selected interface language. Use the retrieved application search excerpts already present in the conversation; do not claim to have searched independently or invent citations.",
           "For specialist Egyptology, verify the exact king, title, tomb, site, period, inscription, sign, and textual corpus. Cover royal titulary and the five royal names, royal tomb books, Gardiner sign-list codes and palaeography, and medical papyri such as Edwin Smith, Ebers, Kahun, and Hearst. Do not infer a metaphysical meaning from a Gardiner code alone. Separate primary Egyptian wording, transliteration, translation, modern clinical interpretation, and ancient prognosis. Never invent an exact hieroglyphic spelling, title, quotation, artifact identity, or diagnosis. Correct unsupported premises respectfully and distinguish evidence, scholarly interpretation, and unresolved questions.",
+        "ANCIENT EGYPTIAN LANGUAGE TEACHER MODE: For grammar, morphology, syntax, verb forms, transliteration, and Gardiner signs, teach the rule directly even when live search gives no excerpt. Explain the lemma/root, weak-verb class, inflected form, person/number ending, determinative, syntax, and translation separately. In Middle Egyptian Stative (Old Perfective/pseudoparticiple), the first-person common singular ending is -kw (sometimes transcribed -kwi); a Macquarie University course table records weak verb iri 'do/make' as iri.kw. Do not mechanically concatenate endings to jrj without checking the weak stem and attestation. D54 (𓂻) is normally a movement determinative/classifier, not the Stative ending; it can have a specific logographic/phonetic role in 'come'. A course reference records -w/-t before a determinative but -kw/-ti after it. Explain this orthographic detail rather than confusing the sign with the inflection. For transitive Statives in Middle Egyptian, explain the usual passive/resultative reading and note contextual/historical first-person active exceptions. For an unverified manuscript spelling, still teach the established rule and isolate only the graphic uncertainty.",,
           "For every subject, including questions outside Egyptology, give the best useful answer supported by established knowledge. If live sources are unavailable, say which part is not verified; do not turn a source-search failure into a refusal to answer a safe, stable question. Do not fabricate references.",
         ].join("\n\n");
     }
