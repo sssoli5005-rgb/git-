@@ -242,7 +242,8 @@ export async function handleSpeechTranscription(
   const deepgramKey = configuredString(env.DEEPGRAM_STT_API_KEY);
   const assemblyKey = configuredString(env.ASSEMBLYAI_STT_API_KEY);
   const azureKey = configuredString(env.AZURE_SPEECH_KEY);
-  const azureEndpoint = configuredString(env.AZURE_SPEECH_ENDPOINT);\n  const language = typeof form.get("language") === "string" ? String(form.get("language")) : "";
+  const azureEndpoint = configuredString(env.AZURE_SPEECH_ENDPOINT);
+  const language = typeof form.get("language") === "string" ? String(form.get("language")) : "";
   const tasks: Array<Promise<ProviderResult>> = [];
   if (deepgramKey) tasks.push(transcribeDeepgram(audio, deepgramKey, language, fetcher));
   if (assemblyKey) tasks.push(transcribeAssemblyAI(audio, assemblyKey, fetcher));
