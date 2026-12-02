@@ -9,7 +9,7 @@ export type SpeechTranscriptionEnv = {
 };
 
 type ProviderResult = {
-  provider: "deepgram" | "assemblyai" | "azure";
+  provider: "deepgram" | "assemblyai" | "azure" | "cloudflare-whisper";
   text: string;
   confidence: number | null;
 };
@@ -208,7 +208,7 @@ async function transcribeWithCloudflareAI(
   }) as { text?: unknown };
   const text = typeof payload?.text === "string" ? payload.text.trim() : "";
   if (!normalizeText(text)) throw new Error("Cloudflare Whisper returned an empty transcript");
-  return { provider: "cloudflare-whisper", text, confidence: null } as ProviderResult;
+  return { provider: "cloudflare-whisper", text, confidence: null };
 }
 
 function similarity(left: string, right: string): number {
