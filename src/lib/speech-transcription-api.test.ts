@@ -14,7 +14,7 @@ function audioRequest(language = "ar", size = 10) {
 }
 
 describe("isolated speech transcription providers", () => {
-  it("returns a clear configuration response when no voice provider keys exist", async () => {
+  it("returns a clear configuration response when no voice provider or AI binding exists", async () => {
     const response = await handleSpeechTranscription(audioRequest(), {});
     expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({ code: "speech_providers_not_configured" });
@@ -26,11 +26,11 @@ describe("isolated speech transcription providers", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       text: "أهلاً بك في مصر",
-      providersUsed: ["cloudflare-whisper"],
+      providersUsed: ["cloudflare-whisper-turbo"],
       agreement: 1,
     });
     expect(ai.run).toHaveBeenCalledWith("@cf/openai/whisper-large-v3-turbo", expect.objectContaining({
-      task: "transcribe", language: "ar", vad_filter: true,
+      task: "transcribe", language: "ar",
     }));
   });
 
@@ -43,9 +43,27 @@ describe("isolated speech transcription providers", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({
       text: "اختبار التسجيل الصوتي",
-      providersUsed: ["cloudflare-whisper"],
+      providersUsed: ["cloudflare-whisper-turbo"],
       providersFailed: 1,
     });
+  });
+
+
+  it("retries with the standard Cloudflare Whisper model when turbo is unavailable", async () => {
+    const ai = { run: vi.fn()
+      .mockRejectedValueOnce(new Error("turbo temporarily unavailable"))
+      .mockResolvedValueOnce({ text: "تم تحويل التسجيل" }) };
+    const response = await handleSpeechTranscription(audioRequest("ar"), { AI: ai });
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      text: "تم تحويل التسجيل",
+      providersUsed: ["cloudflare-whisper"],
+      agreement: 1,
+    });
+    expect(ai.run.mock.calls.map(([model]) => model)).toEqual([
+      "@cf/openai/whisper-large-v3-turbo",
+      "@cf/openai/whisper",
+    ]);
   });
 
   it("rejects empty audio before calling a provider", async () => {
