@@ -334,6 +334,16 @@ describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
     expect(prompt).toContain("never invent a numeric confidence score");
   });
 
+  it("teaches Middle Egyptian grammar and separates Stative endings from D54", () => {
+    const prompt = buildChatSystemInstruction("ar");
+    expect(prompt).toContain("ANCIENT EGYPTIAN GRAMMAR AND PHILOLOGY — TEACHER MODE");
+    expect(prompt).toContain("first-person common singular ending is conventionally written -kw");
+    expect(prompt).toContain("iri.kw");
+    expect(prompt).toContain("D54 (𓂻, walking legs)");
+    expect(prompt).toContain("It is not the grammatical first-person Stative ending");
+    expect(prompt).toContain("answer the established morphology");
+  });
+
   it("uses the user's stated grammatical preference without guessing", () => {
     expect(buildChatSystemInstruction("ar", "feminine")).toContain(
       "feminine grammatical preference",
