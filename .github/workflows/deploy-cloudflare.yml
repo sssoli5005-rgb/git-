@@ -54,6 +54,27 @@ jobs:
               echo "$value_name is not configured."
             fi
           done
+          for name in DEEPGRAM_STT ASSEMBLYAI_STT; do
+            value_name="${name}_API_KEY"
+            if [ -n "${!value_name:-}" ]; then
+              echo "${name,,}_ready=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "${name,,}_ready=false" >> "$GITHUB_OUTPUT"
+              echo "$value_name is not configured."
+            fi
+          done
+          if [ -n "$AZURE_SPEECH_KEY" ]; then
+            echo "azure_speech_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "azure_speech_ready=false" >> "$GITHUB_OUTPUT"
+            echo "AZURE_SPEECH_KEY is not configured."
+          fi
+          if [ -n "$AZURE_SPEECH_ENDPOINT" ]; then
+            echo "azure_speech_endpoint_ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "azure_speech_endpoint_ready=false" >> "$GITHUB_OUTPUT"
+            echo "AZURE_SPEECH_ENDPOINT is not configured."
+          fi
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
