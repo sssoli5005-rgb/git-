@@ -162,7 +162,7 @@ async function transcribeAzure(
     throw new Error("Azure Speech endpoint must be a valid HTTPS endpoint");
   }
   const url = new URL("/speechtotext/transcriptions:transcribe", base);
-  url.searchParams.set("api-version", "2025-10-15");
+  url.searchParams.set("api-version", "2024-11-15");
   const form = new FormData();
   form.append("audio", audio, "recording");
   // Omitting locales enables Azure's language identification instead of forcing one language.
