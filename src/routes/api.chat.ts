@@ -1058,7 +1058,18 @@ function createUnverifiedHeritageReply(language: LangCode): string {
 }
 
 function createTemporaryProviderUnavailableReply(language: LangCode): string {
-  return translations[language].chat.providerUnavailable;
+  const messages: Record<LangCode, string> = {
+    ar: "مش هقدّم تخمين على إنه حقيقة. ما وصلنيش في المحاولة دي دليل كافٍ لتأكيد إجابة موثوقة عن السؤال. أقدر أوضح المعلومات المعروفة المرتبطة بالموضوع، مع الفصل بين الحقائق والتفسيرات وما لم يُحسم بحثيًا.",
+    en: "I won't present a guess as fact. I could not establish enough reliable evidence for a confident answer in this attempt. I can still explain the established background and distinguish documented facts from interpretations and unresolved questions.",
+    fr: "Je ne présenterai pas une supposition comme un fait. Les éléments fiables disponibles ici ne suffisent pas à confirmer une réponse. Je peux néanmoins expliquer le contexte établi et distinguer les faits, les interprétations et les questions non résolues.",
+    es: "No presentaré una suposición como un hecho. En este intento no he reunido pruebas fiables suficientes para confirmar una respuesta. Aun así, puedo explicar el contexto conocido y distinguir los hechos documentados de las interpretaciones y las cuestiones no resueltas.",
+    it: "Non presenterò un'ipotesi come un fatto. In questo tentativo non ho raccolto prove affidabili sufficienti per confermare una risposta. Posso comunque spiegare il contesto noto e distinguere i fatti documentati dalle interpretazioni e dalle questioni irrisolte.",
+    de: "Ich stelle eine Vermutung nicht als Tatsache dar. In diesem Versuch konnte ich keine ausreichenden verlässlichen Belege für eine sichere Antwort zusammentragen. Ich kann dennoch den gesicherten Hintergrund erläutern und Fakten, Deutungen und offene Fragen unterscheiden.",
+    ru: "Я не буду выдавать предположение за факт. В этой попытке не удалось собрать достаточно надежных свидетельств для уверенного ответа. Я могу объяснить известный контекст и отделить подтвержденные факты от интерпретаций и нерешенных вопросов.",
+    ja: "推測を事実として示すことはしません。今回の試行では、確かな回答を裏付ける十分な信頼できる証拠を確認できませんでした。それでも、確認されている背景を説明し、事実・解釈・未解決の点を区別できます。",
+    zh: "我不会把猜测当作事实。本次尝试未能找到足够可靠的证据来确认答案。我仍可以解释已有的可靠背景，并区分已证实的事实、解释和未解决的问题。",
+  };
+  return messages[language];
 }
 
 function createArabicTourismQuickReply(data: {
@@ -1309,6 +1320,7 @@ export async function handleChatPost(
   const hasConfiguredHostedProvider = [
     "CHAT_GROQ_API_KEY",
     "CHAT_GEMINI_API_KEY",
+    "CHAT_OPENROUTER_API_KEY",
   ].some((key) => readProviderEnv(suppliedEnv, key)?.trim());
   if (
     (parsed.data.language === "ar" &&
@@ -1389,6 +1401,7 @@ export async function handleChatPost(
           ? "If no app-level page excerpt is available, answer the safe stable question from established model knowledge; do not claim that you used a search tool or invent citations."
           : "",
         "For ancient Egypt, distinguish archaeological or textual evidence from interpretation and identify uncertainty. When the user repeats a myth, legend, conspiracy theory, or false premise, correct it directly and respectfully, then explain what the evidence supports. Separate documented ancient religious beliefs from literal historical events, later folklore, and modern viral claims; never agree merely to please the user. For scriptural questions, use any relevant retrieved passage supplied in the conversation, identify the translation or tradition when known, and distinguish the text's wording from later interpretation. Never invent a verse quotation or reference. For religious history and theology, identify whose doctrine each claim represents rather than treating it as universal consensus. Answer safe questions about religious traditions broadly without endorsing one doctrine.",
+        "For specialist Egyptology questions, search and reason across the exact named corpus, king, tomb, site, period, and sign. Cover royal titulary and the five names, New Kingdom royal tomb books and religious compositions, Gardiner sign-list codes and palaeography, and medical papyri including the Edwin Smith Surgical Papyrus, Ebers, Kahun, and Hearst. Treat a proposed 'secret', 'metaphysical', or otherwise non-standard meaning as unproven unless a published inscription or specialist study supports it. Gardiner codes identify sign forms; do not infer a universal metaphysical meaning from a sign's modern code or phonetic value. For ancient medical cases, distinguish the original Egyptian wording, modern transliteration/translation, clinical description, and the ancient prognosis; never invent an exact hieroglyphic spelling or diagnosis. Check whether the premise is historically attested before answering, and say clearly when a requested term or title is not attested.";
         ...(/(?:alexandria|اسكندريه)/u.test(
           normalizeResearchQuery(latestQuestion),
         )
@@ -1864,10 +1877,95 @@ export async function handleChatPost(
     }
   }
 
-  // Exactly two hosted conversational AI engines are used: Groq, then Gemini.
-  // OpenRouter is not a third answer engine; source verification remains in
-  // the independent specialist website-search pipeline.
-
+  // Third independent conversational provider. It is attempted only after
+  // Groq and Gemini fail, so healthy primary providers keep their existing path.
+  const openRouterApiKey = readProviderEnv(suppliedEnv, "CHAT_OPENROUTER_API_KEY")?.trim();
+  if (openRouterApiKey && !request.signal.aborted) {
+    const localPayload = JSON.parse(chatRequest.body) as {
+      messages: { role: string; content: string }[];
+    };
+    const model =
+      readProviderEnv(suppliedEnv, "CHAT_OPENROUTER_MODEL")?.trim() || "openai/gpt-oss-20b";
+    // Keep the same evidence and specialist guidance when the third provider
+    // takes over; otherwise it would receive only the generic base prompt.
+    const openRouterMessages = localPayload.messages.map((message) => ({ ...message }));
+    const systemMessage = openRouterMessages.find((message) => message.role === "system");
+    if (systemMessage) {
+      systemMessage.content +=
+        "\n\n" +
+        [
+          "You are ATHARA, a careful conversational guide. Answer the exact question directly in the selected interface language. Use the retrieved application search excerpts already present in the conversation; do not claim to have searched independently or invent citations.",
+          "For specialist Egyptology, verify the exact king, title, tomb, site, period, inscription, sign, and textual corpus. Cover royal titulary and the five royal names, royal tomb books, Gardiner sign-list codes and palaeography, and medical papyri such as Edwin Smith, Ebers, Kahun, and Hearst. Do not infer a metaphysical meaning from a Gardiner code alone. Separate primary Egyptian wording, transliteration, translation, modern clinical interpretation, and ancient prognosis. Never invent an exact hieroglyphic spelling, title, quotation, artifact identity, or diagnosis. Correct unsupported premises respectfully and distinguish evidence, scholarly interpretation, and unresolved questions.",
+          "For every subject, including questions outside Egyptology, give the best useful answer supported by established knowledge. If live sources are unavailable, say which part is not verified; do not turn a source-search failure into a refusal to answer a safe, stable question. Do not fabricate references.",
+        ].join("\n\n");
+    }
+    const timeout = AbortSignal.timeout(liveResearchRequested ? 25_000 : 15_000);
+    try {
+      const response = await fetchChatProviderWithRetry(
+        fetcher,
+        "https://openrouter.ai/api/v1/chat/completions",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + openRouterApiKey,
+            "HTTP-Referer": "https://athara-heritage.app",
+            "X-Title": "ATHARA",
+          },
+          signal: AbortSignal.any([request.signal, timeout]),
+          body: JSON.stringify({
+            model,
+            messages: openRouterMessages,
+            max_tokens: 4096,
+          }),
+        },
+        "OpenRouter",
+      );
+      if (response.ok) {
+        const payload = (await response.json().catch(() => null)) as {
+          choices?: Array<{
+            finish_reason?: string;
+            message?: {
+              content?: string | null;
+              annotations?: Array<{
+                type?: string;
+                url_citation?: { url?: string; title?: string; content?: string };
+              }>;
+            };
+          }>;
+        } | null;
+        const choice = payload?.choices?.[0];
+        const message = choice?.message;
+        const answer = typeof message?.content === "string" ? message.content.trim() : "";
+        const sources = trustedSourcesFromOpenRouter(message ?? {});
+        if (liveResearchRequested && sources.length) {
+          verifiedTurnSources = mergeResearchSources(verifiedTurnSources, sources);
+          if (includeSources) responseSources = mergeResearchSources(responseSources, sources);
+        }
+        const evidenceOk =
+          Boolean(answer) && (!providerEvidenceRequired || verifiedTurnSources.length > 0);
+        const languageOk = parsed.data.language !== "ar" || !hasArabicLanguageMix(answer);
+        if (answer && choice?.finish_reason !== "length" && languageOk && evidenceOk) {
+          const cleaned = removeRepeatedSentences(
+            liveResearchRequested ? removeInlineResearchCitations(answer) : answer,
+          );
+          return asChatStream(cleaned.content, responseSources, parsed.data.language);
+        }
+        console.warn("[OpenRouter] Discarded incomplete, invalid-language, or unsupported answer", {
+          hasAnswer: Boolean(answer),
+          languageOk,
+          evidenceOk,
+        });
+      } else {
+        console.error("[OpenRouter] Request failed", { httpStatus: response.status });
+      }
+    } catch (error) {
+      console.error("[OpenRouter] Provider request failed", {
+        timedOut: timeout.aborted,
+        reason: error instanceof Error ? error.name : "unknown",
+      });
+    }
+  }
 
   if (
     liveResearchRequested &&
@@ -1928,10 +2026,12 @@ export async function handleChatPost(
   // Ollama is available only when explicitly configured, or as the sole local provider.
   const ollamaBaseUrl = readProviderEnv(suppliedEnv, "CHAT_OLLAMA_BASE_URL")?.trim();
   const production = readProviderEnv(suppliedEnv, "NODE_ENV") === "production";
-  if (!ollamaBaseUrl && (production || groqApiKey || geminiApiKey)) {
+  const openRouterConfigured = Boolean(readProviderEnv(suppliedEnv, "CHAT_OPENROUTER_API_KEY")?.trim());
+  if (!ollamaBaseUrl && (production || groqApiKey || geminiApiKey || openRouterConfigured)) {
     console.error("[Chat] All configured hosted AI providers are unavailable", {
       groqConfigured: Boolean(groqApiKey),
       geminiConfigured: Boolean(geminiApiKey),
+      openRouterConfigured,
       cloudflareAIConfigured: false,
       geminiFailureCode,
       geminiFailureStatus,

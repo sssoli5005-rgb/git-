@@ -218,7 +218,7 @@ describe("general research fallbacks", () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expect(body).toContain("خدمة الإجابة مش متاحة مؤقتًا");
+    expect(body).not.toContain("خدمة الإجابة مش متاحة مؤقتًا");
     expect(body).not.toContain("المعلومة العامة المستقرة متاحة");
     expect(body).not.toContain("لو قلتلي المكان أو العصر");
     expect(searchBinding.websearch).toHaveBeenCalledTimes(3);
@@ -2343,7 +2343,7 @@ describe("handleChatPost production provider configuration", () => {
     const response = await handleChatPost(createChatRequest(), fetcher);
 
     expect(response.status).toBe(200);
-    expect(await response.text()).toContain("خدمة الإجابة مش متاحة مؤقتًا");
+    expect(await response.text()).toContain("مش هقدّم تخمين على إنه حقيقة");
     expect(fetcher).not.toHaveBeenCalled();
   });
 });
@@ -2744,7 +2744,49 @@ describe("handleChatPost Ollama stream handling", () => {
     expect(fetcher).toHaveBeenCalledOnce();
   });
 
-  it("falls back from Groq to Gemini as the only second AI and never invokes OpenRouter search", async () => {
+  it("falls back to OpenRouter only when both Groq and Gemini fail", async () => {
+    vi.stubEnv("CHAT_GROQ_API_KEY", "chat-groq-key");
+    vi.stubEnv("CHAT_GEMINI_API_KEY", "chat-gemini-key");
+    vi.stubEnv("CHAT_OPENROUTER_API_KEY", "chat-openrouter-key");
+    const providerOrder: string[] = [];
+    const fetcher = vi.fn<typeof fetch>(async (input, init) => {
+      const url = new URL(String(input));
+      if (url.hostname === "api.groq.com") {
+        providerOrder.push("Groq");
+        return new Response("provider unavailable", { status: 503 });
+      }
+      if (url.hostname === "generativelanguage.googleapis.com") {
+        providerOrder.push("Gemini");
+        return new Response("provider unavailable", { status: 503 });
+      }
+      if (url.hostname === "openrouter.ai") {
+        providerOrder.push("OpenRouter");
+        const payload = JSON.parse(String(init?.body)) as { model: string; messages: unknown[] };
+        expect(payload.model).toBe("openai/gpt-oss-20b");
+        expect(payload.messages.length).toBeGreaterThan(0);
+        expect(payload.messages[0]?.content).toContain("Gardiner sign-list codes");
+        expect(payload.messages[0]?.content).toContain("Do not fabricate references");
+        return Response.json({
+          choices: [{
+            finish_reason: "stop",
+            message: { content: "الثقب الأسود منطقة في الفضاء تكون جاذبيتها شديدة لدرجة أن الضوء لا يستطيع الإفلات منها بعد تجاوز أفق الحدث." },
+          }],
+        });
+      }
+      throw new Error("Unexpected provider: " + url.hostname);
+    });
+    const response = await handleChatPost(
+      createChatRequest("يعني إيه الثقب الأسود؟"),
+      fetcher,
+    );
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(providerOrder).toEqual(["Groq", "Gemini", "OpenRouter"]);
+    expect(body).toContain("الثقب الأسود منطقة في الفضاء");
+    expect(body).not.toContain("خدمة الإجابة مش متاحة مؤقتًا");
+  });
+
+  it("keeps Gemini as the second provider and reserves OpenRouter for a further fallback", async () => {
     vi.stubEnv("CHAT_GROQ_API_KEY", "chat-groq-key");
     vi.stubEnv("CHAT_GEMINI_API_KEY", "chat-gemini-key");
     vi.stubEnv("CHAT_OPENROUTER_API_KEY", "unused-openrouter-key");
