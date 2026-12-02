@@ -1,11 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 import { handleSpeechTranscription } from "./speech-transcription-api";
 
-function audioRequest(language = "ar", content = "fake audio") {
+function audioRequest(language = "ar", size = 10) {
   const request = new Request("https://athara.test/api/voice/transcribe", { method: "POST" });
-  const form = new FormData();
-  form.append("audio", new Blob([content], { type: "audio/webm" }), "recording.webm");
-  form.append("language", language);
+  const audio = {
+    size,
+    type: "audio/webm",
+    arrayBuffer: async () => new ArrayBuffer(size),
+  };
+  const form = { get: (name: string) => name === "audio" ? audio : name === "language" ? language : null } as unknown as FormData;
   Object.defineProperty(request, "formData", { value: async () => form });
   return request;
 }
@@ -18,7 +21,7 @@ describe("isolated speech transcription providers", () => {
   });
 
   it("rejects empty audio before calling a provider", async () => {
-    const request = audioRequest("ar", "");
+    const request = audioRequest("ar", 0);
     const fetcher = vi.fn();
     const response = await handleSpeechTranscription(request, { DEEPGRAM_STT_API_KEY: "test" }, fetcher);
     expect(response.status).toBe(400);
