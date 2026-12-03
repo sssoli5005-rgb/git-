@@ -132,7 +132,7 @@ function PrivateApp({ onLogout }: { onLogout: () => void }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background font-sans text-foreground">
-      {screen === "chat" && <SiteHeader showNavigation={false} onLogout={onLogout} />}
+      <SiteHeader showNavigation={false} onLogout={onLogout} />
       <main className="flex-1">
         {screen === "welcome" ? (
           <TouristHome onStartChat={startConversation} />
