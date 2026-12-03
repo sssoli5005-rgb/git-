@@ -580,8 +580,9 @@ type ChatWebSearchResult = {
 };
 
 function buildSpecialistSearchQuery(question: string): string {
-  const normalized = normalizeResearchQuery(question);
-  const directoryQuery = buildResearchSearchQuery(question);
+  const correctedQuestion = question.replace(/الزجته/gu, "زوجته");
+  const normalized = normalizeResearchQuery(correctedQuestion);
+  const directoryQuery = buildResearchSearchQuery(correctedQuestion);
   if (
     /(?:مكتبه\s+الاسكندريه|مكتبة\s+الإسكندرية|الاسكندريه\s+القديمه|alexandria.{0,30}librar|librar.{0,30}alexandria)/u.test(
       normalized,

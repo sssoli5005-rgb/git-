@@ -943,6 +943,50 @@ describe("general research fallbacks", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
+  it("corrects the misspelled wife question and answers from reviewed evidence when providers fail", async () => {
+    const searchBinding = {
+      websearch: vi.fn(async (_input: {
+        gatewayId: string;
+        query: string;
+        provider: "exa" | "linkup" | "ceramic";
+        limit: number;
+      }) => Response.json({ items: [] })),
+    };
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const host = new URL(String(input)).hostname;
+      if (host === "api.groq.com" || host === "generativelanguage.googleapis.com") {
+        return new Response("Temporarily unavailable", { status: 503 });
+      }
+      throw new Error(`Unexpected request to ${host}.`);
+    });
+
+    const response = await handleChatPost(
+      createChatRequest("إزاي كان الملك الفرعوني زمان بيعبر لحبه الزجته؟"),
+      fetcher,
+      {
+        CHAT_GROQ_API_KEY: "test-groq-key",
+        CHAT_GEMINI_API_KEY: "test-gemini-key",
+        CHAT_OPENROUTER_API_KEY: "",
+        CHAT_OLLAMA_BASE_URL: "",
+        CHAT_WEB_SEARCH: searchBinding,
+        NODE_ENV: "test",
+      },
+    );
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("تقصد «زوجته»؟");
+    expect(body).toContain("رمسيس الثاني");
+    expect(body).toContain("نفرتاري");
+    expect(body).toContain("معبد");
+    expect(body).not.toContain("مش هقدّم تخمين على إنه حقيقة");
+    expect(body).not.toContain("egymonuments.gov.eg");
+    expect(body).not.toContain("whc.unesco.org");
+    expect(searchBinding.websearch.mock.calls.some(([input]) => input.query.includes("زوجته"))).toBe(
+      true,
+    );
+  });
+
   it("answers an explicitly sourced question with an accurate general fallback instead of refusing", async () => {
     const searchBinding = {
       websearch: vi.fn(async () => Response.json({ items: [] })),

@@ -724,6 +724,36 @@ const KNOWLEDGE: KnowledgeEntry[] = [
     ],
   },
   {
+    id: "royal-wife-honoring",
+    title: "تكريم الملكات في مصر القديمة",
+    directResponse: true,
+    keywords: [
+      "الزجته",
+      "الزوجة",
+      "زوجته",
+      "حب الفراعنة لزوجاتهم",
+      "حب الملك لزوجته",
+      "الملك الفرعوني بيعبر عن حبه لزوجته",
+      "الملك الفرعوني زمان بيعبر لحبه لزوجته",
+      "رمسيس الثاني ونفرتاري",
+      "معبد نفرتاري في أبو سمبل",
+    ],
+    content:
+      "تقصد «زوجته»؟ ماكانش فيه أسلوب واحد نقدر نعمّمه على كل الملوك، لكن من أوضح الأمثلة تكريم رمسيس الثاني للملكة نفرتاري في أبو سمبل: المعبد الصغير هناك مكرّس لحتحور ونفرتاري، وتماثيل نفرتاري على واجهته بمقياس يقارب تماثيل الملك، وده دليل على مكانتها وتكريمها الملكي. لكن المعبد وحده ما يثبتش تفاصيل مشاعرهم الخاصة؛ الأدق نقول إنه شاهد على مكانتها البارزة، مش برهان مباشر على الحب الشخصي.",
+    sources: [
+      {
+        title: "Abu Simbel",
+        organization: "Egyptian Ministry of Tourism and Antiquities",
+        url: "https://egymonuments.gov.eg/en/archaeological-sites/abu-simbel/",
+      },
+      {
+        title: "Nubian Monuments from Abu Simbel to Philae",
+        organization: "UNESCO World Heritage Centre",
+        url: "https://whc.unesco.org/en/list/88/",
+      },
+    ],
+  },
+  {
     id: "abu-simbel-great-and-small-temples",
     title: "معبدا أبو سمبل الكبير والصغير",
     directResponse: true,
