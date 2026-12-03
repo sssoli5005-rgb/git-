@@ -2356,6 +2356,75 @@ describe("handleChatPost hosted Gemini provider", () => {
 });
 
 describe("handleChatPost production provider configuration", () => {
+  it("uses Workers AI as the final fallback for safe questions when hosted providers fail", async () => {
+    const answer =
+      "اللون الأخضر بيخفي الألوان الصفراء والبرتقالية، ولما يقلّ الكلوروفيل في الخريف بتظهر الألوان دي.";
+    const fallbackAI = {
+      run: vi.fn().mockResolvedValue({ response: answer }),
+    };
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const host = new URL(String(input)).hostname;
+      if (host === "api.groq.com" || host === "generativelanguage.googleapis.com") {
+        return new Response("Temporarily unavailable", { status: 503 });
+      }
+      throw new Error(`Unexpected request to ${host}.`);
+    });
+
+    const response = await handleChatPost(
+      createChatRequest("ليه لون ورق الشجر بيتغبر في الخرريف؟"),
+      fetcher,
+      {
+        CHAT_GROQ_API_KEY: "test-groq-key",
+        CHAT_GEMINI_API_KEY: "test-gemini-key",
+        CHAT_OPENROUTER_API_KEY: "",
+        CHAT_OLLAMA_BASE_URL: "",
+        CHAT_FALLBACK_AI: fallbackAI,
+      },
+    );
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain(answer);
+    expect(body).not.toContain("مش هقدّم تخمين على إنه حقيقة");
+    expect(body).not.toContain("المصادر:");
+    expect(fallbackAI.run).toHaveBeenCalledWith(
+      "@cf/meta/llama-3.1-8b-instruct-fast",
+      expect.objectContaining({
+        max_tokens: 1024,
+        messages: expect.arrayContaining([
+          expect.objectContaining({ role: "user", content: "ليه لون ورق الشجر بيتغبر في الخرريف؟" }),
+        ]),
+      }),
+    );
+  });
+
+  it("does not use Workers AI to answer an explicit source request without verified sources", async () => {
+    const fallbackAI = {
+      run: vi.fn().mockResolvedValue({ response: "Unsupported answer." }),
+    };
+    const fetcher = vi.fn<typeof fetch>(async (input) => {
+      const host = new URL(String(input)).hostname;
+      if (host === "api.groq.com" || host === "generativelanguage.googleapis.com") {
+        return new Response("Temporarily unavailable", { status: 503 });
+      }
+      throw new Error(`Unexpected request to ${host}.`);
+    });
+
+    await handleChatPost(
+      createChatRequest("ما عاصمة فرنسا؟ مع المصادر"),
+      fetcher,
+      {
+        CHAT_GROQ_API_KEY: "test-groq-key",
+        CHAT_GEMINI_API_KEY: "test-gemini-key",
+        CHAT_OPENROUTER_API_KEY: "",
+        CHAT_OLLAMA_BASE_URL: "",
+        CHAT_FALLBACK_AI: fallbackAI,
+      },
+    );
+
+    expect(fallbackAI.run).not.toHaveBeenCalled();
+  });
+
   it("does not fall back to default local Ollama when configured hosted providers fail", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("CHAT_GROQ_API_KEY", "test-groq-key");

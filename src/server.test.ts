@@ -10,6 +10,48 @@ afterEach(() => {
 });
 
 describe("production chat research wiring", () => {
+  it("passes only a text-generation adapter for the final chat fallback", async () => {
+    vi.stubEnv("APP_USERNAME", "athara-test-user");
+    vi.stubEnv("APP_SESSION_SECRET", "athara-test-session-secret");
+    const aiRun = vi.fn().mockResolvedValue({
+      response: "المحافظة على اللون مرتبطة بتراجع الكلوروفيل في الخريف.",
+    });
+    const fetcher = vi.fn<typeof fetch>(async () =>
+      new Response("Temporarily unavailable", { status: 503 }),
+    );
+    vi.stubGlobal("fetch", fetcher);
+
+    const token = createSession("athara-test-user");
+    const request = new Request("https://athara.test/api/chat", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        cookie: `ekhtaberha_session=${token}`,
+      },
+      body: JSON.stringify({
+        language: "ar",
+        messages: [{ role: "user", content: "ليه ورق الشجر بيتغير لونه في الخريف؟" }],
+      }),
+    });
+    const response = await server.fetch(
+      request,
+      {
+        CHAT_GROQ_API_KEY: "test-groq-key",
+        CHAT_GEMINI_API_KEY: "test-gemini-key",
+        AI: { run: aiRun },
+      },
+      {},
+    );
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("المحافظة على اللون مرتبطة بتراجع الكلوروفيل");
+    expect(aiRun).toHaveBeenCalledWith(
+      "@cf/meta/llama-3.1-8b-instruct-fast",
+      expect.objectContaining({ max_tokens: 1024 }),
+    );
+  });
+
   it("routes Saint Catherine through the protected chat and falls back to its official source-backed answer", async () => {
     vi.stubEnv("APP_USERNAME", "athara-test-user");
     vi.stubEnv("APP_SESSION_SECRET", "athara-test-session-secret");

@@ -35,11 +35,17 @@ type ChatWebSearchBinding = {
   }) => Promise<Response>;
 };
 
+type ChatFallbackAI = {
+  run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+};
+
 type ChatProviderEnv = Record<string, unknown> & {
   CHAT_WEB_SEARCH?: ChatWebSearchBinding;
+  CHAT_FALLBACK_AI?: ChatFallbackAI;
 };
 
 const CHAT_PROVIDER_RETRY_DELAYS_MS = [250] as const;
+const CHAT_CLOUDFLARE_FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
 
 function isRetryableChatProviderStatus(status: number): boolean {
   return status === 408 || status === 425 || status >= 500;
@@ -2021,6 +2027,49 @@ export async function handleChatPost(
   ) {
     console.warn("[Chat] Using a directly relevant sourced answer after provider failures");
     return asChatStream(localKnowledgeAnswer.content, responseSources, parsed.data.language);
+  }
+
+  if (generalKnowledgeFallbackAllowed && suppliedEnv?.CHAT_FALLBACK_AI) {
+    try {
+      const fallbackRequest = JSON.parse(chatRequest.body) as {
+        messages: { role: string; content: string }[];
+      };
+      const fallbackModel =
+        readProviderEnv(suppliedEnv, "CHAT_CLOUDFLARE_FALLBACK_MODEL")?.trim() ||
+        CHAT_CLOUDFLARE_FALLBACK_MODEL;
+      const result = await suppliedEnv.CHAT_FALLBACK_AI.run(fallbackModel, {
+        messages: fallbackRequest.messages,
+        max_tokens: 1024,
+        temperature: 0.2,
+      }) as {
+        response?: unknown;
+        result?: { response?: unknown };
+        message?: { content?: unknown };
+        text?: unknown;
+      };
+      const answer = [
+        result?.response,
+        result?.result?.response,
+        result?.message?.content,
+        result?.text,
+      ].find((candidate): candidate is string =>
+        typeof candidate === "string" && Boolean(candidate.trim()),
+      )?.trim() ?? "";
+      const languageOk = parsed.data.language !== "ar" || !hasArabicLanguageMix(answer);
+      if (answer && languageOk) {
+        console.info("[Chat] Answering from general knowledge after hosted providers failed");
+        const cleaned = removeRepeatedSentences(removeInlineResearchCitations(answer));
+        return asChatStream(cleaned.content, [], parsed.data.language);
+      }
+      console.warn("[Chat] Discarded empty or wrong-language Workers AI fallback", {
+        hasAnswer: Boolean(answer),
+        languageOk,
+      });
+    } catch (error) {
+      console.error("[Chat] Workers AI general-knowledge fallback failed", {
+        reason: error instanceof Error ? error.name : "unknown",
+      });
+    }
   }
 
   // Do not silently route hosted-provider failures to the local default model.

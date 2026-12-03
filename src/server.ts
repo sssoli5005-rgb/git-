@@ -98,9 +98,7 @@ export default {
       if (!isValidSession(request.headers.get("cookie"))) {
         return Response.json({ code: "unauthorized" }, { status: 401 });
       }
-      const runtimeEnv = env && typeof env === "object"
-        ? env as Record<string, unknown>
-        : {};
+      const runtimeEnv = getCloudflareEnv(request, env);
       const chatEnv: Record<string, unknown> = {};
       for (const key of [
         "CHAT_GROQ_API_KEY",
@@ -109,15 +107,29 @@ export default {
         "CHAT_GEMINI_MODEL",
         "CHAT_OPENROUTER_API_KEY",
         "CHAT_OPENROUTER_MODEL",
+        "CHAT_CLOUDFLARE_FALLBACK_MODEL",
         "CHAT_OLLAMA_BASE_URL",
         "CHAT_OLLAMA_MODEL",
         "NODE_ENV",
       ]) {
         if (typeof runtimeEnv[key] === "string") chatEnv[key] = runtimeEnv[key] as string;
       }
-      // Chat gets its own search adapter. It uses only the dedicated CHAT_WEB_SEARCH
-      // interface and never receives scanner credentials, scanner results, or AI models.
+      // Chat gets separate adapters for web search and final text fallback; it never
+      // receives scanner credentials or scanner results.
       const chatAiBinding = runtimeEnv.AI;
+      if (
+        chatAiBinding &&
+        typeof chatAiBinding === "object" &&
+        "run" in chatAiBinding &&
+        typeof (chatAiBinding as { run?: unknown }).run === "function"
+      ) {
+        chatEnv.CHAT_FALLBACK_AI = {
+          run: (model: string, input: Record<string, unknown>) =>
+            (chatAiBinding as {
+              run: (model: string, input: Record<string, unknown>) => Promise<unknown>;
+            }).run(model, input),
+        };
+      }
       if (
         chatAiBinding &&
         typeof chatAiBinding === "object" &&
@@ -137,7 +149,7 @@ export default {
         };
       }
       try {
-        // Never pass the scanner's Cloudflare AI binding or scanner credentials to chat.
+        // Only the explicit search and text-generation adapters above reach chat.
         return await handleChatPost(request, fetch, chatEnv);
       } catch (error) {
         console.error("[Chat] Unhandled request failure", {
