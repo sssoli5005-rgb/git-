@@ -168,7 +168,7 @@ const sites: Site[] = [
   },
   {
     id: "abu-simbel",
-    name: "أبو سمبل",
+    name: "معبدا أبو سمبل",
     period: "newKingdom",
     region: "أسوان",
     x: 51,
@@ -286,33 +286,43 @@ const sites: Site[] = [
 ];
 
 const mapPins = [
-  { id: "tanis", number: 1, left: 39, top: 18 },
-  { id: "giza", number: 2, left: 43, top: 29 },
-  { id: "saqqara", number: 3, left: 43, top: 33 },
-  { id: "memphis", number: 4, left: 47, top: 33 },
-  { id: "dahshur", number: 5, left: 40, top: 32 },
-  { id: "hawara", number: 6, left: 52, top: 32 },
-  { id: "amarna", number: 7, left: 55, top: 34 },
-  { id: "abydos", number: 8, left: 55, top: 46 },
-  { id: "karnak", number: 9, left: 56, top: 45 },
-  { id: "luxor-west-bank", number: 10, left: 55, top: 49 },
-  { id: "deir-el-medina", number: 11, left: 53, top: 52 },
-  { id: "edfu", number: 12, left: 58, top: 59 },
-  { id: "philae", number: 13, left: 61, top: 63 },
-  { id: "abu-simbel", number: 14, left: 40, top: 68 },
+  { id: "tanis", number: 1, left: 64, top: 27 },
+  { id: "giza", number: 2, left: 50, top: 36 },
+  { id: "saqqara", number: 3, left: 50, top: 39 },
+  { id: "memphis", number: 4, left: 51, top: 38 },
+  { id: "dahshur", number: 5, left: 48, top: 40 },
+  { id: "hawara", number: 6, left: 54, top: 47 },
+  { id: "amarna", number: 7, left: 51, top: 52 },
+  { id: "abydos", number: 8, left: 47, top: 61 },
+  { id: "karnak", number: 9, left: 28, top: 66 },
+  { id: "luxor-west-bank", number: 10, left: 26, top: 67 },
+  { id: "deir-el-medina", number: 11, left: 25, top: 69 },
+  { id: "edfu", number: 12, left: 62, top: 72 },
+  { id: "philae", number: 13, left: 77, top: 78 },
+  { id: "abu-simbel", number: 14, left: 13, top: 86 },
 ] as const;
 
-const siteMapCategories: Record<string, "temples" | "pyramids" | "tombs" | "museums" | "fortresses" | "other"> = {
+type MapCategory = "temples" | "pyramids" | "tombs" | "other";
+
+const mapCategories: MapCategory[] = ["temples", "pyramids", "tombs", "other"];
+
+const siteMapCategories: Record<string, MapCategory> = {
   giza: "pyramids", karnak: "temples", "abu-simbel": "temples", saqqara: "tombs",
   hawara: "pyramids", tanis: "tombs", "luxor-west-bank": "tombs", "deir-el-medina": "tombs",
   edfu: "temples", philae: "temples", dahshur: "pyramids", abydos: "temples",
-  amarna: "other", memphis: "temples",
+  amarna: "other", memphis: "other",
 };
 
 const mapLegendNames = {
-  ar: { all: "الكل", temples: "المعابد", pyramids: "الأهرامات", tombs: "المقابر", museums: "المتاحف", fortresses: "القلاع", other: "الآثار الأخرى" },
-  en: { all: "All", temples: "Temples", pyramids: "Pyramids", tombs: "Tombs", museums: "Museums", fortresses: "Fortresses", other: "Other antiquities" },
-  de: { all: "Alle", temples: "Tempel", pyramids: "Pyramiden", tombs: "Gräber", museums: "Museen", fortresses: "Festungen", other: "Weitere Altertümer" },
+  ar: { all: "الكل", temples: "المعابد", pyramids: "الأهرامات", tombs: "المقابر", other: "مواقع أثرية أخرى" },
+  en: { all: "All", temples: "Temples", pyramids: "Pyramids", tombs: "Tombs", other: "Other sites" },
+  fr: { all: "Tous", temples: "Temples", pyramids: "Pyramides", tombs: "Tombes", other: "Autres sites" },
+  es: { all: "Todos", temples: "Templos", pyramids: "Pirámides", tombs: "Tumbas", other: "Otros sitios" },
+  it: { all: "Tutti", temples: "Templi", pyramids: "Piramidi", tombs: "Tombe", other: "Altri siti" },
+  de: { all: "Alle", temples: "Tempel", pyramids: "Pyramiden", tombs: "Gräber", other: "Weitere Stätten" },
+  ru: { all: "Все", temples: "Храмы", pyramids: "Пирамиды", tombs: "Гробницы", other: "Другие памятники" },
+  ja: { all: "すべて", temples: "神殿", pyramids: "ピラミッド", tombs: "墓", other: "その他の遺跡" },
+  zh: { all: "全部", temples: "神庙", pyramids: "金字塔", tombs: "墓葬", other: "其他遗址" },
 } as const;
 
 const artifacts = [
@@ -646,6 +656,9 @@ export function HeritageExperiences() {
     setAnswers([]);
     setShowScore(false);
   };
+  const visibleMapCategories = mapCategories.filter((category) =>
+    visibleSites.some((site) => siteMapCategories[site.id] === category),
+  );
 
   return (
     <>
@@ -725,13 +738,13 @@ export function HeritageExperiences() {
                   </label>
                 </div>
                 <div className="athara-map-legend" role="group" aria-label={c.map}>
-                  {(["all", "temples", "pyramids", "tombs", "museums", "fortresses", "other"] as const).map((category) => (
+                  {(["all", ...visibleMapCategories] as const).map((category) => (
                     <button key={category} type="button" className={mapCategory === category ? "is-active" : ""} aria-pressed={mapCategory === category} disabled={category !== "all" && !visibleSites.some((site) => siteMapCategories[site.id] === category)} onClick={() => {
                       setMapCategory(category);
                       setMapAiText("");
                       setMapAiError("");
                     }}>
-                      {mapLegendNames[lang as keyof typeof mapLegendNames]?.[category] ?? mapLegendNames.en[category]}
+                      {mapLegendNames[lang]?.[category]}
                     </button>
                   ))}
                 </div>
@@ -762,7 +775,9 @@ export function HeritageExperiences() {
                       setMapAiText("");
                       setMapAiError("");
                     }}>
-                      <span>{pin.number}</span>{optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}
+                      <span>{pin.number}</span>
+                      {optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}
+                      <small>{mapLegendNames[lang][siteMapCategories[site.id]]}</small>
                     </button>
                   ))}
                 </nav>

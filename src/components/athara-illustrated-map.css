@@ -37,7 +37,7 @@
   direction: ltr;
   border: 1px solid #d3ae6e;
   border-radius: 18px;
-  background: #d7bd88 url("/heritage-experiences/egypt-heritage-map.png") center / 100% 100% no-repeat;
+  background: #c9a66f url("/heritage-experiences/egypt-map.svg") center / 100% 100% no-repeat;
   box-shadow: inset 0 0 30px #20120544, 0 16px 34px #0008;
 }
 .athara-illustrated-map:before {
@@ -46,7 +46,9 @@
   z-index: 1;
   inset: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, #21170d12 0%, transparent 18%, transparent 82%, #21170d2b 100%);
+  background:
+    linear-gradient(180deg, #f5dda818 0%, transparent 18%, transparent 82%, #21170d25 100%),
+    radial-gradient(circle at 52% 42%, transparent 55%, #20120526 100%);
 }
 .athara-illustrated-map:after {
   content: "";
@@ -65,16 +67,15 @@
   transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
-  width: clamp(27px, 3.1vw, 37px);
-  height: clamp(27px, 3.1vw, 37px);
+  width: clamp(28px, 3vw, 36px);
+  height: clamp(28px, 3vw, 36px);
   padding: 0;
-  border: 2px solid #fff1c9;
+  border: 2px solid #fff3cf;
   border-radius: 50%;
   color: #fff8e4;
-  background: linear-gradient(145deg, #b37a35, #67451f);
-  box-shadow: 0 2px 7px #000b, 0 0 0 3px #8a653d9c;
+  background: linear-gradient(145deg, #c58c43, #70441f);
+  box-shadow: 0 3px 8px #000b, 0 0 0 3px #f1d58d88;
   cursor: pointer;
-  animation: athara-map-pin-pulse 3.8s ease-in-out infinite;
   transition: filter .18s, scale .18s, box-shadow .18s, background .18s;
 }
 .athara-illustrated-map-pin[data-category="pyramids"] {

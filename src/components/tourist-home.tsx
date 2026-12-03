@@ -12,6 +12,7 @@ import {
 import { useLanguage } from "@/i18n/language";
 import { HeritageExperiences } from "./heritage-experiences";
 import {
+  LANGUAGES,
   scannerCopy,
   scannerResultCopy,
   scannerWikipediaCopy,
@@ -57,7 +58,7 @@ type ScanArtifactCandidate = {
 };
 
 export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
-  const { lang } = useLanguage();
+  const { lang, setLang } = useLanguage();
   const c = tourismCopy[lang as keyof typeof tourismCopy] ?? tourismCopy.en;
   const homeInfoCopyMap = {
     ar: { aboutTitle: "معلومات عن الموقع", aboutDesc: "اضغط لعرض نبذة عن أثَرة", howTitle: "كيفية الاستخدام", howDesc: "اضغط لعرض خطوات استخدام الشات والماسح", welcome: "مرحبًا بيك في أثَرة", aboutHeading: "اكتشف حكاية كل أثر", aboutBody: "أثَرة دليل سياحي رقمي بيساعدك تتعرف على الآثار المصرية والكتابة الهيروغليفية والأماكن التاريخية والحكايات المرتبطة بيها. اسأل المرشد أو استخدم الماسح لتحليل صورة، مع توضيح الفرق بين المعلومات الموثقة والروايات والأساطير." },
@@ -107,6 +108,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [visionConsentError, setVisionConsentError] = useState("");
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [scanAttempt, setScanAttempt] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [openInfo, setOpenInfo] = useState<"about" | "how" | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -704,48 +706,69 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       <link rel="preload" as="image" href="https://static.wixstatic.com/media/8a573e_d67f6bd991dc474991dd41b038075fad~mv2.png/v1/fill/w_980%2Ch_1307%2Cal_c%2Cq_90%2Cusm_0.66_1.00_0.01%2Cenc_avif%2Cquality_auto/8a573e_d67f6bd991dc474991dd41b038075fad~mv2.png" fetchPriority="high" />
       <div className="egypt-app min-h-screen" dir={lang === "ar" ? "rtl" : "ltr"}>
       <header className="egypt-header">
-        <a href="/" className="egypt-brand" aria-label={c.home}>
+        <div className="egypt-brand">
           <span className="egypt-brand-mark">𓂀</span>
           <span>
             <strong>{lang === "ar" ? "أثَرة" : "ATHARA"}</strong>
             <small>{c.brandSub}</small>
           </span>
-        </a>
+        </div>
         <nav className="hidden md:flex items-center gap-7">
           <a className="egypt-nav-chat" href="#discover">
             {lang === "ar" ? "ابدأ الاستكشاف" : "Explore"}
           </a>
         </nav>
         <div className="egypt-header-actions">
-          <button className="md:hidden egypt-menu" aria-label={c.menu}>
+          <button
+            type="button"
+            className="egypt-menu"
+            aria-label={c.menu}
+            aria-expanded={menuOpen}
+            aria-controls="egypt-start-menu"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
             <Menu />
           </button>
         </div>
       </header>
+
+      {menuOpen && (
+        <section id="egypt-start-menu" className="egypt-start-menu" aria-label={c.menu}>
+          <label>
+            <span>{c.language}</span>
+            <select
+              value={lang}
+              onChange={(event) => {
+                const selected = LANGUAGES.find(({ code }) => code === event.currentTarget.value);
+                if (selected) setLang(selected.code);
+              }}
+            >
+              {LANGUAGES.map(({ code, label }) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="button"
+            aria-expanded={openInfo === "about"}
+            aria-controls="about"
+            onClick={() => {
+              setOpenInfo(openInfo === "about" ? null : "about");
+              setMenuOpen(false);
+            }}
+          >
+            {homeInfoCopy.aboutTitle}
+          </button>
+        </section>
+      )}
 
       <main>
         <section
           className={`egypt-quick-start${openInfo ? " has-open-info" : ""}`}
           aria-label={lang === "ar" ? "ابدأ من هنا" : "Start here"}
         >
-          <button
-            type="button"
-            className={`egypt-quick-card egypt-quick-about ${openInfo === "about" ? "is-active" : ""}`}
-            aria-expanded={openInfo === "about"}
-            aria-controls="about"
-            onClick={() => {
-              setOpenInfo(openInfo === "about" ? null : "about");
-            }}
-          >
-            <span className="egypt-quick-symbol">𓂀</span>
-            <span className="egypt-quick-copy">
-              <strong>{homeInfoCopy.aboutTitle}</strong>
-              <small>
-                {homeInfoCopy.aboutDesc}
-              </small>
-            </span>
-            <span className="egypt-quick-arrow">{openInfo === "about" ? "−" : "+"}</span>
-          </button>
           <button
             type="button"
             className={`egypt-quick-card egypt-quick-how ${openInfo === "how" ? "is-active" : ""}`}
@@ -803,7 +826,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             </p>
           </section>
         )}
-
         <section id="discover" className="egypt-section">
           <div className="egypt-section-heading">
             <span className="egypt-discover-label">{c.discoverLabel}</span>
