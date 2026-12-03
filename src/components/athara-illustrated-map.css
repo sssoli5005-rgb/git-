@@ -29,7 +29,7 @@
 .athara-illustrated-map {
   position: relative;
   width: 100%;
-  aspect-ratio: 1400 / 820;
+  aspect-ratio: 3 / 2;
   min-height: 300px;
   max-height: 560px;
   overflow: hidden;
@@ -37,7 +37,7 @@
   direction: ltr;
   border: 1px solid #d3ae6e;
   border-radius: 18px;
-  background: #d7bd88 url("/heritage-experiences/map.svg") center / 100% 100% no-repeat;
+  background: #d7bd88 url("/heritage-experiences/egypt-heritage-map.png") center / 100% 100% no-repeat;
   box-shadow: inset 0 0 30px #20120544, 0 16px 34px #0008;
 }
 .athara-illustrated-map:before {
