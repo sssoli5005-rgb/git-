@@ -50,6 +50,27 @@ describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
     expect(prompt).toContain("the equivalent of “Did you mean [corrected term]?”");
   });
 
+  it("silently checks spelling, grammar, and text integrity without changing meaning in every language", () => {
+    for (const language of ["ar", "en", "fr", "es", "it", "de", "ru", "ja", "zh"]) {
+      const prompt = buildChatSystemInstruction(language);
+      expect(prompt).toContain("silently proofread the complete final text");
+      expect(prompt).toContain("Correct misspellings, missing or duplicated letters");
+      expect(prompt).toContain("Apply these checks to every supported language, not Arabic alone");
+      expect(prompt).toContain("Do not change the answer's facts, historical names, dates");
+      expect(prompt).toContain("This is a silent writing-quality check within the normal response generation");
+    }
+  });
+
+  it("keeps Egyptian Arabic natural and prevents malformed words or stray markup", () => {
+    const prompt = buildChatSystemInstruction("ar");
+    expect(prompt).toContain("use correctly written hamzas, ta marbuta/ha, ya/alif maqsura");
+    expect(prompt).toContain("keep the dialect natural but spell its words consistently and intelligibly");
+    expect(prompt).toContain("choose a clear, correct Arabic expression instead of inventing a word");
+    expect(prompt).toContain("stray HTML entities, escaped fragments, broken Markdown");
+    expect(prompt).toContain("Preserve exact quotations verbatim");
+    expect(prompt).toContain("not a separate AI call or review pass");
+  });
+
   it("corrects mistaken premises and keeps answering instead of refusing or stopping", () => {
     const prompt = buildChatSystemInstruction("ar");
     expect(prompt).toContain(
