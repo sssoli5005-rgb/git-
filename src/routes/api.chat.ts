@@ -45,7 +45,7 @@ type ChatProviderEnv = Record<string, unknown> & {
 };
 
 const CHAT_PROVIDER_RETRY_DELAYS_MS = [250] as const;
-const CHAT_CLOUDFLARE_FALLBACK_MODEL = "@cf/meta/llama-3.1-8b-instruct-fast";
+const CHAT_CLOUDFLARE_FALLBACK_MODEL = "@cf/mistralai/mistral-small-3.1-24b-instruct";
 
 function isRetryableChatProviderStatus(status: number): boolean {
   return status === 408 || status === 425 || status >= 500;
@@ -586,7 +586,7 @@ type ChatWebSearchResult = {
 };
 
 function buildSpecialistSearchQuery(question: string): string {
-  const correctedQuestion = question.replace(/الزجته/gu, "زوجته");
+  const correctedQuestion = question.replace(/(?:الزجته|زوجتة)/gu, "زوجته");
   const normalized = normalizeResearchQuery(correctedQuestion);
   const directoryQuery = buildResearchSearchQuery(correctedQuestion);
   if (
@@ -2034,11 +2034,23 @@ export async function handleChatPost(
       const fallbackRequest = JSON.parse(chatRequest.body) as {
         messages: { role: string; content: string }[];
       };
+      const fallbackMessages = fallbackRequest.messages.map((message) => ({ ...message }));
+      const fallbackGuidance = [
+        "LAST-RESORT RESPONSE RULES: Answer a safe, stable question directly from well-established knowledge, even if live search did not return results. Infer clear spelling mistakes and answer the intended question without asking the user to repeat it.",
+        "For Egyptian history, separate documented evidence from interpretation. Do not invent examples, quotations, titles, dates, or private motives. If a detail is uncertain, give the narrower established answer and say what the evidence does not establish.",
+        "Keep the answer concise and accurate. Do not claim to have searched or show source names, citations, or links unless the user asks.",
+      ].join("\n");
+      const fallbackSystem = fallbackMessages.find((message) => message.role === "system");
+      if (fallbackSystem) {
+        fallbackSystem.content += `\n\n${fallbackGuidance}`;
+      } else {
+        fallbackMessages.unshift({ role: "system", content: fallbackGuidance });
+      }
       const fallbackModel =
         readProviderEnv(suppliedEnv, "CHAT_CLOUDFLARE_FALLBACK_MODEL")?.trim() ||
         CHAT_CLOUDFLARE_FALLBACK_MODEL;
       const result = await suppliedEnv.CHAT_FALLBACK_AI.run(fallbackModel, {
-        messages: fallbackRequest.messages,
+        messages: fallbackMessages,
         max_tokens: 1024,
         temperature: 0.2,
       }) as {

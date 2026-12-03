@@ -987,6 +987,24 @@ describe("general research fallbacks", () => {
     );
   });
 
+  it("recognizes the common زوجتة spelling variant without asking for clarification", async () => {
+    const searchBinding = {
+      websearch: vi.fn(async () => Response.json({ items: [] })),
+    };
+    const response = await handleChatPost(
+      createChatRequest("ازاي كان الفرعون بيعبر عن حبة لزوجتة؟"),
+      vi.fn<typeof fetch>(async () => new Response("Not found", { status: 404 })),
+      { CHAT_WEB_SEARCH: searchBinding },
+    );
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(body).toContain("تقصد «زوجته»؟");
+    expect(body).toContain("نفرتاري");
+    expect(body).not.toContain("مش هقدّم تخمين على إنه حقيقة");
+    expect(body).not.toContain("egymonuments.gov.eg");
+  });
+
   it("answers an explicitly sourced question with an accurate general fallback instead of refusing", async () => {
     const searchBinding = {
       websearch: vi.fn(async () => Response.json({ items: [] })),
@@ -2388,7 +2406,7 @@ describe("handleChatPost production provider configuration", () => {
     expect(body).not.toContain("مش هقدّم تخمين على إنه حقيقة");
     expect(body).not.toContain("المصادر:");
     expect(fallbackAI.run).toHaveBeenCalledWith(
-      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/mistralai/mistral-small-3.1-24b-instruct",
       expect.objectContaining({
         max_tokens: 1024,
         messages: expect.arrayContaining([

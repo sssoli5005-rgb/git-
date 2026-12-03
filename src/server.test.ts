@@ -47,7 +47,7 @@ describe("production chat research wiring", () => {
     expect(response.status).toBe(200);
     expect(body).toContain("المحافظة على اللون مرتبطة بتراجع الكلوروفيل");
     expect(aiRun).toHaveBeenCalledWith(
-      "@cf/meta/llama-3.1-8b-instruct-fast",
+      "@cf/mistralai/mistral-small-3.1-24b-instruct",
       expect.objectContaining({ max_tokens: 1024 }),
     );
   });
