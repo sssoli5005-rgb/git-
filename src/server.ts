@@ -11,7 +11,22 @@ type ServerEntry = {
   fetch: (request: Request, env: unknown, ctx: unknown) => Promise<Response> | Response;
 };
 
+type CloudflareRuntimeRequest = Request & {
+  runtime?: { cloudflare?: { env?: unknown } };
+};
+
 let serverEntryPromise: Promise<ServerEntry> | undefined;
+
+function getCloudflareEnv(request: Request, suppliedEnv: unknown): Record<string, unknown> {
+  const runtimeEnv = suppliedEnv && typeof suppliedEnv === "object"
+    ? suppliedEnv as Record<string, unknown>
+    : {};
+  const requestEnv = (request as CloudflareRuntimeRequest).runtime?.cloudflare?.env;
+  const requestRuntimeEnv = requestEnv && typeof requestEnv === "object"
+    ? requestEnv as Record<string, unknown>
+    : {};
+  return { ...requestRuntimeEnv, ...runtimeEnv };
+}
 
 async function getServerEntry(): Promise<ServerEntry> {
   if (!serverEntryPromise) {
@@ -59,9 +74,7 @@ export default {
       if (!isValidSession(request.headers.get("cookie"))) {
         return Response.json({ code: "unauthorized" }, { status: 401 });
       }
-      const runtimeEnv = env && typeof env === "object"
-        ? env as Record<string, unknown>
-        : {};
+      const runtimeEnv = getCloudflareEnv(request, env);
       try {
         return await handleSpeechTranscription(request, {
           DEEPGRAM_STT_API_KEY: runtimeEnv.DEEPGRAM_STT_API_KEY,
