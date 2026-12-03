@@ -1,76 +1,249 @@
 .athara-map-legend {
-  display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
 }
 .athara-map-legend button {
-  padding:7px 12px; border:1px solid #98713d; border-radius:999px;
-  color:#e8d2a6; background:#21170f; font:inherit; font-size:12px;
-  transition:background .2s,border-color .2s,transform .2s;
+  padding: 8px 13px;
+  border: 1px solid #927343;
+  border-radius: 999px;
+  color: #e8d2a6;
+  background: linear-gradient(145deg, #302417, #21170f);
+  font: inherit;
+  font-size: 12px;
+  transition: background .2s, border-color .2s, transform .2s, opacity .2s;
 }
 .athara-map-legend button:hover,
 .athara-map-legend button.is-active {
-  color:#21170d; background:linear-gradient(135deg,#f0d18b,#bd873a);
-  border-color:#ffe3a4; transform:translateY(-1px);
+  color: #21170d;
+  background: linear-gradient(135deg, #f0d18b, #bd873a);
+  border-color: #ffe3a4;
+  transform: translateY(-1px);
+}
+.athara-map-legend button:disabled {
+  opacity: .42;
+  cursor: not-allowed;
+  transform: none;
 }
 .athara-illustrated-map {
-  position:relative; width:100%; aspect-ratio:3 / 2; min-height:0;
-  overflow:hidden; isolation:isolate; direction:ltr;
-  border:3px solid #bd914b; border-radius:8px;
-  background:#d5a85f url("/heritage-experiences/egypt-map.svg") center / 100% 100% no-repeat;
-  box-shadow:inset 0 0 22px #20120566,0 10px 28px #0007;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1400 / 820;
+  min-height: 300px;
+  max-height: 560px;
+  overflow: hidden;
+  isolation: isolate;
+  direction: ltr;
+  border: 1px solid #d3ae6e;
+  border-radius: 18px;
+  background: #d7bd88 url("/heritage-experiences/map.svg") center / 100% 100% no-repeat;
+  box-shadow: inset 0 0 30px #20120544, 0 16px 34px #0008;
+}
+.athara-illustrated-map:before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(180deg, #21170d12 0%, transparent 18%, transparent 82%, #21170d2b 100%);
 }
 .athara-illustrated-map:after {
-  content:""; position:absolute; inset:7px; border:1px solid #f3d38a99;
-  pointer-events:none; z-index:1;
-}
-.athara-illustrated-map-title {
-  position:absolute; z-index:2; left:50%; bottom:2.4%;
-  transform:translateX(-50%); padding:5px 16px; border:1px solid #9b6c2e;
-  border-radius:6px; color:#4a2b0d; background:#f1d18cdd;
-  font-size:clamp(10px,1.5vw,17px); font-weight:900; white-space:nowrap;
-  box-shadow:0 2px 8px #29170766;
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 9px;
+  border: 1px solid #fff0c47a;
+  border-radius: 11px;
+  pointer-events: none;
 }
 .athara-illustrated-map-pin {
-  position:absolute; z-index:3; left:0; top:0; transform:translate(-50%,-100%);
-  display:grid; place-items:center; width:clamp(25px,3.2vw,39px);
-  height:clamp(31px,4vw,47px); padding:0 0 5px; border:2px solid #fff1c9;
-  border-radius:55% 55% 55% 8%; rotate:-45deg;
-  color:#fff; background:linear-gradient(145deg,#2584db,#06427f);
-  box-shadow:0 2px 7px #000b,0 0 0 2px #a36f2d;
-  cursor:pointer; animation:athara-map-pin-pulse 3.8s ease-in-out infinite;
-  transition:filter .18s,scale .18s,box-shadow .18s;
+  position: absolute;
+  z-index: 3;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: clamp(27px, 3.1vw, 37px);
+  height: clamp(27px, 3.1vw, 37px);
+  padding: 0;
+  border: 2px solid #fff1c9;
+  border-radius: 50%;
+  color: #fff8e4;
+  background: linear-gradient(145deg, #b37a35, #67451f);
+  box-shadow: 0 2px 7px #000b, 0 0 0 3px #8a653d9c;
+  cursor: pointer;
+  animation: athara-map-pin-pulse 3.8s ease-in-out infinite;
+  transition: filter .18s, scale .18s, box-shadow .18s, background .18s;
+}
+.athara-illustrated-map-pin[data-category="pyramids"] {
+  background: linear-gradient(145deg, #c58b3e, #795125);
+}
+.athara-illustrated-map-pin[data-category="temples"] {
+  background: linear-gradient(145deg, #9a8b4d, #4c593f);
+}
+.athara-illustrated-map-pin[data-category="tombs"] {
+  background: linear-gradient(145deg, #ad7448, #69422f);
+}
+.athara-illustrated-map-pin[data-category="other"] {
+  background: linear-gradient(145deg, #6c978d, #315c58);
 }
 .athara-illustrated-map-pin > span {
-  rotate:45deg; font-size:clamp(11px,1.5vw,16px); line-height:1; font-weight:900;
+  font-size: clamp(10px, 1.25vw, 14px);
+  line-height: 1;
+  font-weight: 900;
 }
 .athara-illustrated-map-pin small {
-  position:absolute; left:50%; bottom:calc(100% + 7px); transform:translateX(-50%) rotate(45deg);
-  padding:4px 8px; border:1px solid #e4bd70; border-radius:5px;
-  color:#2c1a0b; background:#f4dfb4; font:700 clamp(10px,1.2vw,13px)/1.3 "Cairo","Tajawal",sans-serif;
-  white-space:nowrap; opacity:0; visibility:hidden; pointer-events:none;
-  box-shadow:0 3px 10px #0008; transition:opacity .16s,visibility .16s;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+  padding: 5px 9px;
+  border: 1px solid #e4bd70;
+  border-radius: 7px;
+  color: #2c1a0b;
+  background: #f4dfb4;
+  font: 700 clamp(10px, 1.1vw, 13px)/1.3 "Cairo", "Tajawal", sans-serif;
+  white-space: nowrap;
+  direction: auto;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  box-shadow: 0 3px 10px #0008;
+  transition: opacity .16s, visibility .16s;
 }
 .athara-illustrated-map-pin:hover,
 .athara-illustrated-map-pin:focus-visible,
 .athara-illustrated-map-pin.is-selected {
-  z-index:5; scale:1.18; filter:brightness(1.14);
-  box-shadow:0 3px 12px #000c,0 0 0 3px #f3d48c;
-  outline:none;
+  z-index: 5;
+  scale: 1.18;
+  filter: brightness(1.14);
+  box-shadow: 0 3px 12px #000c, 0 0 0 4px #f3d48c;
+  outline: none;
 }
 .athara-illustrated-map-pin:hover small,
 .athara-illustrated-map-pin:focus-visible small,
-.athara-illustrated-map-pin.is-selected small { opacity:1; visibility:visible; }
-.athara-illustrated-map-pin:focus-visible { outline:3px solid #fff; outline-offset:4px; }
+.athara-illustrated-map-pin.is-selected small {
+  opacity: 1;
+  visibility: visible;
+}
+.athara-illustrated-map-pin:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.athara-map-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 9px;
+  color: #f0d7a4;
+  font-size: 14px;
+}
+.athara-map-list-heading span {
+  display: grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 7px;
+  border: 1px solid #c39b58;
+  border-radius: 999px;
+  color: #f5dfb2;
+  background: #3a2a19;
+  font-size: 12px;
+  font-weight: 800;
+}
 .athara-map-site-list:empty { display:none; }
+.athara-map-site-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.athara-map-site-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  border: 1px solid #96703c66;
+  border-radius: 9px;
+  background: linear-gradient(145deg, #292015, #1d160f);
+  color: #ead8b5;
+  font: inherit;
+  font-size: 12px;
+  transition: border-color .18s, background .18s, transform .18s;
+}
+.athara-map-site-list button:hover,
+.athara-map-site-list button.is-selected {
+  border-color: #e5bf76;
+  background: linear-gradient(145deg, #59401f, #382718);
+  color: #fff1cf;
+  transform: translateY(-1px);
+}
+.athara-map-site-list button span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 23px;
+  height: 23px;
+  border: 1px solid #c49a59;
+  border-radius: 50%;
+  background: #6b4a22;
+  color: #fff0c8;
+  font-size: 10px;
+  font-weight: 800;
+}
+.athara-map-site-list button.is-selected span {
+  background: #d5a653;
+  color: #24170b;
+}
+.athara-feature-content .athara-map-detail {
+  padding: 17px;
+  border: 1px solid #b38b4e88;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2b2116, #19130d);
+  box-shadow: inset 0 1px #fff1c40a, 0 8px 22px #0004;
+}
+.athara-feature-content .athara-map-detail > svg {
+  flex: 0 0 auto;
+  padding: 5px;
+  box-sizing: content-box;
+  border: 1px solid #b28a4c;
+  border-radius: 50%;
+  color: #efcf8c;
+  background: #4a351b;
+}
+.athara-feature-content .athara-map-detail strong {
+  color: #f4dcad;
+  font-size: 16px;
+}
+.athara-feature-content .athara-map-detail small {
+  display: block;
+  margin-top: 6px;
+  line-height: 1.8;
+}
 @keyframes athara-map-pin-pulse {
-  0%,100% { box-shadow:0 2px 7px #000b,0 0 0 2px #a36f2d; }
-  50% { box-shadow:0 2px 9px #000b,0 0 0 5px #e7c16c44; }
+  0%, 100% { box-shadow: 0 2px 7px #000b, 0 0 0 3px #8a653d9c; }
+  50% { box-shadow: 0 2px 9px #000b, 0 0 0 6px #e7c16c44; }
 }
 @media(max-width:760px) {
-  .athara-illustrated-map { width:100%; aspect-ratio:3 / 2; border-width:2px; }
-  .athara-illustrated-map-pin small { font-size:10px; }
+  .athara-illustrated-map {
+    aspect-ratio: 1.45;
+    min-height: 260px;
+    border-radius: 13px;
+  }
+  .athara-illustrated-map-pin small { font-size: 10px; }
+  .athara-map-site-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media(prefers-reduced-motion:reduce) {
-  .athara-illustrated-map-pin { animation:none; transition:none; }
+  .athara-illustrated-map-pin,
+  .athara-map-legend button,
+  .athara-map-site-list button { animation: none; transition: none; }
 }
 
 .athara-map-ai-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin-top:14px;padding:11px 18px;border:1px solid #e5c17c;border-radius:8px;background:linear-gradient(135deg,#78512b,#3d2a19);color:#fff0cf;font:700 14px inherit;cursor:pointer;box-shadow:0 4px 14px #0005;transition:transform .18s,filter .18s}.athara-map-ai-button:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.15)}.athara-map-ai-button:disabled{opacity:.65;cursor:wait}.athara-map-ai-answer{margin-top:12px;padding:16px 18px;border:1px solid #c49a59;border-radius:9px;background:linear-gradient(135deg,#302315,#1d1710);color:#f3e1bd;box-shadow:0 6px 20px #0004}.athara-map-ai-answer strong{color:#eac77f;letter-spacing:.08em}.athara-map-ai-answer p{margin:9px 0 0;line-height:1.95;white-space:pre-wrap}.athara-map-ai-error{color:#f0b6a2;font-size:13px}

@@ -286,13 +286,20 @@ const sites: Site[] = [
 ];
 
 const mapPins = [
-  { id: "alexandria", number: 1, name: "الإسكندرية", left: 39, top: 12.7, siteIds: ["tanis"] },
-  { id: "mansoura", number: 2, name: "المنصورة", left: 54, top: 13, siteIds: ["hawara"] },
-  { id: "giza", number: 3, name: "أهرامات الجيزة", left: 42.7, top: 28.5, siteIds: ["giza", "saqqara", "dahshur", "memphis"] },
-  { id: "suez", number: 4, name: "قناة السويس", left: 61.5, top: 22.7, siteIds: ["amarna"] },
-  { id: "luxor", number: 5, name: "الأقصر", left: 55.8, top: 45, siteIds: ["karnak", "luxor-west-bank", "deir-el-medina"] },
-  { id: "aswan", number: 6, name: "أسوان", left: 60.4, top: 59, siteIds: ["edfu", "philae", "abydos"] },
-  { id: "abu-simbel", number: 7, name: "معبد أبو سمبل", left: 40.3, top: 67.4, siteIds: ["abu-simbel"] },
+  { id: "tanis", number: 1, left: 66, top: 17 },
+  { id: "giza", number: 2, left: 62, top: 29 },
+  { id: "saqqara", number: 3, left: 45, top: 35 },
+  { id: "memphis", number: 4, left: 61, top: 40 },
+  { id: "dahshur", number: 5, left: 43, top: 45 },
+  { id: "hawara", number: 6, left: 60, top: 53 },
+  { id: "amarna", number: 7, left: 44, top: 60 },
+  { id: "abydos", number: 8, left: 56, top: 68 },
+  { id: "karnak", number: 9, left: 63, top: 74 },
+  { id: "luxor-west-bank", number: 10, left: 46, top: 76 },
+  { id: "deir-el-medina", number: 11, left: 62, top: 81 },
+  { id: "edfu", number: 12, left: 46, top: 85 },
+  { id: "philae", number: 13, left: 58, top: 91 },
+  { id: "abu-simbel", number: 14, left: 42, top: 96 },
 ] as const;
 
 const siteMapCategories: Record<string, "temples" | "pyramids" | "tombs" | "museums" | "fortresses" | "other"> = {
@@ -578,7 +585,7 @@ export function HeritageExperiences() {
   const optionNames = researcherOptionNames[lang as keyof typeof researcherOptionNames] ?? null;
   const [active, setActive] = useState<FeatureId | null>(null);
   const [selectedSite, setSelectedSite] = useState(sites[0].id);
-  const [selectedMapPin, setSelectedMapPin] = useState("giza");
+  const [selectedMapSiteId, setSelectedMapSiteId] = useState("giza");
   const [mapCategory, setMapCategory] = useState<keyof typeof mapLegendNames.en>("all");
   const [mapAiText, setMapAiText] = useState("");
   const [mapAiLoading, setMapAiLoading] = useState(false);
@@ -603,6 +610,15 @@ export function HeritageExperiences() {
     () => (period === "all" ? sites : sites.filter((site) => site.period === period)),
     [period],
   );
+  const visibleMapPins = mapPins.flatMap((pin) => {
+    const site = visibleSites.find((item) => item.id === pin.id);
+    return site && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory)
+      ? [{ pin, site }]
+      : [];
+  });
+  const visibleMapSites = visibleMapPins.map(({ site }) => site);
+  const selectedMapSite =
+    visibleMapSites.find((site) => site.id === selectedMapSiteId) ?? visibleMapSites[0] ?? currentSite;
   const first = artifacts.find((item) => item.id === firstArtifact) ?? artifacts[0];
   const second = artifacts.find((item) => item.id === secondArtifact) ?? artifacts[1];
   const saveNotes = (next: typeof notes) => {
@@ -613,13 +629,13 @@ export function HeritageExperiences() {
       // Keep the current session usable if browser storage is unavailable.
     }
   };
-  const explainMapSite = async () => {
+  const explainMapSite = async (site: Site = currentSite) => {
     setMapAiLoading(true); setMapAiError(""); setMapAiText("");
     const labels = { ar: ["اشرح لي الموقع بالذكاء الاصطناعي", "جاري إعداد الشرح…", "تعذر إعداد الشرح حاليًا. حاول مرة أخرى."], en: ["Explain this site with AI", "Preparing the explanation…", "The explanation is temporarily unavailable. Please try again."], fr: ["Expliquer ce site avec l’IA", "Préparation de l’explication…", "Explication temporairement indisponible. Réessayez."], de: ["Diesen Ort mit KI erklären", "Erklärung wird erstellt…", "Die Erklärung ist momentan nicht verfügbar. Bitte erneut versuchen."], es: ["Explicar este sitio con IA", "Preparando la explicación…", "La explicación no está disponible temporalmente. Inténtalo de nuevo."], it: ["Spiega questo sito con l’IA", "Preparazione della spiegazione…", "Spiegazione temporaneamente non disponibile. Riprova."], ru: ["Объяснить это место с помощью ИИ", "Подготавливаем объяснение…", "Объяснение временно недоступно. Попробуйте ещё раз."], ja: ["AIでこの遺跡を解説", "解説を準備しています…", "解説を一時的に利用できません。もう一度お試しください。"], zh: ["使用 AI 讲解此遗址", "正在准备讲解…", "讲解暂时不可用，请重试。"] } as const;
     const copy = labels[lang as keyof typeof labels] ?? labels.en;
     try {
-      const reference = [currentSite.region, currentSite.period, ...currentSite.events.map((event) => `${event.date}: ${event.title}. ${event.detail}`)].join("\\n");
-      const response = await fetch("/api/guide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: lang, mode: "story", artifact: currentSite.name, reference }) });
+      const reference = [site.region, site.period, ...site.events.map((event) => `${event.date}: ${event.title}. ${event.detail}`)].join("\\n");
+      const response = await fetch("/api/guide", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ language: lang, mode: "story", artifact: site.name, reference }) });
       const payload = await response.json();
       if (!response.ok || typeof payload?.answer !== "string") throw new Error("guide unavailable");
       setMapAiText(payload.answer);
@@ -690,7 +706,16 @@ export function HeritageExperiences() {
               <div className="athara-feature-content">
                 <div className="athara-map-toolbar">
                   <label className="athara-field-label">{c.period}
-                    <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+                    <select value={period} onChange={(event) => {
+                      const nextPeriod = event.target.value;
+                      const nextSites = nextPeriod === "all" ? sites : sites.filter((site) => site.period === nextPeriod);
+                      setPeriod(nextPeriod);
+                      if (mapCategory !== "all" && !nextSites.some((site) => siteMapCategories[site.id] === mapCategory)) {
+                        setMapCategory("all");
+                      }
+                      setMapAiText("");
+                      setMapAiError("");
+                    }}>
                       <option value="all">{c.allPeriods}</option>
                       <option value="oldKingdom">{c.oldKingdom}</option>
                       <option value="middleKingdom">{c.middleKingdom}</option>
@@ -701,37 +726,50 @@ export function HeritageExperiences() {
                 </div>
                 <div className="athara-map-legend" role="group" aria-label={c.map}>
                   {(["all", "temples", "pyramids", "tombs", "museums", "fortresses", "other"] as const).map((category) => (
-                    <button key={category} type="button" className={mapCategory === category ? "is-active" : ""} aria-pressed={mapCategory === category} onClick={() => setMapCategory(category)}>
+                    <button key={category} type="button" className={mapCategory === category ? "is-active" : ""} aria-pressed={mapCategory === category} disabled={category !== "all" && !visibleSites.some((site) => siteMapCategories[site.id] === category)} onClick={() => {
+                      setMapCategory(category);
+                      setMapAiText("");
+                      setMapAiError("");
+                    }}>
                       {mapLegendNames[lang as keyof typeof mapLegendNames]?.[category] ?? mapLegendNames.en[category]}
                     </button>
                   ))}
                 </div>
                 <div className="athara-illustrated-map" role="group" aria-label={c.map}>
-                  <span className="athara-illustrated-map-title" aria-hidden="true">مصر · أرض الحضارة</span>
-                  {mapPins.filter((pin) => {
-                    const members = pin.siteIds.map((id) => sites.find((site) => site.id === id)).filter(Boolean) as Site[];
-                    return members.some((site) => visibleSites.some((visible) => visible.id === site.id) && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory));
-                  }).map((pin) => (
-                    <button key={pin.id} type="button" className={`athara-illustrated-map-pin ${selectedMapPin === pin.id ? "is-selected" : ""}`} style={{ left: `${pin.left}%`, top: `${pin.top}%` }} onClick={() => {
-                      setSelectedMapPin(pin.id);
-                      const firstSite = pin.siteIds.map((id) => sites.find((site) => site.id === id)).find((site) => site && visibleSites.some((visible) => visible.id === site.id) && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory));
-                      if (firstSite) setSelectedSite(firstSite.id);
-                    }} title={pin.name} aria-label={pin.name}>
-                      <span>{pin.number}</span><small>{pin.name}</small>
-                    </button>
-                  ))}
+                  {visibleMapPins.map(({ pin, site }) => {
+                    const siteName = optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name;
+                    return (
+                      <button key={pin.id} type="button" className={`athara-illustrated-map-pin ${selectedMapSite.id === pin.id ? "is-selected" : ""}`} data-category={siteMapCategories[site.id]} style={{ left: `${pin.left}%`, top: `${pin.top}%` }} onClick={() => {
+                        setSelectedMapSiteId(pin.id);
+                        setSelectedSite(pin.id);
+                        setMapAiText("");
+                        setMapAiError("");
+                      }} title={siteName} aria-label={`${pin.number}. ${siteName}`} aria-pressed={selectedMapSite.id === pin.id}>
+                        <span>{pin.number}</span><small>{siteName}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="athara-map-list-heading">
+                  <strong>{c.chooseSite}</strong>
+                  <span aria-hidden="true">{visibleMapSites.length}</span>
                 </div>
                 <nav className="athara-map-site-list" aria-label={c.chooseSite}>
-                  {mapPins.filter((pin) => pin.id === selectedMapPin).flatMap((pin) => pin.siteIds.map((id) => sites.find((site) => site.id === id)).filter((site): site is Site => Boolean(site))).filter((site) => visibleSites.some((visible) => visible.id === site.id) && (mapCategory === "all" || siteMapCategories[site.id] === mapCategory)).map((site, index) => (
-                    <button key={site.id} type="button" className={selectedSite === site.id ? "is-selected" : ""} onClick={() => setSelectedSite(site.id)}>
-                      <span>{index + 1}</span>{optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}
+                  {visibleMapPins.map(({ pin, site }) => (
+                    <button key={site.id} type="button" className={selectedMapSite.id === site.id ? "is-selected" : ""} aria-pressed={selectedMapSite.id === site.id} onClick={() => {
+                      setSelectedMapSiteId(site.id);
+                      setSelectedSite(site.id);
+                      setMapAiText("");
+                      setMapAiError("");
+                    }}>
+                      <span>{pin.number}</span>{optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}
                     </button>
                   ))}
                 </nav>
                 <div className="athara-map-detail">
-                  <Landmark size={20} /><div><strong>{currentSite.name}</strong><p>{currentSite.region} · {c[currentSite.period as keyof typeof c]}</p><small>{currentSite.events[0].detail}</small></div>
+                  <Landmark size={20} /><div><strong>{optionNames?.sites[selectedMapSite.id as keyof typeof researcherOptionNames.fr.sites] ?? selectedMapSite.name}</strong><p>{selectedMapSite.region} · {c[selectedMapSite.period as keyof typeof c]}</p><small>{selectedMapSite.events[0].detail}</small></div>
                 </div>
-                <button className="athara-map-ai-button" type="button" onClick={explainMapSite} disabled={mapAiLoading}>{mapAiLoading ? ( { ar: "جاري إعداد الشرح…", en: "Preparing the explanation…", fr: "Préparation de l’explication…", de: "Erklärung wird erstellt…", es: "Preparando la explicación…", it: "Preparazione della spiegazione…", ru: "Подготавливаем объяснение…", ja: "解説を準備しています…", zh: "正在准备讲解…" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Preparing…") : ( { ar: "اشرح لي الموقع بالذكاء الاصطناعي", en: "Explain this site with AI", fr: "Expliquer ce site avec l’IA", de: "Diesen Ort mit KI erklären", es: "Explicar este sitio con IA", it: "Spiega questo sito con l’IA", ru: "Объяснить это место с помощью ИИ", ja: "AIでこの遺跡を解説", zh: "使用 AI 讲解此遗址" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Explain this site with AI")}</button>
+                <button className="athara-map-ai-button" type="button" onClick={() => explainMapSite(selectedMapSite)} disabled={mapAiLoading}>{mapAiLoading ? ( { ar: "جاري إعداد الشرح…", en: "Preparing the explanation…", fr: "Préparation de l’explication…", de: "Erklärung wird erstellt…", es: "Preparando la explicación…", it: "Preparazione della spiegazione…", ru: "Подготавливаем объяснение…", ja: "解説を準備しています…", zh: "正在准备讲解…" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Preparing…") : ( { ar: "اشرح لي الموقع بالذكاء الاصطناعي", en: "Explain this site with AI", fr: "Expliquer ce site avec l’IA", de: "Diesen Ort mit KI erklären", es: "Explicar este sitio con IA", it: "Spiega questo sito con l’IA", ru: "Объяснить это место с помощью ИИ", ja: "AIでこの遺跡を解説", zh: "使用 AI 讲解此遗址" }[lang as "ar"|"en"|"fr"|"de"|"es"|"it"|"ru"|"ja"|"zh"] ?? "Explain this site with AI")}</button>
                 {mapAiError && <p className="athara-map-ai-error" role="status">{mapAiError}</p>}
                 {mapAiText && <article className="athara-map-ai-answer" aria-live="polite"><strong>𓂀 ATHARA AI</strong><p>{mapAiText}</p></article>}
                 <p className="athara-feature-note">{c.mapNote}</p>
