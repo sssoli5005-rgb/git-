@@ -147,3 +147,52 @@ describe("production chat research wiring", () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("production speech transcription wiring", () => {
+  it("uses the isolated speech route and Cloudflare Whisper binding for authenticated recordings", async () => {
+    vi.stubEnv("APP_USERNAME", "athara-test-user");
+    vi.stubEnv("APP_SESSION_SECRET", "athara-test-session-secret");
+    const aiRun = vi.fn().mockResolvedValue({ text: "اشرح معنى الهيروغليفية" });
+    const audio = {
+      size: 15,
+      type: "audio/webm",
+      arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+    };
+    const form = {
+      get: (name: string) => (name === "audio" ? audio : name === "language" ? "ar" : null),
+    } as unknown as FormData;
+    const token = createSession("athara-test-user");
+    const request = new Request("https://athara.test/api/voice/transcribe", {
+      method: "POST",
+      headers: { cookie: `ekhtaberha_session=${token}` },
+    });
+    Object.defineProperty(request, "formData", { value: async () => form });
+
+    const response = await server.fetch(request, { AI: { run: aiRun } }, {});
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      text: "اشرح معنى الهيروغليفية",
+      providersUsed: ["cloudflare-whisper-turbo"],
+    });
+    expect(aiRun).toHaveBeenCalledWith(
+      "@cf/openai/whisper-large-v3-turbo",
+      expect.objectContaining({ task: "transcribe", language: "ar" }),
+    );
+  });
+
+  it("keeps speech transcription behind the existing chat session", async () => {
+    vi.stubEnv("APP_USERNAME", "athara-test-user");
+    vi.stubEnv("APP_SESSION_SECRET", "athara-test-session-secret");
+
+    const response = await server.fetch(
+      new Request("https://athara.test/api/voice/transcribe", { method: "POST" }),
+      { AI: { run: vi.fn() } },
+      {},
+    );
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: "unauthorized" });
+  });
+});

@@ -485,19 +485,22 @@ describe("ChatWorkspace voice transcription", () => {
     stop() {
       if (this.state === "inactive") return;
       this.state = "inactive";
-      this.ondataavailable?.({ data: new Blob(["fake audio"], { type: this.mimeType }) } as BlobEvent);
-      this.onstop?.();
+      setTimeout(() => {
+        this.ondataavailable?.({ data: new Blob(["fake audio"], { type: this.mimeType }) } as BlobEvent);
+        this.onstop?.();
+      }, 0);
     }
   }
 
   function renderVoiceChat() {
     const track = { stop: vi.fn() };
+    const onMessagesChange = vi.fn();
     Object.defineProperty(navigator, "mediaDevices", {
       configurable: true,
       value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })) },
     });
     vi.stubGlobal("MediaRecorder", FakeMediaRecorder);
-    return render(
+    const view = render(
       <LanguageProvider>
         <ChatWorkspace
           conversations={[]}
@@ -506,10 +509,11 @@ describe("ChatWorkspace voice transcription", () => {
           onHome={vi.fn()}
           onStartNew={vi.fn()}
           onOpenConversation={vi.fn()}
-          onMessagesChange={vi.fn()}
+          onMessagesChange={onMessagesChange}
         />
       </LanguageProvider>,
     );
+    return { track, onMessagesChange, ...view };
   }
 
   async function recordAndStop() {
@@ -524,6 +528,58 @@ describe("ChatWorkspace voice transcription", () => {
     await recordAndStop();
     await waitFor(() => expect(screen.getByRole("textbox")).toHaveValue("أهلاً بالعالم"));
     expect(screen.getByText(/تم تحويل التسجيل إلى نص/u)).toBeInTheDocument();
+  });
+
+  it("sends the server transcript through the existing chat endpoint", async () => {
+    const transcript = "اشرح معنى الهيروغليفية";
+    const chatStream = new Response(
+      `${JSON.stringify({ message: { content: "دي إجابة الشات المعتادة." }, done: true, done_reason: "stop" })}\n`,
+    );
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/voice/transcribe") {
+        expect(init?.method).toBe("POST");
+        expect(init?.body).toBeInstanceOf(FormData);
+        return Response.json({ text: transcript, providersUsed: ["cloudflare-whisper-turbo"] });
+      }
+      if (String(input) === "/api/chat") return chatStream;
+      throw new Error(`Unexpected request: ${String(input)}`);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const { onMessagesChange } = renderVoiceChat();
+
+    await recordAndStop();
+    await waitFor(() => expect(onMessagesChange).toHaveBeenCalledOnce());
+
+    expect(fetchMock.mock.calls.map(([input]) => String(input))).toEqual([
+      "/api/voice/transcribe",
+      "/api/chat",
+    ]);
+    expect(JSON.parse(String(fetchMock.mock.calls[1]?.[1]?.body))).toMatchObject({
+      messages: [{ role: "user", content: transcript }],
+    });
+    expect(onMessagesChange.mock.calls[0]?.[1]).toEqual([
+      { role: "user", content: transcript },
+      { role: "assistant", content: "دي إجابة الشات المعتادة." },
+    ]);
+    expect(transcribeAudioBlobMock).not.toHaveBeenCalled();
+  });
+
+  it("keeps the microphone stream alive until the recorder delivers its final audio chunk", async () => {
+    transcribeAudioBlobMock.mockResolvedValue("أهلاً بالعالم");
+    const { track } = renderVoiceChat();
+
+    fireEvent.click(screen.getByRole("button", { name: "تسجيل صوتي" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "إيقاف التسجيل" })).toBeInTheDocument(),
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "إيقاف التسجيل" }));
+      expect(track.stop).not.toHaveBeenCalled();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    await waitFor(() => expect(track.stop).toHaveBeenCalledOnce());
+    await waitFor(() => expect(transcribeAudioBlobMock).toHaveBeenCalledOnce());
   });
 
   it("does not show success when the speech model returns an empty transcript", async () => {

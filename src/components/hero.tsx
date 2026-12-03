@@ -493,13 +493,13 @@ function ChatConversation({
       voiceTimerRef.current = null;
     }
     const recorder = mediaRecorderRef.current;
-    if (recorder && recorder.state !== "inactive") {
-      recorder.stop();
+    if (recorder) {
+      if (recorder.state !== "inactive") recorder.stop();
     } else {
+      microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
+      microphoneStreamRef.current = null;
       finishVoiceTranscription();
     }
-    microphoneStreamRef.current?.getTracks().forEach((track) => track.stop());
-    microphoneStreamRef.current = null;
   }
 
   async function startVoiceRecording() {
