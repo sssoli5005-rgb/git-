@@ -825,6 +825,22 @@ describe("retrieveRelevantKnowledge", () => {
     expect(result).toContain("لا يعطي نطقًا كاملًا مؤكدًا للحركات القديمة");
   });
 
+  it("gives a confidence-graded methodology for reconstructing damaged hieroglyphic text", () => {
+    const answer = getRelevantKnowledgeAnswer([
+      {
+        role: "user",
+        content:
+          "كيف يمكن فك نص هيروغليفي غير مكتمل تعرضت أجزاء منه للتلف ووجود أسماء ملكية داخل خراطيش؟ وضح المنهج ودرجات اليقين",
+      },
+    ]);
+
+    expect(answer.directAnswer).toContain("لا يُعاد بناء نص تالف من التخمين وحده");
+    expect(answer.directAnswer).toContain("الصوامت الأحادية والثنائية والثلاثية");
+    expect(answer.directAnswer).toContain("عالي");
+    expect(answer.directAnswer).toContain("متوسط");
+    expect(answer.directAnswer).toContain("مجهول");
+  });
+
   it("explains the pr(i) and walking-leg example instead of reading it as a house in every context", () => {
     const result = retrieveRelevantKnowledge(
       [
