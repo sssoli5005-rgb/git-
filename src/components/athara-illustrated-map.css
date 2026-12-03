@@ -37,8 +37,11 @@
   direction: ltr;
   border: 1px solid #d3ae6e;
   border-radius: 18px;
-  background: #c9a66f url("/heritage-experiences/egypt-map.svg") center / 100% 100% no-repeat;
-  box-shadow: inset 0 0 30px #20120544, 0 16px 34px #0008;
+  background: #18384a url("/heritage-experiences/egypt-live-map.svg") center / 100% 100% no-repeat;
+  box-shadow:
+    inset 0 0 42px #08151fa1,
+    inset 0 0 0 1px #a6dbe0,
+    0 16px 34px #0008;
 }
 .athara-illustrated-map:before {
   content: "";
@@ -47,15 +50,16 @@
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(180deg, #f5dda818 0%, transparent 18%, transparent 82%, #21170d25 100%),
-    radial-gradient(circle at 52% 42%, transparent 55%, #20120526 100%);
+    linear-gradient(115deg, transparent 0 38%, #72c6d018 39%, transparent 41%),
+    linear-gradient(180deg, #c4eff018 0%, transparent 12%, transparent 88%, #07151b52 100%);
+  animation: athara-live-sweep 8s linear infinite;
 }
 .athara-illustrated-map:after {
   content: "";
   position: absolute;
   z-index: 2;
   inset: 9px;
-  border: 1px solid #fff0c47a;
+  border: 1px solid #bdeaf099;
   border-radius: 11px;
   pointer-events: none;
 }
@@ -73,22 +77,23 @@
   border: 2px solid #fff3cf;
   border-radius: 50%;
   color: #fff8e4;
-  background: linear-gradient(145deg, #c58c43, #70441f);
-  box-shadow: 0 3px 8px #000b, 0 0 0 3px #f1d58d88;
+  background: linear-gradient(145deg, #56cad9, #17687a);
+  box-shadow: 0 3px 9px #001721cc, 0 0 0 3px #84e3ed88;
   cursor: pointer;
   transition: filter .18s, scale .18s, box-shadow .18s, background .18s;
+  animation: athara-live-pin 2.8s ease-in-out infinite;
 }
 .athara-illustrated-map-pin[data-category="pyramids"] {
-  background: linear-gradient(145deg, #c58b3e, #795125);
+  background: linear-gradient(145deg, #ffcd69, #bd7831);
 }
 .athara-illustrated-map-pin[data-category="temples"] {
-  background: linear-gradient(145deg, #9a8b4d, #4c593f);
+  background: linear-gradient(145deg, #55c4be, #237a78);
 }
 .athara-illustrated-map-pin[data-category="tombs"] {
-  background: linear-gradient(145deg, #ad7448, #69422f);
+  background: linear-gradient(145deg, #df9a63, #96553e);
 }
 .athara-illustrated-map-pin[data-category="other"] {
-  background: linear-gradient(145deg, #6c978d, #315c58);
+  background: linear-gradient(145deg, #79b7df, #3d718e);
 }
 .athara-illustrated-map-pin > span {
   font-size: clamp(10px, 1.25vw, 14px);
@@ -231,6 +236,18 @@
 @keyframes athara-map-pin-pulse {
   0%, 100% { box-shadow: 0 2px 7px #000b, 0 0 0 3px #8a653d9c; }
   50% { box-shadow: 0 2px 9px #000b, 0 0 0 6px #e7c16c44; }
+}
+@keyframes athara-live-sweep {
+  0% { background-position: -70% 0, 0 0; }
+  100% { background-position: 170% 0, 0 0; }
+}
+@keyframes athara-live-pin {
+  0%, 100% {
+    box-shadow: 0 3px 9px #001721cc, 0 0 0 3px #84e3ed88;
+  }
+  50% {
+    box-shadow: 0 3px 12px #001721, 0 0 0 9px #84e3ed24;
+  }
 }
 @media(max-width:760px) {
   .athara-illustrated-map {

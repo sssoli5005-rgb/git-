@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" role="img" aria-label="Interactive map of heritage sites in Egypt">
+  <defs>
+    <linearGradient id="land" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d0ae78"/>
+      <stop offset=".38" stop-color="#b88f58"/>
+      <stop offset=".72" stop-color="#8d6b43"/>
+      <stop offset="1" stop-color="#65472f"/>
+    </linearGradient>
+    <linearGradient id="west" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d9c28e"/>
+      <stop offset=".55" stop-color="#b99965"/>
+      <stop offset="1" stop-color="#96764d"/>
+    </linearGradient>
+    <linearGradient id="east" x1="0" y1="0" x2="1" y2=".8">
+      <stop offset="0" stop-color="#c7a36c"/>
+      <stop offset="1" stop-color="#74543a"/>
+    </linearGradient>
+    <linearGradient id="water" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3c97a7"/>
+      <stop offset=".55" stop-color="#1f687d"/>
+      <stop offset="1" stop-color="#123f55"/>
+    </linearGradient>
+    <linearGradient id="nile" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#6fd0dc"/>
+      <stop offset=".5" stop-color="#58b7ca"/>
+      <stop offset="1" stop-color="#87dee2"/>
+    </linearGradient>
+    <pattern id="terrain" width="38" height="38" patternUnits="userSpaceOnUse">
+      <circle cx="5" cy="8" r="1" fill="#fff1c1" opacity=".18"/>
+      <circle cx="24" cy="27" r="1.2" fill="#4b3526" opacity=".16"/>
+      <path d="M8 31l10-4M29 12l7 3" fill="none" stroke="#704e32" stroke-width="1" opacity=".12"/>
+    </pattern>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1536" height="1024" fill="#c29d68"/>
+  <rect width="1536" height="1024" fill="url(#land)" opacity=".72"/>
+  <rect width="1536" height="1024" fill="url(#terrain)" opacity=".75"/>
+
+  <path d="M0 0h1536v155q-170 12-330-8t-340 6q-175 28-350-4T0 150z" fill="url(#water)"/>
+  <path d="M0 158q190-20 350 12t330-3t310 12t546-10v-35H0z" fill="#8ba08a" opacity=".45"/>
+
+  <path d="M1194 168q120 64 143 178t-23 180q-30 74 32 154t74 177q-10 104-112 167H1536V168z" fill="url(#water)"/>
+  <path d="M1180 196l48 78 70 42-38 72 82 70-39 82 82 74-48 92 85 112" fill="none" stroke="#b4c3a5" stroke-width="10" opacity=".16"/>
+
+  <path d="M0 158q175 42 310 10t314 9q116-12 214 36l-90 811H0z" fill="url(#west)" opacity=".92"/>
+  <path d="M1536 155q-154 28-318 12t-284 28q-95 18-181 93l-11 736h794z" fill="url(#east)" opacity=".75"/>
+
+  <g fill="none" stroke="#f1d39d" stroke-width="3" opacity=".22">
+    <path d="M55 420q260-130 480-20t438 6"/>
+    <path d="M18 590q220-115 430-30t470 8"/>
+    <path d="M72 780q250-100 480-20t410 30"/>
+    <path d="M1050 260q235-85 420-10"/>
+    <path d="M1070 790q180-70 388-12"/>
+  </g>
+
+  <path d="M826 150q-25 88 6 171t-34 168q-84 90-28 185t-18 174q-32 73 38 176" fill="none" stroke="#1d5f70" stroke-width="118" opacity=".46"/>
+  <path d="M826 150q-25 88 6 171t-34 168q-84 90-28 185t-18 174q-32 73 38 176" fill="none" stroke="url(#nile)" stroke-width="78"/>
+  <path d="M826 150q-25 88 6 171t-34 168q-84 90-28 185t-18 174q-32 73 38 176" fill="none" stroke="#d1f4e9" stroke-width="7" stroke-dasharray="18 36" opacity=".75"/>
+
+  <path d="M816 150q-38 62-95 112t-98 83q-74 28-155 45l45 42q137-7 219-42t154-85q36-55 45-155z" fill="#83a975" opacity=".72"/>
+  <path d="M810 150q-10 94 22 171t-48 168q-84 94-31 187t-14 178q-34 72 45 170" fill="none" stroke="#2d7465" stroke-width="96" opacity=".22"/>
+
+  <g fill="#6d8e66" opacity=".75">
+    <circle cx="690" cy="360" r="13"/><circle cx="735" cy="402" r="18"/><circle cx="668" cy="452" r="15"/>
+    <circle cx="760" cy="610" r="16"/><circle cx="695" cy="700" r="19"/><circle cx="735" cy="820" r="14"/>
+  </g>
+
+  <path d="M767 310q-27 45-7 92t-38 105t-18 115t-5 121t-17 118" fill="none" stroke="#f6d78b" stroke-width="5" stroke-dasharray="12 16" opacity=".62"/>
+
+  <g fill="#efe2b8" font-family="Cairo, Tajawal, sans-serif" font-weight="700" opacity=".82">
+    <text x="92" y="110" font-size="24" letter-spacing="3">البحر المتوسط</text>
+    <text x="1260" y="540" font-size="24" letter-spacing="3" transform="rotate(90 1260 540)">البحر الأحمر</text>
+  </g>
+
+  <g fill="none" stroke="#fff5cf" stroke-width="2" opacity=".18">
+    <rect x="20" y="20" width="1496" height="984" rx="14"/>
+    <rect x="34" y="34" width="1468" height="956" rx="10"/>
+  </g>
+</svg>
