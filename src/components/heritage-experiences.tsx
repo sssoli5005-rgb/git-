@@ -299,7 +299,7 @@ const mapPins = [
   { id: "deir-el-medina", number: 11, left: 62, top: 81 },
   { id: "edfu", number: 12, left: 46, top: 85 },
   { id: "philae", number: 13, left: 58, top: 91 },
-  { id: "abu-simbel", number: 14, left: 42, top: 96 },
+  { id: "abu-simbel", number: 14, left: 42, top: 92 },
 ] as const;
 
 const siteMapCategories: Record<string, "temples" | "pyramids" | "tombs" | "museums" | "fortresses" | "other"> = {

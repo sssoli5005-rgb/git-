@@ -237,7 +237,27 @@
     min-height: 260px;
     border-radius: 13px;
   }
-  .athara-illustrated-map-pin small { font-size: 10px; }
+  .athara-illustrated-map-pin {
+    width: 24px;
+    height: 24px;
+    box-shadow: 0 2px 6px #000b, 0 0 0 2px #8a653d9c;
+  }
+  .athara-illustrated-map-pin > span { font-size: 9px; }
+  .athara-illustrated-map-pin:hover,
+  .athara-illustrated-map-pin:focus-visible,
+  .athara-illustrated-map-pin.is-selected {
+    scale: 1.08;
+    box-shadow: 0 3px 9px #000c, 0 0 0 3px #f3d48c;
+  }
+  .athara-illustrated-map-pin:hover small,
+  .athara-illustrated-map-pin.is-selected small {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .athara-illustrated-map-pin:focus-visible small {
+    opacity: 1;
+    visibility: visible;
+  }
   .athara-map-site-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media(prefers-reduced-motion:reduce) {
