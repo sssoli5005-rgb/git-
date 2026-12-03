@@ -1312,9 +1312,10 @@ export async function handleChatPost(
     .slice(0, 8);
   let responseSources = includeSources ? knowledgeSources : [];
   let verifiedTurnSources = [...searchedSources];
+  const normalizedLatestQuestion = normalizeResearchQuery(latestQuestion);
   const stableGeneralDirectQuestion =
-    /(?:مين|من)\s+(?:هما|هم)\s+(?:الكاثوليك|اليهود|المسلمين)|(?:مين|من|إيه)\s+(?:هو|هي)\s+(?:الإسلام|اليهودية)|اشرحلي\s+(?:الدين الفرعوني|الديانة الفرعونية)|(?:الديانة الفرعونية|الدين المصري القديم)/iu.test(
-      latestQuestion,
+    /(?:مين|من)\s+(?:هما|هم)\s+(?:الكاثوليك|اليهود|المسلمين)|(?:مين|من|ايه)\s+(?:هو|هي)\s+(?:الاسلام|اليهودية)|اشرحلي\s+(?:الدين الفرعوني|الديانة الفرعونية)|(?:الديانة الفرعونية|الدين المصري القديم)|(?:(?:ايه|ما)\s+)?ال?فرق\s+بين\s+(?:ال)?(?:انجليين|انجيليين|انجيليون)\s*(?:و)?\s*(?:ال)?كاثوليك/u.test(
+      normalizedLatestQuestion,
     );
   const hasReviewedCosmeticsAnswer =
     parsed.data.language === "ar" &&

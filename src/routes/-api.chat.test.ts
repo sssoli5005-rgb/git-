@@ -645,36 +645,11 @@ describe("general research fallbacks", () => {
     "إيه الفرق بين الإنجيليين والكاثوليك؟",
     "ايه الفرق بين الانجليين و الكاثوليك",
     "الفرق بين الانجليين والكاثوليك مش عارف",
-  ])("answers a stable religion question from general knowledge when live search has no results: %s", async (question) => {
-    const answer =
-      "الإنجيليون والكاثوليك تقليدان مسيحيان. الإنجيلية حركة واسعة تضم كنائس متعددة، ويؤكد كثير من الإنجيليين سلطة الكتاب المقدس والإيمان الشخصي. أما الكاثوليكية فتجمع بين الكتاب المقدس والتقليد المقدس، ولها بنية كنسية يقودها البابا والأساقفة، وتعترف بسبعة أسرار. هذه فروق عامة، مع تنوع داخلي في التقاليد الإنجيلية والكاثوليكية.";
+  ])("answers the Evangelical-versus-Catholic comparison from reviewed knowledge: %s", async (question) => {
     const searchBinding = {
       websearch: vi.fn(async () => Response.json({ items: [] })),
     };
-    const fetcher = vi.fn<typeof fetch>(async (input, init) => {
-      const url = new URL(String(input));
-      if (url.hostname === "api.groq.com") {
-        const payload = JSON.parse(String(init?.body)) as {
-          messages: { role: string; content: string }[];
-        };
-        const prompt = payload.messages.map((message) => message.content).join("\n");
-        expect(prompt).toContain("The application's independent website-search layer has already run");
-        expect(prompt).toContain("Correct clear variants gently");
-        expect(prompt).toContain("If a term has multiple plausible meanings");
-        expect(prompt).toContain("Never use a canned");
-        expect(prompt).toContain("National Association of Evangelicals");
-        expect(prompt).toContain("الكرسي الرسولي");
-        if (question.includes("الانجليين")) {
-          expect(prompt).toContain("HIGH-CONFIDENCE SPELLING/ENTITY SUGGESTION");
-          expect(prompt).toContain("الإنجيليين");
-          expect(prompt).toContain("Evangelical Christians");
-        }
-        return Response.json({
-          choices: [{ finish_reason: "stop", message: { content: answer } }],
-        });
-      }
-      throw new Error(`Unexpected request to ${url.hostname}.`);
-    });
+    const fetcher = vi.fn<typeof fetch>(async () => new Response("unavailable", { status: 503 }));
 
     const response = await handleChatPost(
       createChatRequest(question),
@@ -687,12 +662,12 @@ describe("general research fallbacks", () => {
     const body = await response.text();
 
     expect(response.status).toBe(200);
-    expect(body).toContain("الإنجيليون والكاثوليك تقليدان مسيحيان");
-    expect(body).toContain("تنوع داخلي");
+    expect(body).toContain("غالبًا كلمة «الانجليين»");
+    expect(body).toContain("بابا روما");
+    expect(body).toContain("الأنجليكان");
     expect(body).not.toContain("مش لاقي دليل موثوق");
     expect(body).not.toContain("المصادر:");
-    expect(body).not.toContain("nae.org");
-    expect(body).not.toContain("vatican.va");
+    expect(fetcher.mock.calls.some(([input]) => /api\.groq\.com|generativelanguage/u.test(String(input)))).toBe(false);
     expect(searchBinding.websearch).toHaveBeenCalledTimes(3);
   });
 
@@ -909,7 +884,7 @@ describe("general research fallbacks", () => {
     expect(body).not.toContain("المصادر:");
   });
 
-  it("uses reviewed references for the Evangelical-versus-Catholic typo when chat providers fail", async () => {
+  it("answers the Evangelical-versus-Catholic typo from reviewed knowledge without chat providers", async () => {
     const searchBinding = {
       websearch: vi.fn(async () => Response.json({ items: [] })),
     };
@@ -940,7 +915,7 @@ describe("general research fallbacks", () => {
     expect(body).toContain("الأنجليكان");
     expect(body).not.toContain("خدمة الإجابة مش متاحة مؤقتًا");
     expect(body).not.toContain("worldea.org");
-    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(fetcher).not.toHaveBeenCalled();
   });
 
   it("corrects the misspelled wife question and answers from reviewed evidence when providers fail", async () => {
