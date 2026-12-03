@@ -825,6 +825,24 @@ describe("retrieveRelevantKnowledge", () => {
     expect(result).toContain("لا يعطي نطقًا كاملًا مؤكدًا للحركات القديمة");
   });
 
+  it("explains the pr(i) and walking-leg example instead of reading it as a house in every context", () => {
+    const result = retrieveRelevantKnowledge(
+      [
+        {
+          role: "user",
+          content:
+            "اشرح الفرق بين علامة البيت 𓉐 في كلمة pr بمعنى بيت، وبين الفعل pr(i) بمعنى يخرج، ودور المكمّل الصوتي وعلامة الأرجل",
+        },
+      ],
+      "ar",
+    );
+
+    expect(result).toContain("pr(i)");
+    expect(result).toContain("مكمّل صوتي");
+    expect(result).toContain("𓂻");
+    expect(result).toContain("لا تقرأ ببساطة على أنها «بيت»");
+  });
+
   it.each([
     ["إزاي أعرف اتجاه قراءة الهيروغليفية؟ هل لازم أبدأ من اليمين دائمًا؟", "وجوه البشر والحيوانات"],
     ["إيه الفرق بين العلامة الصوتية والعلامة المحددة في الهيروغليفية؟", "Determinative"],
