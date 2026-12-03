@@ -8,6 +8,17 @@ import {
 } from "./knowledge-base";
 
 describe("retrieveRelevantKnowledge", () => {
+  it("answers ancient Egyptian polygamy without generalizing it to every social class", () => {
+    const answer = getRelevantKnowledgeAnswer([
+      { role: "user", content: "هل كان فيه تعدد زوجات أيام الحضارة الفرعونية؟" },
+    ]);
+
+    expect(answer.directAnswer).toContain("عدة زوجات أو محظيات");
+    expect(answer.directAnswer).toContain("الزوجة الملكية العظمى");
+    expect(answer.directAnswer).toContain("الزواج الأحادي");
+    expect(answer.directAnswer).not.toContain("كان نمطًا موحدًا");
+  });
+
   it("answers the Ark's present location cautiously from a reviewed biblical-studies source", () => {
     const answer = getRelevantKnowledgeAnswer([
       { role: "user", content: "فين تابوت العهد؟" },
