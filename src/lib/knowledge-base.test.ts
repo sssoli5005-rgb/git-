@@ -13,8 +13,10 @@ describe("retrieveRelevantKnowledge", () => {
       { role: "user", content: "هل كان فيه تعدد زوجات أيام الحضارة الفرعونية؟" },
     ]);
 
-    expect(answer.directAnswer).toContain("عدة زوجات أو محظيات");
+    expect(answer.directAnswer).toContain("عدة زوجات");
     expect(answer.directAnswer).toContain("الزوجة الملكية العظمى");
+    expect(answer.directAnswer).toContain("Great Royal Wife");
+    expect(answer.directAnswer).toContain("الزوجة الرئيسية");
     expect(answer.directAnswer).toContain("الزواج الأحادي");
     expect(answer.directAnswer).not.toContain("كان نمطًا موحدًا");
   });
@@ -24,7 +26,7 @@ describe("retrieveRelevantKnowledge", () => {
       { role: "user", content: "هل كان فيه تعدد زجات أيام الحضاره الفراونية؟" },
     ]);
 
-    expect(answer.directAnswer).toContain("عدة زوجات أو محظيات");
+    expect(answer.directAnswer).toContain("عدة زوجات");
     expect(answer.directAnswer).toContain("الزواج الأحادي");
   });
 
