@@ -19,6 +19,15 @@ describe("retrieveRelevantKnowledge", () => {
     expect(answer.directAnswer).not.toContain("كان نمطًا موحدًا");
   });
 
+  it("recognizes a misspelled polygamy question and infers the intended wording", () => {
+    const answer = getRelevantKnowledgeAnswer([
+      { role: "user", content: "هل كان فيه تعدد زجات أيام الحضاره الفراونية؟" },
+    ]);
+
+    expect(answer.directAnswer).toContain("عدة زوجات أو محظيات");
+    expect(answer.directAnswer).toContain("الزواج الأحادي");
+  });
+
   it("answers the Ark's present location cautiously from a reviewed biblical-studies source", () => {
     const answer = getRelevantKnowledgeAnswer([
       { role: "user", content: "فين تابوت العهد؟" },
