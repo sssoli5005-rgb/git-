@@ -58,6 +58,7 @@ describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
       expect(prompt).toContain("Apply these checks to every supported language, not Arabic alone");
       expect(prompt).toContain("Do not change the answer's facts, historical names, dates");
       expect(prompt).toContain("This is a silent writing-quality check within the normal response generation");
+    expect(prompt).toContain("Do not add a second model-review pass by default");
     }
   });
 
