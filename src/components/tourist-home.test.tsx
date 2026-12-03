@@ -4,22 +4,19 @@ import { describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/i18n/language";
 import { TouristHome } from "./tourist-home";
 
-describe("TouristHome start menu", () => {
-  it("keeps language selection and site information in the menu instead of the page header", () => {
+describe("TouristHome original homepage layout", () => {
+  it("renders the original header and quick information cards", () => {
     render(
       <LanguageProvider>
         <TouristHome onStartChat={vi.fn()} />
       </LanguageProvider>,
     );
 
-    expect(screen.queryByRole("combobox", { name: "اللغة" })).not.toBeInTheDocument();
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "الرئيسية" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "اكتشف مصر من زاوية جديدة" })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "القائمة" }));
-
-    expect(screen.getByRole("combobox", { name: "اللغة" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: "English" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "معلومات عن الموقع" }));
-
+    fireEvent.click(screen.getByRole("button", { name: /معلومات عن الموقع/ }));
     expect(screen.getByRole("heading", { name: "اكتشف حكاية كل أثر" })).toBeInTheDocument();
   });
 });
