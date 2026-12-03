@@ -286,20 +286,20 @@ const sites: Site[] = [
 ];
 
 const mapPins = [
-  { id: "tanis", number: 1, left: 64, top: 27 },
-  { id: "giza", number: 2, left: 50, top: 36 },
-  { id: "saqqara", number: 3, left: 50, top: 39 },
-  { id: "memphis", number: 4, left: 51, top: 38 },
-  { id: "dahshur", number: 5, left: 48, top: 40 },
-  { id: "hawara", number: 6, left: 54, top: 47 },
-  { id: "amarna", number: 7, left: 51, top: 52 },
-  { id: "abydos", number: 8, left: 47, top: 61 },
-  { id: "karnak", number: 9, left: 28, top: 66 },
-  { id: "luxor-west-bank", number: 10, left: 26, top: 67 },
-  { id: "deir-el-medina", number: 11, left: 25, top: 69 },
-  { id: "edfu", number: 12, left: 62, top: 72 },
-  { id: "philae", number: 13, left: 77, top: 78 },
-  { id: "abu-simbel", number: 14, left: 13, top: 86 },
+  { id: "tanis", number: 1, left: 59, top: 11 },
+  { id: "giza", number: 2, left: 53, top: 20 },
+  { id: "saqqara", number: 3, left: 54, top: 21 },
+  { id: "memphis", number: 4, left: 54, top: 21 },
+  { id: "dahshur", number: 5, left: 54, top: 21 },
+  { id: "hawara", number: 6, left: 52, top: 27 },
+  { id: "amarna", number: 7, left: 51, top: 41 },
+  { id: "abydos", number: 8, left: 59, top: 55 },
+  { id: "karnak", number: 9, left: 65, top: 59 },
+  { id: "luxor-west-bank", number: 10, left: 65, top: 60 },
+  { id: "deir-el-medina", number: 11, left: 64, top: 59 },
+  { id: "edfu", number: 12, left: 67, top: 66 },
+  { id: "philae", number: 13, left: 67, top: 75 },
+  { id: "abu-simbel", number: 14, left: 57, top: 90 },
 ] as const;
 
 type MapCategory = "temples" | "pyramids" | "tombs" | "other";
