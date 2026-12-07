@@ -99,4 +99,71 @@ describe("TouristHome original homepage layout", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     expect(await screen.findByText(/A first visual observation/)).toBeInTheDocument();
   });
+
+  it("shows a text-only research lead as an unconfirmed possibility", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:unverified-artifact-test");
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      ok: true,
+      identificationStatus: "unverified",
+      analysis: "An unverified text-search result.",
+      visualDescription: {
+        object_type: "نقش بارز على جدار حجري",
+        material: "حجر",
+        symbols: ["كتابات"],
+        style: "نقش بارز",
+      },
+      researchCandidate: {
+        name: "قطعة غير مطابقة للصورة",
+        url: "https://museum.example/object/123",
+        sourceBacked: true,
+      },
+      sources: [{
+        title: "قطعة غير مطابقة للصورة",
+        url: "https://museum.example/object/123",
+        trusted: true,
+      }],
+      confidenceByField: { identity: "low", place: "low", period: "low" },
+    })));
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
+    });
+
+    expect(await screen.findByText(/نقش بارز على جدار حجري/)).toBeInTheDocument();
+    expect(screen.getByText(/أقرب احتمال للبحث، غير مؤكد بصريًا/)).toBeInTheDocument();
+    expect(screen.getByText(/ده ترشيح للمساعدة في البحث، مش تعريف مؤكد للصورة/)).toBeInTheDocument();
+    expect(screen.queryByText("الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("المصادر"));
+    expect(screen.getByRole("link", { name: /قطعة غير مطابقة للصورة/ })).toBeInTheDocument();
+  });
 });

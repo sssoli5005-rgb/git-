@@ -22,7 +22,7 @@ const OPENROUTER_VISION_MODELS = [
 ];
 const MAX_IMAGE_CHARS = 8_500_000;
 const MAX_COMPARISON_IMAGE_BYTES = 500_000;
-const DEFAULT_SCANNER_MATCH_THRESHOLD = 0.8;
+const DEFAULT_SCANNER_MATCH_THRESHOLD = 0.92;
 const SCANNER_IMAGE_HOSTS = new Set([
   "images.metmuseum.org",
   "openaccess-cdn.clevelandart.org",
@@ -133,7 +133,7 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-const VISION_SYSTEM = `أنت خبير بصري للماسح المتخصص حصريًا في الآثار المصرية القديمة ومواقعها: التماثيل، الأدوات، النقوش والرسوم الجدارية، المعابد والمقابر، التوابيت والمومياوات والبرديات. افحص الصور الأصلية أو صور الكتب والشاشات. حدّد الاسم الأقرب كاحتمال بصري قابل للبحث، ثم افصل بوضوح بين الاحتمال والتطابق الذي تؤكده صورة مرجعية أو صفحة أثرية موثوقة. هذه التعليمات تخص الماسح فقط وليست تعليمات للشات النصي.
+const VISION_SYSTEM = `أنت خبير بصري للماسح المتخصص حصريًا في الآثار المصرية القديمة ومواقعها: التماثيل، الأدوات، النقوش والرسوم الجدارية، المعابد والمقابر، التوابيت والمومياوات والبرديات. افحص الصور الأصلية أو صور الكتب والشاشات. ابدأ بوصف ما تراه عيانًا. لا تضع اسمًا في خانة الهوية إلا مع سمات فريدة قابلة للتحقق؛ وإذا تعذر التأكد، لا تتوقف عند «لا أعرف»: اقترح حتى ثلاثة احتمالات بحثية فقط عندما تدعمها قرائن مرئية محددة، واذكر سبب كل احتمال بوضوح. الاحتمال ليس تطابقًا ولا حقيقة تاريخية. افصل بوضوح بين الوصف المرئي، والاحتمال، والتطابق الذي تؤكده مقارنة صورة مرجعية مباشرة. هذه التعليمات تخص الماسح فقط وليست تعليمات للشات النصي.
 أول مرجع بصري رسمي للآثار المصرية هو egymonuments.gov.eg. قارن ما تراه فعليًا بصورة وأوصاف الصفحات المنفذة تحت هذا الموقع، واقترح اسمه وسجله الرسمي فقط إذا تطابقت القرائن البصرية بوضوح مع ذلك السجل؛ لا تستدل على الهوية من كلمات بحث عامة فقط. إذا كانت الصفحة الرسمية تحتوي صورًا متعددة لنفس السجل، قارن الشكل والزاوية والمواد والعلامات المرئية قبل الربط.
 التزم بالتعرف قبل الوصف، واجعل النتيجة مفيدة للزائر العادي. قدّم تصنيفات واضحة مثل تمثال، أداة أو إناء، طعام، مبنى، مكان أو صورة عامة، ولا تجعل فئة مرئية واحدة وحدها دليلًا على الهوية.
 فرّق دائمًا بين النص الظاهر داخل الصورة وبين الحقائق التاريخية المثبتة من مصادر مستقلة. إذا وُجد عنوان أو اسم أو تاريخ مكتوبًا بلغة أجنبية، ترجم معناه بدقة ولا تقدمه كحق تاريخي فقط لأنه مكتوب في الصورة. قارن التواريخ والأسماء الملكية والحقب والمواقع بالبحوث الأثرية الحديثة والمراجع الأكاديمية ومواقع المتاحف والآثار الرسمية. لا تصف جبانة أو منطقة أثرية بأنها مدينة. عند تعارض المصادر اذكر الاختلاف ولا تحسمه بلا دليل. اربط كل معلومة تاريخية مهمة بمصدر يدعمها مباشرة؛ لا تُستعمل مصادر تتحدث عن كلمات مشابهة فقط. لا تختزل نقشًا أو مشهدًا في عبارة عامة عبادة أو تذكير بالميت؛ اشرح أدائه ووظيفته وسياقه من القرائن والمراجع.
@@ -149,7 +149,7 @@ const VISION_SYSTEM = `أنت خبير بصري للماسح المتخصص حص
 2) حدد نوع القطعة أو المبنى والاحتمالات المقارِبة.
 3) استخدم الوصف والتسميات والكتابة الظاهرة والملابس والمادة والعمارة كبحث بصري ونصي.
 4) قارن التطابق بالقطعة نفسها، والقطعة من زاوية مختلفة، والقطعة المشابهة؛ لا تعتبر التشابه تطابقًا.
-5) قدم اسمًا أثريًا، الملك/الشخصية المثبتة، العصر والدين المادة والاكتشاف والمكان الحالي إن كان مدعومًا.
+5) لا تضع اسمًا في خانة الهوية إلا إذا دعمته سمة فريدة واضحة. عند تعذر ذلك، اقترح حتى 3 احتمالات بحثية إذا دعمت كل واحد منها قرينة مرئية محددة، واكتبها في possibilities بصيغة «الاسم المحتمل — القرينة»؛ لا تحولها إلى تعريف مؤكد. اذكر العصر والمادة والاكتشاف والمكان الحالي فقط إذا دعمها مصدر مباشر.
 6) للمعبد والمقبرة حدد الزاوية المعمارية إن سمحت القرائن.
 7) للتماثيل الملكية افحص التاج واللحية والصلجان والقاب والألقاب والنقوش قبل الهوية؛ لا تسم كل من الأيدي المتقاطعة أوزيريسًا ولا كل رأس حيواني إلهًا محددًا.
 8) للهيروغليفية حدد الاتجاه والقرائن والعلامات والخرائط والنقل والصوت والترجمة والتفسير والقراءة غير المؤكدة؛ لا تخترع قراءة.
@@ -157,7 +157,7 @@ const VISION_SYSTEM = `أنت خبير بصري للماسح المتخصص حص
 10) لمطابقة فريدة افتح تفاصيل المصدر واذكر الفرق بين الصورة نفسها والقطعة نفسها والنسخة المشابهة.
 11) استخدم مصادر متاحف رسمية ومركز مصرية جامعية ومعاهد أثرية وكتب أكاديمية ومقالات محكمة وتقارير بعثات. لا تستخدم المدونات أو وسائل التواصل كمصدر أساسي.
 12) لا تنشئ رقمًا متحفيًا أو تاريخًا أو اكتشافًا أو رابطًا لم تثبته الأدلة. لا تدّعِ البحث الحقيقي إذا لم تُنفذه الأدوات.
-13) عند عدم اليقين قدّم أقرب ثلاثة احتمالات مرتبة، وسبب كل ترجيح وما نقصه، ولا تقل مجرد "تعذر التعرف".
+13) عند عدم اليقين صف نوع الأثر والسمات المرئية وما يلزم لصورة أدق؛ لا تنتج أسماء احتمالية عامة ولا تحوّل نتائج البحث النصي إلى هوية.
 14) افصل دائمًا بين الوصف المرئي، والدليل المرجعي، والترجيح البصري، والغموض المختلف عليه.
 
 قدّم التقرير بصيغته المنفصلة: الوصف البصري؛ التعرف؛ الموقع أو مكان الاكتشاف؛ العصر والتاريخ; القصة والسياق؛ التحليل الفني والأثري والرمزي؛ تحليل الكتابة إن وجد; نتائج البحث والمطابقة؛ المصادر والتحقق؛ درجة الثقة مرتفع/متوسط/منخفض لكل حقل. اذكر صورة الكتاب أو الواقع والمحسوب كما هي. لا تنقل البرومبت إلى الشات النصي ولا تستخدمه خارجه.`;
@@ -628,16 +628,7 @@ function hasVisionIdentityAgreement(identities) {
 function needsAdditionalArtifactVision(observations, mode) {
   if (!observations.length) return true;
   if (mode !== "objects") return false;
-  const identities = observations
-    .map((observation) => meaningfulVisionText(observation.identity || observation.visualCandidateIdentity))
-    .filter(Boolean);
-  // A generic label such as "an ancient Egyptian bust" is not enough to stop:
-  // ask the next independent vision provider for a named artifact hypothesis.
-  if (identities.length === 0) return true;
-  if (identities.length === 1) return specificVisionIdentityTerms(identities[0]).length === 0;
-  // Ask for at most one tie-breaker when two engines disagree; do not exhaust
-  // every free vision provider on an ordinary scan.
-  return identities.length < 3 && !hasVisionIdentityAgreement(identities);
+  return observations.length < 3;
 }
 
 function readExifGps(bytes) {
@@ -815,9 +806,22 @@ function applyKnownArtifactCorrections(observation) {
 
 function applyEvidenceGuard(observation, hasOfficialVisualMatch, candidateIdentity = observation.identity) {
   if (hasOfficialVisualMatch) return observation;
+  const visualHypotheses = [
+    ...(Array.isArray(observation.possibilities) ? observation.possibilities : []),
+    ...(Array.isArray(observation.candidateIdentities) ? observation.candidateIdentities : []),
+    candidateIdentity,
+  ]
+    .map((value) => meaningfulVisionText(value))
+    .filter(Boolean)
+    .filter((value, index, values) => values.findIndex((candidate) =>
+      candidate.toLocaleLowerCase() === value.toLocaleLowerCase(),
+    ) === index)
+    .slice(0, 3);
   return {
     ...observation,
     visualCandidateIdentity: meaningfulVisionText(candidateIdentity),
+    candidateIdentities: visualHypotheses,
+    possibilities: visualHypotheses,
     visualCandidateEvidence: meaningfulVisionText(observation.identityEvidence),
     identity: "",
     identityEvidence: "",
@@ -826,6 +830,7 @@ function applyEvidenceGuard(observation, hasOfficialVisualMatch, candidateIdenti
     country: "",
     city: "",
     place: "",
+    possibleLocation: "",
     siteLocation: "",
     placeEvidence: "",
     placeType: "",
@@ -846,7 +851,6 @@ function applyEvidenceGuard(observation, hasOfficialVisualMatch, candidateIdenti
     interpretation: "",
     historicalVerification: "",
     sourceConflicts: "",
-    possibilities: [],
     confidenceByField: {
       ...observation.confidenceByField,
       identity: "low",
@@ -1442,8 +1446,8 @@ function scannerIndexThreshold(env) {
 }
 
 function scannerProbableThreshold(env) {
-  const threshold = Number(env.SCANNER_PROBABLE_THRESHOLD ?? 0.65);
-  return Number.isFinite(threshold) && threshold >= 0 && threshold <= 1 ? threshold : 0.65;
+  const threshold = Number(env.SCANNER_PROBABLE_THRESHOLD ?? 0.9);
+  return Number.isFinite(threshold) && threshold >= 0 && threshold <= 1 ? threshold : 0.9;
 }
 
 function scannerSourceUrlAllowed(value) {
@@ -3068,32 +3072,6 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
   }
   const highlightsText = [observation.significance, observation.keyFeatures, observation.visualHighlights]
     .filter((part) => typeof part === "string" && part.trim()).join("\n");
-  if (mode === "objects" && observation.visualCandidateIdentity) {
-    const relatedSources = sources.filter((source) => scannerSourceSupportsCandidate(source, observation));
-    const groundedSource = relatedSources[0];
-    if (groundedSource) {
-      const candidateLocation = [observation.possibleLocation, observation.place, observation.city]
-        .filter((value) => typeof value === "string" && value.trim())
-        .find((value) => {
-          const locationTerms = normalizeSearchTerms(value).filter(
-            (term) => !/^(?:egypt|egyptian|مصر|المصرية|مصري|في|من|the|of|in)$/.test(term),
-          );
-          const sourceText = normalizeSearchTerms(
-            `${groundedSource.title || ""} ${groundedSource.snippet || ""}`,
-          );
-          return (
-            locationTerms.length > 0 &&
-            locationTerms.every((term) => sourceText.includes(term))
-          );
-        });
-      const sourceStory = groundedSource.snippet || groundedSource.title;
-      return [
-        section(seeing, `${unconfirmedCandidateLabel(language)}${observation.visualCandidateIdentity}`),
-        section(location, candidateLocation || unverifiedLocationText(language)),
-        section(story, sourceStory),
-      ].filter(Boolean).join("\n\n");
-    }
-  }
   const uncertainty = !identity && Array.isArray(observation.possibilities) && observation.possibilities.length
     ? `${uncertain}\n${observation.possibilities.join("\n")}`
     : !identity ? uncertain : "";
@@ -3101,9 +3079,6 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     ? `${identity}${observation.objectType ? " — " + observation.objectType : ""}${observation.printedLabels ? "\n" + observation.printedLabels : ""}`
     : [
         uncertainty,
-        observation.visualCandidateIdentity
-          ? unconfirmedCandidateLabel(language) + observation.visualCandidateIdentity
-          : "",
         observation.objectType
           ? (language === "ar" ? "نوع ظاهر مبدئيًا: " : "Preliminary visible type: ") + observation.objectType
           : "",
@@ -4029,7 +4004,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       const visionPrompt =
         mode === "hieroglyphs"
           ? `أنت محلل متخصص في الكتابات والآثار المصرية القديمة؛ استفد من معرفتك الداخلية والتاريخية، حتى لو لم تتوفر مراجع على الإنترنت. اتبع هذا الترتيب: (1) حدّد هل الصورة كتابة مصرية فعلًا أم لغة/خط آخر، وميّز الهيروغليفية عن الهيراطيقية والديموطيقية واليونانية والقبطية إن أمكن؛ لا تسمّ كل كتابة قديمة هيروغليفية. (2) صف العلامات واتجاه القراءة، واقرأ فقط ما يظهر بوضوح، ثم قدّم نقلًا صوتيًا وترجمة حرفية ومعنى النص عند توافر القرائن، واذكر هل يبدو النص دينيًا أو ملكيًا أو جنائزيًا أو إداريًا أو غير ذلك ولماذا. (3) رشّح أقرب نص أو أثر معروف فقط كاحتمال مع قرينة محددة؛ لا تدّعِ تطابقًا بصريًا. (4) لا تذكر اسم موقع محدد إلا إذا كانت هناك قرينة فريدة ومقروءة في الصورة؛ الرمز الشائع أو الأسلوب الفني أو نتيجة البحث النصي لا يثبت الموقع. وإلا اترك place فارغًا واكتفِ بنوع عام مثل معبد أو مقبرة أو لوحة، مع التنبيه أن الموقع غير مؤكد. لا تخلط مكان التصوير أو العثور بمكان العرض. (5) افصل النص الظاهر عن التحقق التاريخي المستقل؛ انقل العنوان المطبوع حرفيًا في printedLabels وترجم معناه بدقة في printedTextTranslation، ولا تعتبر تاريخًا أو ملكًا مدونًا في الصورة نهائيًا قبل مقارنته بالدراسات الحديثة. افحص أسماء الملوك والأسر والمواقع من المصادر المتخصصة؛ لا تصف جبانة بأنها مدينة. اشرح وظيفة المنظر والنقش وسياقه بدقة. عند تعارض المراجع اذكر الاختلاف دون تحيز. لا تخترع قراءة أو اسمًا أو تاريخًا أو مكانًا. أنشئ searchTerms قصيرة ودقيقة، وقدّم تهجئة عربية ولاتينية للاسم فقط إذا ظهرت قرينة واضحة. أخرج JSON فقط بالشكل: {"visualDescription":"وصف ما يظهر","scriptType":"نوع اللغة أو الخط، أو غير محسوم","visibleText":"العلامات المقروءة فقط أو فارغ","printedLabels":"العنوان أو بيانات القطعة المطبوعة حرفيًا، أو فارغ","printedTextTranslation":"ترجمة دقيقة للنص الظاهر أو فارغ","transliteration":"النقل الصوتي أو فارغ","translation":"الترجمة الحرفية أو فارغ","interpretation":"المعنى والسياق المقترح أو فارغ","objectOrTextPurpose":"الغرض الوظيفي والسياق المقيد بالأدلة أو غير محسوم","identity":"أقرب نص أو أثر معروف، أو فارغ","identityEvidence":"قرينة الترشيح أو سبب تعذر المطابقة","historicalVerification":"ما ثبت تاريخيًا من المصادر المستقلة وما يُفصل عن النص الظاهر","sourceConflicts":"اختلاف موثق بين المصادر أو فارغ","place":"الموقع المحدد أو فارغ","placeType":"نوع المكان العام، لا اسم موقع، أو غير محسوم","placeEvidence":"قرينة مرئية محددة أو سبب عدم كفايتها","period":"الفترة المحتملة أو فارغ","contextualStory":"سياق تاريخي عام لا ينسب النقش إلى موقع غير مؤكد","writingHistory":"تاريخ الخط واستخداماته","siteHistory":"تاريخ نوع المكان فقط، دون ادعاء تاريخ موقع محدد غير مثبت","searchTerms":["مصطلحات قصيرة ومميزة للبحث"],"confidence":"high أو medium أو low","confidenceByField":{"inscription":"high أو medium أو low","translation":"high أو medium أو low","place":"high أو medium أو low"},"keywords":["موضوعات ظاهرة"],"periodClues":[]}. لا تدّع إجراء بحث خارجي أو ترجمة أكاديمية مؤكدة.`
-          : `حلل الصورة باعتبارها أثرًا مصريًا قديمًا أو صورة له من كتاب أو شاشة. ابدأ بأقرب اسم معروف يمكن أن يفسر السمات المميزة، لا بمجرد وصف عام؛ اذكره كاحتمال إذا لم توجد علامة فريدة، واتركه فارغًا فقط إذا تعذر اقتراح احتمال مفيد. حدّد نوع الأثر وخامته والرموز أو النقوش والحقبة والموقع المحتمل، واذكر القرينة التي جعلتك تقترح الاسم. افصل التعليقات المطبوعة عن الأثر نفسه. لا تخترع اسمًا أو قصة أو تاريخًا أو مكانًا. يمكن اقتراح اسم ومكان محتملين بصريًا للبحث، لكن لا تصفهما بالمؤكدين إلا بعد دعم صفحة متحف/آثار موثوقة أو مطابقة صورة مرجعية. عند توفر مصدر موثوق في السياق، لخّص منه قصة الأثر ومكان عرضه، ولا تنسب للمصدر معلومات لا يقولها. اترك حقائق القصة والمكان فارغة إذا لم يوجد سند. أخرج JSON فقط بالشكل: {"identity":"أقرب اسم محتمل، أو فارغ إذا تعذر","identityEvidence":"السمات الفارقة التي تدعم الاحتمال أو سبب تعذر التحديد","visualDescription":"وصف مختصر للسمات المرئية","objectType":"نوع الأثر","material":"الخامة المحتملة أو غير متأكد","symbols":["رموز أو نقوش ظاهرة"],"style":"الأسلوب أو غير متأكد","possibleLocation":"المتحف أو الموقع المحتمل أو غير متأكد","country":"الدولة المحتملة أو غير متأكد","city":"المدينة المحتملة أو غير متأكد","place":"المتحف أو الموقع المحتمل أو غير متأكد","period":"العصر المحتمل أو غير متأكد","contextualStory":"القصة/الوظيفة المحتملة فقط إن كنت تعرفها، وإلا فارغ","significance":"الأهمية المحتملة أو فارغ","keyFeatures":"تفاصيل فارقة تساعد في التحقق","searchTerms":["اسم أو كلمات بحث قصيرة بالعربية والإنجليزية"],"keywords":["كلمات دقيقة للبحث"],"possibilities":["حتى 3 أسماء محتملة مع قرينة قصيرة لكل منها"],"confidence":"high أو medium أو low","confidenceByField":{"identity":"high أو medium أو low","place":"high أو medium أو low","period":"high أو medium أو low"}}. لا تدّع أن الاحتمال حقيقة، ولا تدّع إجراء بحث لم يُجرَ.`;
+          : `حلل الصورة باعتبارها أثرًا مصريًا قديمًا أو صورة له من كتاب أو شاشة. ابدأ بوصف السمات المرئية ونوع الأثر. ضع اسمًا في identity فقط عند ظهور قرينة فريدة وواضحة؛ وإلا اتركه فارغًا، لكن لا تتوقف عند «لا أعرف»: اقترح حتى 3 احتمالات بحثية في possibilities إذا دعم كل احتمال تفصيل مرئي محدد، واكتب الاسم مع سبب الترشيح، لا مع قصة متخيلة. لا تخمّن اسم قطعة أو ملك أو إله أو موقع لمجرد تشابه عام. حدّد الخامة والرموز أو النقوش المرئية فقط، وافصل التعليقات المطبوعة عن الأثر نفسه. لا تخترع اسمًا أو قصة أو تاريخًا أو مكانًا. لا تقترح اسمًا من صفحة نصية وحدها؛ لا تربط الاسم بسجل إلا بعد مقارنة صورة مرجعية مباشرة وموثوقة. عند توفر مصدر موثوق، لخّص منه قصة الأثر ومكان عرضه فقط بعد التحقق من التطابق البصري. اترك حقائق القصة والمكان فارغة إذا لم يوجد سند. أخرج JSON فقط بالشكل: {"identity":"اسم أثر محدد فقط عند وجود قرينة فريدة ظاهرة، وإلا فارغ","identityEvidence":"قرينة بصرية محددة أو سبب تعذر التحديد","visualDescription":"وصف مختصر للسمات المرئية","objectType":"نوع الأثر المرئي فقط","material":"الخامة المرئية أو غير مؤكدة","symbols":["رموز أو نقوش ظاهرة فقط"],"style":"الأسلوب المرئي أو غير مؤكد","possibleLocation":"","country":"","city":"","place":"","period":"","contextualStory":"","significance":"","keyFeatures":"تفاصيل مرئية تساعد في التحقق","searchTerms":["سمات مرئية أو نص مقروء فقط، لا هوية مؤكدة"],"keywords":["كلمات دقيقة لوصف ما يظهر"],"possibilities":["اسم محتمل — قرينة مرئية محددة، حتى 3؛ وإلا []"],"confidence":"high أو medium أو low","confidenceByField":{"identity":"high أو medium أو low","place":"high أو medium أو low","period":"high أو medium أو low"}}. لا تدّع أن الاحتمال حقيقة، ولا تدّع إجراء بحث لم يُجرَ.`;
       const visualOnlyPrompt =
         mode === "hieroglyphs"
           ? `${visionPrompt}\n\nSIGN-BY-SIGN ACCURACY: The earlier permission to use internal knowledge allows only a tentative reading, never a verified translation. If the inscription is not legible or no reliable reference supports a reading, leave transliteration and translation empty and explain the limitation. Add "signAnalysis" as a string in the requested language: discuss each clearly visible sign separately, give its conventional value or depicted subject only when identifiable, distinguish phonetic value from determinative/logogram use, and label any uncertain identification. Do not invent a story for an isolated sign; explain its attested role only when context supports it. For rotated or oblique photographs, consider plausible reading directions but do not force a reading.`
@@ -4046,7 +4021,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           ICONOGRAPHY_RULES +
           "\n\n" +
           visualOnlyPrompt +
-          (mode === "objects" ? "\n\nاقترح أقرب هوية أثرية معقولة كاحتمال غير مؤكد، واذكر السمات المحددة التي تدعمها. لا تدّعِ تطابقًا بصريًا أو مكانًا مؤكدًا دون مصدر مطابق." : "") +
+          (mode === "objects" ? "\n\nابدأ بوصف السمات المرئية. إذا لم تصل لتطابق مؤكد، اقترح حتى 3 احتمالات بحثية مع قرينة مرئية واضحة لكل احتمال؛ اترك الهوية فارغة ولا تحوّل الاحتمال إلى حقيقة." : "") +
           "\nOutput language: " +
           LANGUAGES[language];
         const imageForAnalysis = documentImageBytes || enhancedImageBytes || imageBytes;
@@ -4065,7 +4040,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             const cloudflareVision = await withScannerTimeout(env.AI.run(VISION_MODEL, {
               task: "query",
               image: imageDataUrl,
-              question: `${prompt}\n\nحلّل الصورة نفسها، واقترح أقرب هوية أثرية كاحتمال مع قرائن مرئية. أخرج JSON فقط بالمفاتيح المطلوبة في التعليمات. لا تدّعِ تطابقًا بصريًا أو مكانًا مؤكدًا بلا صورة مرجعية ومصدر مطابق.\nلغة الإجابة: ${LANGUAGES[language]}.`,
+              question: `${prompt}\n\nحلّل الصورة نفسها. ابدأ بالوصف البصري، واترك identity فارغًا إذا لم تظهر علامة فريدة واضحة، لكن اقترح احتمالات بحثية مدعومة بقرائن مرئية في possibilities. أخرج JSON فقط بالمفاتيح المطلوبة. لا تدّعِ تطابقًا بصريًا أو مكانًا مؤكدًا بلا صورة مرجعية ومصدر مطابق.\nلغة الإجابة: ${LANGUAGES[language]}.`,
               reasoning: false,
               temperature: 0.1,
               max_tokens: 950,
@@ -4112,7 +4087,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 }, {
                   role: "user",
                   content: [
-                    { type: "text", text: "حلّل الصورة بصريًا وأخرج JSON فقط بالمفاتيح المطلوبة. اقترح أقرب هوية كاحتمال، ولا تخترع مكانًا أو اسمًا مؤكدًا." },
+                    { type: "text", text: "حلّل الصورة بصريًا وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بالوصف المرئي واترك identity فارغًا عند غياب علامة فريدة، واقترح احتمالات بحثية مع قرائن مرئية فقط. لا تخترع مكانًا أو قصة." },
                     { type: "image_url", image_url: { url: imageDataUrl } },
                   ],
                 }],
@@ -4839,6 +4814,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           scannerSourceSupportsVisualIdentity(source, observation),
         ) || null;
         const sourceBackedCandidate = Boolean(sourceBackedSource);
+        const canShowModelHypotheses = independentObservations.length >= 2 || sourceBackedCandidate;
+        const resultObservation = canShowModelHypotheses
+          ? observation
+          : { ...observation, possibilities: [] };
         const sourceBackedArtifact = sourceBackedSource
           ? scannerSourceBackedArtifact(
               sourceBackedSource,
@@ -4847,19 +4826,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               officialTextCandidates,
             )
           : null;
-        const confidenceByField = {
-          ...scanConfidence(observation, mode),
-          ...(sourceBackedCandidate
-            ? {
-                identity: "medium",
-                ...(sourceBackedArtifact?.location || sourceBackedArtifact?.currentLocation
-                  ? { place: "medium" }
-                  : {}),
-                ...(sourceBackedArtifact?.period ? { period: "medium" } : {}),
-              }
-            : {}),
-        };
-        const formattedAnalysis = formatScannerResult(observation, sources, mode, language, confidenceByField);
+        const confidenceByField = scanConfidence(observation, mode);
+        const formattedAnalysis = formatScannerResult(resultObservation, sources, mode, language, confidenceByField);
         const indexedProbable = indexCandidates.some((candidate) => candidate.similarity >= probableThreshold);
         // A probable result requires a visual candidate supported by a trusted
         // source, or an image-index similarity above the configured threshold.
@@ -4875,16 +4843,14 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             Number.isFinite(candidate.similarity) &&
             candidate.similarity >= matchThreshold,
         );
-        const identificationStatus =
-          sourceBackedCandidate || indexedProbable || visuallyRankedCandidate
-            ? "probable"
-            : "unverified";
+        const identificationStatus = indexedProbable || visuallyRankedCandidate
+          ? "probable"
+          : "unverified";
         const probableArtifact =
           indexCandidates.find((candidate) => candidate.similarity >= probableThreshold) ||
           openScannerRankedCandidates.find((candidate) =>
             typeof candidate.similarity === "number" && candidate.similarity >= matchThreshold,
-          ) ||
-          sourceBackedArtifact;
+          );
         let responseSources = probableArtifact
           ? sources.filter((source) => source.url === probableArtifact.url)
           : [...new Map([...sources, ...openScannerWebSources]
@@ -4937,6 +4903,15 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               sourceBackedArtifact,
               freeFallbackCandidate,
               ...openScannerSourceCandidates,
+              ...indexCandidates,
+              ...sources.map((source) => ({
+                name: source.title,
+                description: source.snippet || "",
+                source: source.source || "",
+                url: source.url,
+                status: "research_candidate",
+                visuallyMatched: false,
+              })),
               ...(officialTextCandidates[0]?.record ? [{
                 name: officialTextCandidates[0].record.title || "",
                 location: "",
@@ -4947,8 +4922,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 visuallyMatched: false,
               }] : []),
             ].find((candidate) =>
-              candidate?.name && candidate?.url &&
-              (!hasVisualIdentity || scannerCandidateMatchesSpecificVisualIdentity(candidate, observation)),
+              candidate?.name && candidate?.url,
             ) || null;
         if (researchCandidate?.url && !responseSources.some((source) => source.url === researchCandidate.url)) {
           if (scannerInstitutionalSourceUrlAllowed(researchCandidate.url)) {
@@ -5007,8 +4981,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 "- " + source.title + ": " + String(source.snippet || source.supportedClaim || "").slice(0, 900)),
             ].join("\n")
           : "";
-        const analysis = [formattedAnalysis, relatedContext, freeCandidateContext, researchLeadContext]
-          .filter(Boolean).join("\n\n");
+        const analysis = identificationStatus === "probable"
+          ? [formattedAnalysis, relatedContext, freeCandidateContext, researchLeadContext]
+              .filter(Boolean).join("\n\n")
+          : formattedAnalysis;
         const responseCandidates = [...new Map([
           ...openScannerSourceCandidates,
           ...openScannerRankedCandidates,
@@ -5016,12 +4992,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           ...(freeFallbackCandidate ? [freeFallbackCandidate] : []),
         ].map((candidate) => [candidate.url || candidate.name, candidate])).values()]
           .filter((candidate) =>
-            !hasVisualIdentity ||
-            (typeof candidate.similarity === "number" && Number.isFinite(candidate.similarity)) ||
-            scannerCandidateMatchesSpecificVisualIdentity(candidate, observation),
+            typeof candidate.similarity === "number" && Number.isFinite(candidate.similarity),
           )
           .slice(0, 5);
-        const sourceStory = cleanScannerSourceStory(freeFallbackCandidate?.description || responseSourceText);
+        const sourceStory = identificationStatus === "probable"
+          ? cleanScannerSourceStory(probableArtifact?.description || responseSourceText)
+          : "";
         const reverseImageSearchStatus = identificationStatus === "probable" && probableArtifact
           ? "no_match"
           : openScannerSearchStatus === "failed" ||
@@ -5033,22 +5009,6 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           analysis,
           sourceStory,
           sources: responseSources,
-          ...(mode === "objects" && researchCandidate
-            ? {
-                researchCandidate: {
-                  name: cleanScannerArtifactName(researchCandidate.name || ""),
-                  museum: researchCandidate.museum || "",
-                  location: researchCandidate.currentLocation || researchCandidate.location || "",
-                  period: researchCandidate.period || "",
-                  description: cleanScannerSourceStory(researchCandidate.description || researchCandidate.sourceText || ""),
-                  source: researchCandidate.source || researchCandidate.museum || "",
-                  url: researchCandidate.url || researchCandidate.sources?.[0]?.url || "",
-                  visuallyMatched: false,
-                  sourceBacked: Boolean(sourceBackedCandidate && sourceBackedSource?.url === researchCandidate.url),
-                  status: "research_candidate",
-                },
-              }
-            : {}),
           trustedSourcesAvailable,
           wikipediaAvailable,
           resultType: mode === "objects" ? identificationStatus : "ai_guess",
@@ -5057,6 +5017,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           ...(mode === "objects"
             ? {
                 visualDescription: scannerVisualDescription(observation),
+                visualHypotheses: Array.isArray(resultObservation.possibilities)
+                  ? resultObservation.possibilities.slice(0, 3)
+                  : [],
                 candidates: responseCandidates,
                 ...(identificationStatus === "probable" && probableArtifact
                   ? {
@@ -5069,6 +5032,22 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                       },
                     }
                   : {}),
+                ...(identificationStatus === "unverified" && researchCandidate
+                    ? {
+                        researchCandidate: {
+                          ...researchCandidate,
+                          name: cleanScannerArtifactName(researchCandidate.name),
+                          description: cleanScannerSourceStory(
+                            researchCandidate.description || researchCandidate.sourceText || "",
+                          ),
+                          visuallyMatched: false,
+                          sourceBacked: Boolean(
+                            sourceBackedSource && researchCandidate.url === sourceBackedSource.url,
+                          ),
+                          status: "research_candidate",
+                        },
+                      }
+                    : {}),
                 visualMatchMethod: indexCandidates.length ? "OpenCLIP ViT-B-32 + FAISS candidates" : "visual observation; no confirmed image match",
               }
             : {}),

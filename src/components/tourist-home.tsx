@@ -228,6 +228,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             visionDiagnostics?: ScanDiagnostics;
             reverseImageSearchStatus?: "unavailable" | "no_match" | "failed" | "match";
             visualDescription?: ScanVisualDescription;
+            visualHypotheses?: string[];
             matchedArtifact?: ScanArtifactCandidate | null;
             candidates?: ScanArtifactCandidate[];
             identificationStatus?: "confirmed" | "probable" | "unverified";
@@ -240,6 +241,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               description?: string;
               source?: string;
               url?: string;
+              similarity?: number | null;
               visuallyMatched?: boolean;
               sourceBacked?: boolean;
               status?: string;
@@ -352,10 +354,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             const artifact = data.matchedArtifact ||
               (data.identificationStatus === "probable" ? bestVisualCandidate : null);
             const isIdentified = data.identificationStatus === "confirmed" ||
-              data.identificationStatus === "probable" ||
-              (data.researchCandidate?.sourceBacked === true &&
-                Boolean(data.researchCandidate?.name) &&
-                data.sources?.some((source) => source.trusted && source.url === data.researchCandidate?.url));
+              data.identificationStatus === "probable";
             const identificationLabel = data.identificationStatus === "confirmed"
               ? resultCopy.confirmedStatus
               : data.identificationStatus === "probable"
@@ -386,7 +385,39 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 detailsLabel: resultCopy.storyLabel,
                 details: story,
               });
-            } else if (data.researchCandidate?.name) {
+            } else if (data.identificationStatus === "unverified") {
+              const visual = data.visualDescription;
+              const suggestions = [
+                ...(Array.isArray(data.visualHypotheses) ? data.visualHypotheses : []),
+                ...(data.researchCandidate?.name ? [data.researchCandidate.name] : []),
+                ...candidates.map((candidate) => candidate.name || ""),
+              ]
+                .map((candidate) => candidate.trim())
+                .filter(Boolean)
+                .filter((candidate, index, all) =>
+                  all.findIndex((value) => value.toLocaleLowerCase() === candidate.toLocaleLowerCase()) === index,
+                )
+                .slice(0, 3);
+              analysis = [
+                resultCopy.unverifiedStatus,
+                visual?.object_type ? `${scanCopy.visualObjectType}: ${visual.object_type}` : "",
+                visual?.material ? `${scanCopy.visualMaterial}: ${visual.material}` : "",
+                visual?.symbols?.length
+                  ? `${scanCopy.visualSymbols}: ${visual.symbols.join(", ")}`
+                  : "",
+                visual?.style ? `${scanCopy.visualStyle}: ${visual.style}` : "",
+                suggestions.length
+                  ? `${scanCopy.visualCandidates}\n${suggestions.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}`
+                  : "",
+                data.researchCandidate?.name
+                  ? `${scanCopy.approximateCandidate}: ${data.researchCandidate.name}`
+                  : "",
+                data.researchCandidate?.description
+                  ? `${resultCopy.storyLabel}: ${data.researchCandidate.description}`
+                  : "",
+                data.researchCandidate?.name ? scanCopy.candidateNotMatched : "",
+              ].filter(Boolean).join("\n\n");
+            } else if (isIdentified && data.researchCandidate?.name) {
               // A source-backed visual candidate is useful to the visitor, but
               // keep its status distinct from a direct reference-photo confirmation.
               const lead = data.researchCandidate;

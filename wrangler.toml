@@ -4,7 +4,7 @@ compatibility_date = "2026-11-18"
 compatibility_flags = ["nodejs_compat"]
 
 [vars]
-SCANNER_MATCH_THRESHOLD = "0.80"
+SCANNER_MATCH_THRESHOLD = "0.92"
 SCANNER_FREE_FALLBACK_ENABLED = "true"
 
 [ai]

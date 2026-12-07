@@ -283,7 +283,7 @@ describe("ATHARA Cloudflare Worker", () => {
         url: catalogueUrl,
         trusted: true,
       }));
-      expect(body.analysis).toContain("Ancient Egyptian wooden figure");
+      expect(body.analysis).not.toContain("Ancient Egyptian wooden figure");
       expect(body.analysis).not.toContain("تعذر إكمال البحث العكسي");
     } finally {
       vi.unstubAllGlobals();
@@ -1069,10 +1069,10 @@ describe("ATHARA Cloudflare Worker", () => {
       const prompt = run.mock.calls[0][1].question as string;
 
       expect(body.identificationStatus).toBe("probable");
-      expect(prompt).toContain("أقرب اسم معروف");
+      expect(prompt).toContain("ابدأ بوصف السمات المرئية");
       expect(prompt).toContain("identityEvidence");
-      expect(prompt).toContain("احتمال");
-      expect(prompt).not.toContain("لا تذكر أسماء أو هوية");
+      expect(prompt).toContain("اقترح حتى 3 احتمالات بحثية");
+      expect(prompt).not.toContain("اعتبر أقرب اسم معروف تعريفًا مؤكدًا");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1686,7 +1686,9 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.sources).toContainEqual(
         expect.objectContaining({ title: "أبو سمبل", trusted: true }),
       );
-      expect(body.analysis).toContain("اسم محتمل غير مؤكد: أبو سمبل");
+      expect(body.analysis).toContain("لم يتم التأكد من الهوية");
+      expect(body.researchCandidate.name).toContain("أبو سمبل");
+      expect(body.researchCandidate.visuallyMatched).toBe(false);
       expect(body.analysis).not.toContain("عصر رمسيس الثاني");
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes("egymonuments.gov.eg"))).toBe(true);
     } finally {
@@ -1694,7 +1696,7 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
-  it("builds a concise name, story, and location answer from a matching official collection page", async () => {
+  it("does not promote a text-matched official collection page without a visual match", async () => {
     const collectionUrl = "https://egymonuments.gov.eg/ar/collections/statue-of-nephthys-6";
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const requestUrl = String(input instanceof Request ? input.url : input);
@@ -1742,18 +1744,18 @@ describe("ATHARA Cloudflare Worker", () => {
 
       expect(response.status).toBe(200);
       expect(body).toMatchObject({
-        resultType: "probable",
-        identificationStatus: "probable",
-        researchCandidate: {
-          name: "Wooden Statue of Nephthys",
-          sourceBacked: true,
-          visuallyMatched: false,
-        },
+        resultType: "unverified",
+        identificationStatus: "unverified",
       });
-      expect(body.analysis).toContain("Wooden Statue of Nephthys");
-      expect(body.analysis).toContain("Luxor Mummification Museum");
-      expect(body.analysis).toContain("protective goddess of the dead");
-      expect(body.analysis).not.toContain("لم يتم تأكيد هوية القطعة");
+      expect(body.matchedArtifact).toBeUndefined();
+      expect(body.researchCandidate).toMatchObject({
+        visuallyMatched: false,
+        status: "research_candidate",
+      });
+      expect(body.researchCandidate.name).toContain("Nephthys");
+      expect(body.analysis).toContain("تمثال خشبي صغير");
+      expect(body.analysis).not.toContain("Wooden Statue of Nephthys");
+      expect(body.analysis).not.toContain("protective goddess of the dead");
       expect(body.sources).toContainEqual(expect.objectContaining({
         url: collectionUrl,
         trusted: true,
@@ -1833,7 +1835,7 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body).toMatchObject({ resultType: "unverified", reverseImageSearchStatus: "unavailable" });
       expectUnverifiedScan(body);
       expect(body.analysis).toContain(printedLabel);
-      expect(body.analysis).toContain("اسم محتمل غير مؤكد: تمثال محتمل للملك خوفو");
+      expect(body.analysis).not.toContain("تمثال محتمل للملك خوفو");
       expect(body.sources).toContainEqual(expect.objectContaining({ url: institutionalUrl, trusted: true }));
       expect(fetchedUrls.length).toBeGreaterThan(0);
       expect(fetchedUrls.filter((url) => decodeURIComponent(url).includes(printedLabel))).toEqual([]);
@@ -2117,6 +2119,89 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("uses three configured vision engines for unresolved artifact scans", async () => {
+    const observation = {
+      visualDescription: "تمثال خشبي صغير بغطاء رأس أنثوي",
+      identity: "تمثال نفتيس",
+      identityEvidence: "غطاء الرأس والهيئة الظاهرة",
+      objectType: "تمثال",
+      material: "خشب",
+      possibilities: ["تمثال نفتيس — غطاء الرأس والهيئة الظاهرة"],
+      searchTerms: ["نفتيس تمثال خشبي"],
+      keywords: ["نفتيس", "تمثال", "خشب"],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("generativelanguage.googleapis.com/v1beta/models/")) {
+        return Response.json({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(observation) }] } }],
+        });
+      }
+      if (url.includes("api.groq.com/openai/v1/chat/completions")) {
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        const hasImage = requestBody.messages?.some((message: { content?: unknown }) =>
+          Array.isArray(message.content) && message.content.some(
+            (part: { type?: string }) => part.type === "image_url",
+          ),
+        );
+        return Response.json({
+          choices: [{ message: { content: hasImage ? JSON.stringify(observation) : "" } }],
+        });
+      }
+      if (url.includes("wikipedia.org") || url.includes("commons.wikimedia.org")) {
+        return Response.json({ query: { pages: {} }, search: [], entities: {} });
+      }
+      if (url.includes("egymonuments.gov.eg")) {
+        return new Response("<html><body></body></html>", {
+          status: 200,
+          headers: { "content-type": "text/html" },
+        });
+      }
+      return Response.json({ query: { pages: {} }, search: [], entities: {} });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const run = vi.fn().mockResolvedValue({ response: JSON.stringify(observation) });
+
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+      {
+        AI: { run },
+        SCANNER_GEMINI_API_KEY: "gemini-test-key",
+        SCANNER_GROQ_API_KEY: "groq-test-key",
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+    const geminiVisionCalls = fetchMock.mock.calls.filter(([input, init]) => {
+      if (!String(input instanceof Request ? input.url : input)
+        .includes("generativelanguage.googleapis.com/v1beta/models/")) {
+        return false;
+      }
+      const requestBody = JSON.parse(String(init?.body || "{}"));
+      return requestBody.contents?.some((content: { parts?: unknown[] }) =>
+        content.parts?.some((part: { inlineData?: unknown }) => part.inlineData),
+      );
+    });
+    const groqVisionCalls = fetchMock.mock.calls.filter(([input, init]) => {
+      if (!String(input instanceof Request ? input.url : input).includes("api.groq.com/openai/v1/chat/completions")) {
+        return false;
+      }
+      const requestBody = JSON.parse(String(init?.body || "{}"));
+      return requestBody.messages?.some((message: { content?: unknown }) =>
+        Array.isArray(message.content) && message.content.some(
+          (part: { type?: string }) => part.type === "image_url",
+        ),
+      );
+    });
+
+    expect(response.status).toBe(200);
+    expect(body.identificationStatus).toBe("unverified");
+    expect(body.visionDiagnostics.enginesCompleted).toBe(3);
+    expect(geminiVisionCalls.length).toBeGreaterThanOrEqual(1);
+    expect(groqVisionCalls.length).toBeGreaterThanOrEqual(1);
+    expect(body.visualHypotheses).toContain(observation.possibilities[0]);
+  });
+
   it("uses the configured Groq vision engine for hieroglyph scans without Cloudflare or Gemini", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = new URL(String(input instanceof Request ? input.url : input));
@@ -2377,9 +2462,9 @@ describe("ATHARA Cloudflare Worker", () => {
           if (geminiCall === 1) {
             expect(promptParts.some((part: { inlineData?: unknown }) => part.inlineData)).toBe(true);
             const systemPrompt = requestBody.systemInstruction.parts[0].text;
-            expect(systemPrompt).toContain("أقرب اسم معروف");
+            expect(systemPrompt).toContain("ابدأ بوصف السمات المرئية");
             expect(systemPrompt).toContain("identityEvidence");
-            expect(systemPrompt).not.toContain("لا تذكر أسماء أو هوية");
+            expect(systemPrompt).toContain("اقترح حتى 3 احتمالات بحثية");
             return Response.json({
               candidates: [{ content: { parts: [{ text: JSON.stringify({
                 visualDescription: "Small seated bronze figure",
@@ -2752,7 +2837,7 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ resultType: "unverified", reverseImageSearchStatus: "unavailable" });
     expectUnverifiedScan(body);
-    expect(body.analysis).toContain("اسم محتمل غير مؤكد: معبد لبابة");
+    expect(body.analysis).not.toContain("معبد لبابة");
     expect(body.analysis).not.toContain("أمنحتب الثالث");
     expect(body.sources).toEqual([]);
   });
@@ -2789,7 +2874,7 @@ describe("ATHARA Cloudflare Worker", () => {
     const body = await response.json();
     expectUnverifiedScan(body);
     expect(body.reverseImageSearchStatus).toBe("no_match");
-    expect(body.analysis).toContain("اسم محتمل غير مؤكد: واجهة أثرية في مصر");
+    expect(body.analysis).not.toContain("واجهة أثرية في مصر");
   });
 
   it("does not recognize a site from a generic Osiride statue description alone", async () => {
@@ -3186,7 +3271,7 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(response.status).toBe(200);
       expect(body.ok).toBe(true);
       expect(geminiCalls).toBe(4);
-      expect(body.analysis).toContain("اسم محتمل غير مؤكد: تمثال ملكي مصري");
+      expect(body.analysis).not.toContain("تمثال ملكي مصري");
       expect(body.visionDiagnostics).toMatchObject({ provider: "Gemini", usedFallback: true, fallbackOrder: ["Gemini", "Groq"] });
     } finally {
       vi.unstubAllGlobals();
