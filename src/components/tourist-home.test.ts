@@ -1,28 +1,27 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatMatchedArtifactCard,
+  extractScannerStory,
   needsOfficialArtifactTranslation,
 } from "@/lib/scanner-language";
 
-describe("formatMatchedArtifactCard", () => {
-  it("keeps catalog identity and location separate from translated description", () => {
-    const result = formatMatchedArtifactCard({
-      identificationLabel: "تم التعرف على الأثر بنجاح",
-      nameLabel: "اسم الأثر",
-      name: "Statue of Nephthys",
-      locationLabel: "مكان العرض الحالي",
-      location: "Mummification Museum, Luxor",
-      periodLabel: "الفترة التاريخية",
-      period: "",
-      detailsLabel: "التفاصيل التاريخية",
-      details: "نفثيس وإيزيس رثتا أخاهما أوزيريس.",
-    });
+describe("extractScannerStory", () => {
+  it("keeps only the narrative section from a structured scan result", () => {
+    const result = extractScannerStory([
+      "1. ما الذي نراه؟\nنقش على جدار.",
+      "2. الموقع\nوادي الملوك.",
+      "3. القصة والخلفية التاريخية\nيوثق النقش طقس تقديم القرابين.",
+      "4. أهم ما يميزها\nعلامات واضحة.",
+    ].join("\n\n"));
 
-    expect(result).toContain("اسم الأثر: Statue of Nephthys");
-    expect(result).toContain("مكان العرض الحالي: Mummification Museum, Luxor");
-    expect(result).toContain("التفاصيل التاريخية: نفثيس وإيزيس رثتا أخاهما أوزيريس.");
-    expect(result.indexOf("اسم الأثر:")).toBeLessThan(result.indexOf("التفاصيل التاريخية:"));
+    expect(result).toBe("يوثق النقش طقس تقديم القرابين.");
+    expect(result).not.toContain("وادي الملوك");
+    expect(result).not.toContain("علامات واضحة");
+  });
+
+  it("preserves plain narrative text", () => {
+    expect(extractScannerStory("يحكي النقش قصة طقس جنائزي."))
+      .toBe("يحكي النقش قصة طقس جنائزي.");
   });
 });
 

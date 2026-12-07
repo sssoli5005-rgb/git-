@@ -824,7 +824,7 @@ export const scannerResultCopy = {
   fr: {
     title: "Résultat de l’analyse de l’image",
     references: "Résultats de recherche et références",
-    showReferences: "Afficher les sources si nécessaire",
+    showReferences: "Sources",
     confirmedStatus: "Objet identifié avec succès",
     probableStatus: "Probable ; une vérification supplémentaire est nécessaire",
     unverifiedStatus: "Non confirmé",
@@ -839,7 +839,7 @@ export const scannerResultCopy = {
   es: {
     title: "Resultado del análisis de imagen",
     references: "Resultados de búsqueda y referencias",
-    showReferences: "Mostrar fuentes si es necesario",
+    showReferences: "Fuentes",
     confirmedStatus: "Objeto identificado correctamente",
     probableStatus: "Probable; requiere más comprobación",
     unverifiedStatus: "Sin verificar",
@@ -854,7 +854,7 @@ export const scannerResultCopy = {
   it: {
     title: "Risultato dell’analisi dell’immagine",
     references: "Risultati di ricerca e riferimenti",
-    showReferences: "Mostra le fonti se necessario",
+    showReferences: "Fonti",
     confirmedStatus: "Reperto identificato correttamente",
     probableStatus: "Probabile; serve un’ulteriore verifica",
     unverifiedStatus: "Non verificato",
@@ -869,7 +869,7 @@ export const scannerResultCopy = {
   de: {
     title: "Ergebnis der Bildanalyse",
     references: "Suchergebnisse und Quellen",
-    showReferences: "Quellen bei Bedarf anzeigen",
+    showReferences: "Quellen",
     confirmedStatus: "Artefakt erfolgreich identifiziert",
     probableStatus: "Wahrscheinlich; weitere Prüfung erforderlich",
     unverifiedStatus: "Nicht bestätigt",
@@ -899,7 +899,7 @@ export const scannerResultCopy = {
   ja: {
     title: "画像分析の結果",
     references: "検索結果と参考資料",
-    showReferences: "必要に応じて出典を表示",
+    showReferences: "出典",
     confirmedStatus: "遺物を特定しました",
     probableStatus: "有力候補ですが、追加確認が必要です",
     unverifiedStatus: "未確認",
@@ -914,7 +914,7 @@ export const scannerResultCopy = {
   zh: {
     title: "图像分析结果",
     references: "搜索结果和参考资料",
-    showReferences: "按需显示来源",
+    showReferences: "来源",
     confirmedStatus: "已成功识别文物",
     probableStatus: "可能匹配，仍需进一步确认",
     unverifiedStatus: "尚未确认",

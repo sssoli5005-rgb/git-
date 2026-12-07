@@ -24,7 +24,7 @@ import {
   isLikelyMonochrome,
 } from "@/lib/image-enhancement";
 import {
-  formatMatchedArtifactCard,
+  extractScannerStory,
   needsOfficialArtifactTranslation,
 } from "@/lib/scanner-language";
 
@@ -303,46 +303,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               translationUnavailable = true;
             }
           }
-          if (data.visualDescription) {
-            const visual = data.visualDescription;
-            const details = [
-              `${scanCopy.visualObjectType}: ${visual.object_type || scanCopy.visualUnknown}`,
-              `${scanCopy.visualMaterial}: ${visual.material || scanCopy.visualUnknown}`,
-              `${scanCopy.visualSymbols}: ${visual.symbols?.join(", ") || scanCopy.visualUnknown}`,
-              `${scanCopy.visualStyle}: ${visual.style || scanCopy.visualUnknown}`,
-              `${scanCopy.visualPossibleLocation}: ${visual.possible_location || scanCopy.visualUnknown}`,
-            ];
-            if (data.matchedArtifact) {
-              const match = data.matchedArtifact;
-              details.push(
-                `${scanCopy.visualMatch}: ${match.name || scanCopy.visualUnknown}`,
-                `${scanCopy.visualMuseum}: ${match.museum || scanCopy.visualUnknown}`,
-                `${scanCopy.visualObjectNumber}: ${match.objectNumber || scanCopy.visualUnknown}`,
-              );
-              if (typeof match.similarity === "number") {
-                details.push(`${scanCopy.visualSimilarity}: ${match.similarity.toFixed(3)}`);
-              }
-              const sourceText = data.sources?.[0]?.snippet?.trim();
-              if (sourceText) details.push(sourceText);
-            } else {
-              details.push(scanCopy.visualUnconfirmed);
-              const candidates = Array.isArray(data.candidates) ? data.candidates : [];
-              if (candidates.length > 0) {
-                details.push(
-                  scanCopy.visualCandidates,
-                  ...candidates.map(
-                    (candidate, index) =>
-                      `${index + 1}. ${candidate.name || scanCopy.visualUnknown} — ${
-                        typeof candidate.similarity === "number"
-                          ? candidate.similarity.toFixed(3)
-                          : scanCopy.visualUnknown
-                      }`,
-                  ),
-                );
-              }
-            }
-            analysis = details.join("\n");
-          }
           if (scanMode === "objects") {
             const candidates = Array.isArray(data.candidates) ? data.candidates : [];
             const bestVisualCandidate = candidates
@@ -358,16 +318,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               (data.identificationStatus === "probable" ? bestVisualCandidate : null);
             const isIdentified = data.identificationStatus === "confirmed" ||
               data.identificationStatus === "probable";
-            const identificationLabel = data.identificationStatus === "confirmed"
-              ? resultCopy.confirmedStatus
-              : data.identificationStatus === "probable"
-                ? resultCopy.probableStatus
-                : resultCopy.unverifiedStatus;
 
             if (isIdentified && artifact?.name) {
-              // A museum or publisher is not automatically the archaeological site's location.
-              const displayLocation =
-                artifact.currentLocation || artifact.location || "";
               const storySource = localizedOfficialGuide ||
                 (shouldTranslateOfficialDescription
                   ? officialDescription
@@ -378,176 +330,77 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 .replace(/\n{3,}/g, "\n\n")
                 .trim()
                 .slice(0, 1800);
-              analysis = formatMatchedArtifactCard({
-                identificationLabel,
-                nameLabel: resultCopy.nameLabel,
-                name: artifact.name,
-                locationLabel: resultCopy.locationLabel,
-                location: displayLocation,
-                periodLabel: resultCopy.periodLabel,
-                period: artifact.period || "",
-                detailsLabel: resultCopy.storyLabel,
-                details: story,
-              });
-            } else if (data.identificationStatus === "unverified") {
-              const visual = data.visualDescription;
-              const suggestions = [
-                ...(Array.isArray(data.visualHypotheses) ? data.visualHypotheses : []),
-                ...(data.researchCandidate?.name ? [data.researchCandidate.name] : []),
-                ...candidates.map((candidate) => candidate.name || ""),
-              ]
-                .map((candidate) => candidate.trim())
-                .filter(Boolean)
-                .filter((candidate, index, all) =>
-                  all.findIndex((value) => value.toLocaleLowerCase() === candidate.toLocaleLowerCase()) === index,
-                )
-                .slice(0, 3);
               analysis = [
-                resultCopy.unverifiedStatus,
-                visual?.object_type ? `${scanCopy.visualObjectType}: ${visual.object_type}` : "",
-                visual?.material ? `${scanCopy.visualMaterial}: ${visual.material}` : "",
-                visual?.symbols?.length
-                  ? `${scanCopy.visualSymbols}: ${visual.symbols.join(", ")}`
-                  : "",
-                visual?.style ? `${scanCopy.visualStyle}: ${visual.style}` : "",
-                suggestions.length
-                  ? `${scanCopy.visualCandidates}\n${suggestions.map((candidate, index) => `${index + 1}. ${candidate}`).join("\n")}`
-                  : "",
-                data.researchCandidate?.name
-                  ? `${scanCopy.approximateCandidate}: ${data.researchCandidate.name}`
-                  : "",
-                data.researchCandidate?.description
-                  ? `${resultCopy.storyLabel}: ${data.researchCandidate.description}`
-                  : "",
-                data.researchCandidate?.name ? scanCopy.candidateNotMatched : "",
+                data.identificationStatus === "probable" ? resultCopy.probableStatus : "",
+                story || extractScannerStory(sourceAnalysis),
               ].filter(Boolean).join("\n\n");
-            } else if (isIdentified && data.researchCandidate?.name) {
-              // A source-backed visual candidate is useful to the visitor, but
-              // keep its status distinct from a direct reference-photo confirmation.
-              const lead = data.researchCandidate;
-              const leadStory = (lead.description || data.sourceStory || "")
+            } else if (data.identificationStatus === "unverified") {
+              const visualStory = data.visualDescription?.object_type || "";
+              const trustedSource = data.sources?.find((source) => source.trusted);
+              const story = (
+                data.researchCandidate?.description ||
+                data.sourceStory ||
+                trustedSource?.snippet ||
+                extractScannerStory(sourceAnalysis) ||
+                visualStory
+              )
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim()
                 .slice(0, 1200);
-              const leadDetails = [
-                leadStory,
-                lead.period ? `${resultCopy.periodLabel}: ${lead.period}` : "",
-                lead.sourceBacked
-                  ? (lang === "ar"
-                    ? "الاسم مدعوم بقرائن الصورة وسجل أثري موثوق؛ المطابقة المرجعية المباشرة لم تكتمل."
-                    : "The image clues and a trusted artifact record support this candidate; direct reference-image matching was not completed.")
-                  : (lang === "ar"
-                    ? "ده سجل أثري مرتبط بالبحث، لكنه لا يثبت وحده إن الصورة لنفس القطعة."
-                    : "This is a related artifact record; by itself it does not prove that the image shows the same object."),
-              ].filter(Boolean).join(" ");
-              const sourceBacked = lead.sourceBacked === true &&
+              analysis = [
+                resultCopy.unverifiedStatus,
+                story || resultCopy.notIdentified,
+              ].filter(Boolean).join("\n\n");
+            } else if (isIdentified && data.researchCandidate?.name) {
+              const lead = data.researchCandidate;
+              const genericMuseumLead =
+                /^(?:المتحف|متحف)\s+(?:المصري|القومي|الإسلامي|القبطي)\b|museum\b/i.test(lead.name);
+              const sourceBacked = !genericMuseumLead &&
+                lead.sourceBacked === true &&
                 data.sources?.some((source) => source.trusted && source.url === lead.url);
               const leadStatus = sourceBacked
-                ? (lang === "ar" ? "اسم مرجّح مدعوم بسجل؛ يحتاج تأكيد مطابقة الصورة" : resultCopy.probableStatus)
-                : (lang === "ar" ? "اسم مرشح يحتاج مراجعة" : resultCopy.unverifiedStatus);
-              const leadName = String(lead.name || "")
-                .replace(/\s*[-–—]\s*(?:إكتشف|اكتشف)\s+الآثار(?:\s+المصرية)?(?:\s*[-–—].*)?$/iu, "")
-                .trim();
-              const leadLocation = lead.location && lead.location !== lead.museum
-                ? lead.location
-                : "";
-              const genericMuseumLead = /^(?:المتحف|متحف)\s+(?:المصري|القومي|الإسلامي|القبطي)\b|museum\b/i.test(leadName);
-              if (genericMuseumLead) {
-                analysis = [
-                  resultCopy.unverifiedStatus,
-                  leadLocation ? `${resultCopy.locationLabel}: ${leadLocation}` : "",
-                  lang === "ar"
-                    ? "الصفحة مؤسسة أو متحف عام، وليست مطابقة بصرية لقطعة بعينها."
-                    : "This is a general museum or institution record, not a visual match to a specific artifact.",
-                ].filter(Boolean).join("\n\n");
-              } else {
-                const leadStatus = lead.sourceBacked
-                  ? (lang === "ar" ? "اسم مرجّح مدعوم بسجل؛ يحتاج تأكيد مطابقة الصورة" : resultCopy.probableStatus)
-                  : (lang === "ar" ? "اسم مرشح يحتاج مراجعة" : resultCopy.unverifiedStatus);
-                analysis = [
-                  leadStatus,
-                  `${resultCopy.nameLabel}: ${leadName}`,
-                  leadLocation ? `${resultCopy.locationLabel}: ${leadLocation}` : "",
-                ].filter(Boolean).join("\n\n");
-              }
+                ? resultCopy.probableStatus
+                : resultCopy.unverifiedStatus;
+              const leadStory = (genericMuseumLead ? "" : (
+                lead.description ||
+                data.sourceStory ||
+                data.sources?.find((source) => source.trusted && source.url === lead.url)?.snippet ||
+                extractScannerStory(sourceAnalysis)
+              ))
+                .replace(/https?:\/\/\S+/g, "")
+                .replace(/\n{3,}/g, "\n\n")
+                .trim()
+                .slice(0, 1200);
               analysis = [
                 leadStatus,
-                `${resultCopy.nameLabel}: ${leadName}`,
-                leadLocation ? `${resultCopy.locationLabel}: ${leadLocation}` : "",
-                leadDetails ? `${resultCopy.storyLabel}: ${leadDetails}` : "",
+                leadStory || resultCopy.notIdentified,
               ].filter(Boolean).join("\n\n");
             } else {
-              // Keep the model's actual first-pass identification visible.
-              // A missing catalog/image match changes the confidence label; it must
-              // not erase a useful visual hypothesis returned in data.analysis.
               const cleanText = (value: unknown) => String(value || "")
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim();
-              const analysisSections = sourceAnalysis.split(/\n(?=\d+\.\s)/);
-              const sectionText = (number: number) => {
-                const block = analysisSections.find((part) =>
-                  new RegExp("^" + number + "\\.\\s").test(part.trim()),
-                );
-                return block ? cleanText(block.trim().replace(/^\d+\.\s*[^\n]*\n?/, "")) : "";
-              };
-              const initialIdentification = sectionText(1);
-              const initialLocation = sectionText(2);
-              const initialStory = sectionText(3);
-              // Some older worker responses put an uncertainty sentence before
-              // a useful candidate name in the same paragraph. Extract that name
-              // explicitly instead of treating the whole paragraph as a failure.
-              const embeddedCandidateName = sourceAnalysis.match(
-                /(?:اسم\\s+(?:محتمل|مرشح)(?:\\s+غير\\s+مؤكد)?|(?:possible|candidate)\\s+name)\\s*[:：-]\\s*([^\\n]+)/i,
-              )?.[1]?.trim() || "";
               const lead = data.researchCandidate ||
-                candidates.find((candidate) => Boolean(candidate.name && candidate.url)) ||
-                (embeddedCandidateName ? { name: embeddedCandidateName } : null);
+                candidates.find((candidate) => Boolean(candidate.name && candidate.url));
               const trustedSource = data.sources?.find((source) => source.trusted);
               const story = cleanText(
-                lead?.description || data.sourceStory || trustedSource?.snippet || initialStory,
-              );
-              const reliableLocation = cleanText(lead?.location || lead?.museum ||
-                (data.confidenceByField?.place === "high" || data.confidenceByField?.place === "medium"
-                  ? initialLocation
-                  : ""));
-              const initialTextIsOnlyFailure =
-                !initialIdentification ||
-                /^(?:لم يتم التأكد|لم أستطع تحديد|لا أستطيع تحديد|غير مؤكد|unknown|not identified|not confirmed)/i
-                  .test(initialIdentification);
-              const nameOrVisualLead = lead?.name
-                ? `اسم مرشح يحتاج تأكيدًا: ${lead.name}`
-                : !initialTextIsOnlyFailure
-                  ? `التعرّف المبدئي من الصورة: ${initialIdentification}`
-                  : "";
-              const fallbackNarrative = !nameOrVisualLead && !story
-                ? cleanText(sourceAnalysis)
-                    .replace(/^(?:لم يتم تأكيد هوية القطعة|لم أستطع تحديد القطعة من الصورة)[^\\n]*\\n?/i, "")
-                    .slice(0, 1100)
-                : "";
-              const uncertaintyNote = nameOrVisualLead || story || fallbackNarrative
-                ? (lang === "ar"
-                  ? "المعلومات المبدئية لا تعني أن المطابقة البصرية مع سجل المتحف قد تأكدت."
-                  : "These preliminary details do not mean that a visual match to the museum record has been confirmed.")
-                : (lang === "ar"
-                  ? "لم يظهر اسم مفيد للقطعة في هذه المحاولة. جرّبي صورة أوضح أو زاوية أمامية."
-                  : resultCopy.notIdentified);
-              const fallbackDetails = [
-                story || fallbackNarrative,
-                lead?.period ? `${resultCopy.periodLabel}: ${lead.period}` : "",
-                uncertaintyNote,
-              ].filter(Boolean).join(" ");
+                lead?.description ||
+                  data.sourceStory ||
+                  trustedSource?.snippet ||
+                  extractScannerStory(sourceAnalysis) ||
+                  data.visualDescription?.object_type,
+              ).slice(0, 1100);
               analysis = [
                 resultCopy.unverifiedStatus,
-                nameOrVisualLead,
-                reliableLocation ? `المكان الوارد في المصدر: ${reliableLocation}` : "",
-                fallbackDetails ? `${resultCopy.storyLabel}: ${fallbackDetails}` : "",
+                story || resultCopy.notIdentified,
               ].filter(Boolean).join("\n\n");
             }
             if (translationUnavailable) {
               analysis = [analysis, resultCopy.translationUnavailable].filter(Boolean).join("\n\n");
             }
+          } else if (scanMode === "hieroglyphs") {
+            analysis = extractScannerStory(sourceAnalysis);
           }
           if (scanMode === "hieroglyphs" && data.identificationStatus === "probable") {
             analysis = [resultCopy.probableStatus, analysis].filter(Boolean).join("\n\n");
@@ -1099,40 +952,35 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                       </button>
                     </div>
                   )}
-                  <details className="mt-4 border-t border-current/15 pt-3">
-                    <summary className="cursor-pointer font-semibold">
-                      {resultCopy.showReferences}
-                    </summary>
-                    <div className="mt-2">
-                      <p className="text-xs opacity-75">{scanCopy.referenceDisclaimer}</p>
-                      {scanSources.length > 0 ? (
-                        <ul className="mt-2 space-y-1">
-                          {[...scanSources]
-                            .sort((a, b) => Number(Boolean(b.trusted)) - Number(Boolean(a.trusted)))
-                            .slice(0, 2)
-                            .map((source, index) => {
-                              const label = (source.source || source.title || "").trim();
-                              const shortLabel = label.length > 34 ? label.slice(0, 31) + "…" : label;
-                              return (
-                                <li key={source.url + index}>
-                                  <a
-                                    href={source.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    title={source.title}
-                                    className="inline-block max-w-full truncate text-xs underline font-medium"
-                                  >
-                                    {shortLabel || (lang === "ar" ? "فتح المصدر" : "Open source")}
-                                  </a>
-                                </li>
-                              );
-                            })}
-                        </ul>
-                      ) : (
-                        <p className="mt-2 text-sm">{scanCopy.noSources}</p>
-                      )}
-                    </div>
-                  </details>
+                  <div className="mt-4 border-t border-current/15 pt-3">
+                    <h3 className="font-semibold">{resultCopy.showReferences}</h3>
+                    {scanSources.length > 0 ? (
+                      <ul className="mt-2 space-y-1">
+                        {[...scanSources]
+                          .sort((a, b) => Number(Boolean(b.trusted)) - Number(Boolean(a.trusted)))
+                          .slice(0, 2)
+                          .map((source, index) => {
+                            const label = (source.source || source.title || "").trim();
+                            return (
+                              <li key={source.url + index}>
+                                <a
+                                  href={source.url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title={source.title}
+                                  className="inline-block max-w-full break-words text-xs underline font-medium"
+                                >
+                                  {label || resultCopy.showReferences}
+                                </a>
+                              </li>
+                            );
+                          })}
+                      </ul>
+                    ) : (
+                      <p className="mt-2 text-sm">{scanCopy.noSources}</p>
+                    )}
+                    <p className="mt-2 text-xs opacity-75">{scanCopy.referenceDisclaimer}</p>
+                  </div>
                 </div>
               </div>
             )}

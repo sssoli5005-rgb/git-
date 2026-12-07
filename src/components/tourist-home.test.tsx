@@ -114,8 +114,17 @@ describe("TouristHome original homepage layout", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
     expect(requestBody.originalImage).toBe("data:image/jpeg;base64,cGhvdG8=");
-    expect(await screen.findByText("Statue of Nephthys")).toBeInTheDocument();
+    expect(screen.queryByText("Statue of Nephthys")).not.toBeInTheDocument();
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
+    expect(screen.queryByText("Mummification Museum, Luxor")).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "المصادر" })).toBeInTheDocument();
+    const sourceLink = document.querySelector(
+      'a[href="https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/"]',
+    );
+    expect(sourceLink).toBeVisible();
+    expect(sourceLink).toHaveTextContent("Ministry of Tourism and Antiquities");
+    expect(await screen.findByRole("link", { name: /Ministry of Tourism and Antiquities/ }))
+      .toBeInTheDocument();
   });
 
   it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {
@@ -145,8 +154,18 @@ describe("TouristHome original homepage layout", () => {
       ok: true,
       identificationStatus: "probable",
       hieroglyphsNeedCloseup: true,
-      analysis: "المطابقة المرجعية ترجّح المقبرة، لكن النص غير واضح.",
-      sources: [],
+      analysis: [
+        "1. ما الذي نراه؟\nنقش على جدار أثري.",
+        "2. الموقع\nوادي الملوك.",
+        "3. القصة والخلفية التاريخية\nيوثق النقش مشهد تقديم القرابين.",
+        "4. أهم ما يميزها\nعلامات واضحة في أعلى الجدار.",
+      ].join("\n\n"),
+      sources: [{
+        title: "Official monuments archive",
+        source: "Official monuments archive",
+        url: "https://egymonuments.gov.eg/ar/monuments/example/",
+        trusted: true,
+      }],
       confidenceByField: { identity: "medium", place: "medium", inscription: "low", translation: "low" },
     }));
     class TestImageData {
@@ -176,8 +195,14 @@ describe("TouristHome original homepage layout", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).mode).toBe("hieroglyphs");
     expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
       .toBeInTheDocument();
+    expect(await screen.findByText("يوثق النقش مشهد تقديم القرابين.")).toBeInTheDocument();
+    expect(screen.queryByText("وادي الملوك.")).not.toBeInTheDocument();
+    expect(screen.queryByText("علامات واضحة في أعلى الجدار.")).not.toBeInTheDocument();
     expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
       .toBeInTheDocument();
+    expect(document.querySelector(
+      'a[href="https://egymonuments.gov.eg/ar/monuments/example/"]',
+    )).toBeInTheDocument();
   });
 
   it("shows a text-only research lead as an unconfirmed possibility", async () => {
@@ -207,7 +232,7 @@ describe("TouristHome original homepage layout", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({
       ok: true,
       identificationStatus: "unverified",
-      analysis: "An unverified text-search result.",
+      analysis: "المشهد يصور نقشًا بارزًا على جدار حجري.",
       visualDescription: {
         object_type: "نقش بارز على جدار حجري",
         material: "حجر",
@@ -220,7 +245,8 @@ describe("TouristHome original homepage layout", () => {
         sourceBacked: true,
       },
       sources: [{
-        title: "قطعة غير مطابقة للصورة",
+        title: "Museum catalogue",
+        source: "Museum catalogue",
         url: "https://museum.example/object/123",
         trusted: true,
       }],
@@ -239,11 +265,11 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(/نقش بارز على جدار حجري/)).toBeInTheDocument();
-    expect(screen.getByText(/أقرب احتمال للبحث، غير مؤكد بصريًا/)).toBeInTheDocument();
-    expect(screen.getByText(/ده ترشيح للمساعدة في البحث، مش تعريف مؤكد للصورة/)).toBeInTheDocument();
-    expect(screen.queryByText("الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي")).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText("المصادر"));
-    expect(screen.getByRole("link", { name: /قطعة غير مطابقة للصورة/ })).toBeInTheDocument();
+    expect(await screen.findByText("المشهد يصور نقشًا بارزًا على جدار حجري.")).toBeInTheDocument();
+    expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
+    expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
+    expect(screen.queryByText("النقش بارز على جدار حجري")).not.toBeInTheDocument();
+    expect(document.querySelector('a[href="https://museum.example/object/123"]'))
+      .toBeInTheDocument();
   });
 });

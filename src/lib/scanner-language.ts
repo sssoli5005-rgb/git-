@@ -1,33 +1,12 @@
-type MatchedArtifactCard = {
-  identificationLabel: string;
-  nameLabel: string;
-  name: string;
-  locationLabel: string;
-  location: string;
-  periodLabel: string;
-  period: string;
-  detailsLabel: string;
-  details: string;
-};
+export function extractScannerStory(analysis: string): string {
+  const text = analysis.trim();
+  const storySection = text
+    .split(/(?=^\d+\.\s)/m)
+    .find((section) => /^3\.\s/m.test(section.trimStart()));
 
-export function formatMatchedArtifactCard({
-  identificationLabel,
-  nameLabel,
-  name,
-  locationLabel,
-  location,
-  periodLabel,
-  period,
-  detailsLabel,
-  details,
-}: MatchedArtifactCard): string {
-  return [
-    identificationLabel,
-    `${nameLabel}: ${name}`,
-    location ? `${locationLabel}: ${location}` : "",
-    period ? `${periodLabel}: ${period}` : "",
-    details ? `${detailsLabel}: ${details}` : "",
-  ].filter(Boolean).join("\n\n");
+  return storySection
+    ? storySection.replace(/^\s*3\.\s*[^\r\n]*(?:\r?\n|$)/, "").trim()
+    : text;
 }
 
 export function needsOfficialArtifactTranslation(sourceUrl: string, language: string) {
