@@ -113,6 +113,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
 
   const startCamera = async () => {
     setCameraStarting(true);
+    setCameraError(false);
     setScanError(null);
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
