@@ -116,15 +116,49 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setCameraError(false);
     setScanError(null);
     try {
-      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      // getUserMedia requires a secure top-level browsing context on iOS.
+      if (!window.isSecureContext) {
         throw new Error(
-          "المتصفح الحالي مش بيسمح بفتح الكاميرا. افتحي الموقع في Safari مباشرة أو استخدمي رفع الصورة.",
+          "لا يمكن فتح الكاميرا لأن الصفحة ليست في اتصال آمن. افتحي رابط أثَرة مباشرة الذي يبدأ بـ https://، وليس من داخل نافذة تطبيق آخر.",
         );
       }
+      if (window.self !== window.top) {
+        throw new Error(
+          "الموقع مفتوح داخل نافذة مضمّنة تمنع الوصول للكاميرا. افتحي رابط أثَرة مباشرة في Safari أو Chrome.",
+        );
+      }
+      const legacyNavigator = navigator as Navigator & {
+        webkitGetUserMedia?: (
+          constraints: MediaStreamConstraints,
+          success: (stream: MediaStream) => void,
+          failure: (error: DOMException) => void,
+        ) => void;
+        getUserMedia?: (
+          constraints: MediaStreamConstraints,
+          success: (stream: MediaStream) => void,
+          failure: (error: DOMException) => void,
+        ) => void;
+      };
+      const requestCamera = async (constraints: MediaStreamConstraints): Promise<MediaStream> => {
+        const modernGetUserMedia = navigator.mediaDevices?.getUserMedia;
+        if (modernGetUserMedia) {
+          return modernGetUserMedia.call(navigator.mediaDevices, constraints);
+        }
+        const legacyGetUserMedia =
+          legacyNavigator.webkitGetUserMedia ?? legacyNavigator.getUserMedia;
+        if (legacyGetUserMedia) {
+          return new Promise<MediaStream>((resolve, reject) => {
+            legacyGetUserMedia.call(navigator, constraints, resolve, reject);
+          });
+        }
+        throw new Error(
+          "المتصفح لم يوفّر واجهة تشغيل الكاميرا. حدّثي Safari أو Chrome، أو افتحي رابط أثَرة مباشرة بدل أي نافذة داخل تطبيق آخر.",
+        );
+      };
       streamRef.current?.getTracks().forEach((track) => track.stop());
       let stream: MediaStream;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({
+        stream = await requestCamera({
           audio: false,
           video: {
             facingMode: { ideal: "environment" },
@@ -134,7 +168,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         });
       } catch (firstError) {
         // بعض إصدارات iOS لا تقبل قيود الكاميرا الخلفية؛ جرّبي طلبًا أبسط.
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+        stream = await requestCamera({ audio: false, video: true });
       }
       streamRef.current = stream;
       const video = videoRef.current;
