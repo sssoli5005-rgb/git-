@@ -24,8 +24,17 @@ describe("extractScannerStory", () => {
       .toBe("يحكي النقش قصة طقس جنائزي.");
   });
 
-  it("does not expose guesses when a structured result has no story section", () => {
-    expect(extractScannerStory("1. ما الذي نراه؟\nمعبد الكرنك\n\n2. الموقع\nالأقصر"))
+  it("keeps only a visual narrative when a structured result has no story section", () => {
+    const analysis = [
+      "1. ما الذي نراه؟\nمعبد الكرنك — احتمال غير مؤكد.\nالوصف: نقش بارز يعرض مشهد تقديم القرابين.",
+      "2. الموقع\nالأقصر.",
+    ].join("\n\n");
+    const result = extractScannerStory(analysis);
+
+    expect(result).toBe("نقش بارز يعرض مشهد تقديم القرابين.");
+    expect(result).not.toContain("معبد الكرنك");
+    expect(result).not.toContain("الأقصر");
+    expect(extractScannerStory("1. ما الذي نراه؟\nاحتمال غير مؤكد\n\n2. الموقع\nالأقصر"))
       .toBe("");
   });
 });

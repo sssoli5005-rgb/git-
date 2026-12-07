@@ -233,7 +233,7 @@ describe("TouristHome original homepage layout", () => {
       ok: true,
       identificationStatus: "unverified",
       analysis: [
-        "1. ما الذي نراه؟\nمعبد الكرنك — احتمال غير مؤكد.",
+        "1. ما الذي نراه؟\nمعبد الكرنك — احتمال غير مؤكد.\nالوصف: نقش بارز يعرض مشهد تقديم القرابين.",
         "2. الموقع\nالأقصر.",
       ].join("\n\n"),
       visualDescription: {
@@ -268,7 +268,7 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(/لم أستطع تحديد القطعة من الصورة/)).toBeInTheDocument();
+    expect(await screen.findByText("نقش بارز يعرض مشهد تقديم القرابين.")).toBeInTheDocument();
     expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
     expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();
