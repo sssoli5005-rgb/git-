@@ -70,7 +70,7 @@ describe("TouristHome original homepage layout", () => {
       "data:image/jpeg;base64,dGVzdA==",
     );
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:artifact-test");
-    const fetchMock = vi.fn(async () =>
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
       Response.json({
         ok: true,
         analysis: "A first visual observation from the uploaded artifact photo.",
@@ -97,6 +97,8 @@ describe("TouristHome original homepage layout", () => {
     expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();
     expect(cameraCaptureInput).toHaveValue("");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    expect(requestBody.originalImage).toBe("data:image/jpeg;base64,cGhvdG8=");
     expect(await screen.findByText(/A first visual observation/)).toBeInTheDocument();
   });
 

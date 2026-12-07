@@ -192,7 +192,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           if (searchImage && searchImage.length > 640_000) searchImage = undefined;
           // Keep small, supported original uploads intact for exact museum-image
           // fingerprint checks; the canvas copies below remain optimized for AI.
-          const originalImage = captured && captured.length <= 666_000 &&
+          const originalImage = captured && captured.length <= 700_000 &&
             /^data:image\/(jpeg|png|webp);base64,/i.test(captured)
             ? captured
             : undefined;
@@ -664,6 +664,26 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setScanError(null);
     setIsAnalyzing(false);
     try {
+      if (
+        selectedFile.size <= 500_000 &&
+        /^image\/(jpeg|png|webp)$/i.test(selectedFile.type)
+      ) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          resetInput();
+          if (typeof reader.result !== "string") {
+            setScanError(scanCopy.analysisRequestFailed);
+            return;
+          }
+          setCaptured(reader.result);
+        };
+        reader.onerror = () => {
+          resetInput();
+          setScanError(scanCopy.analysisRequestFailed);
+        };
+        reader.readAsDataURL(selectedFile);
+        return;
+      }
       const imageUrl = URL.createObjectURL(selectedFile);
       resetInput();
       setCaptured(imageUrl);
