@@ -69,6 +69,7 @@ describe("TouristHome original homepage layout", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
       "data:image/jpeg;base64,dGVzdA==",
     );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:artifact-test");
     const fetchMock = vi.fn(async () =>
       Response.json({
         ok: true,
@@ -88,10 +89,13 @@ describe("TouristHome original homepage layout", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
     fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
-    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+    const cameraCaptureInput = screen.getByLabelText("افتح الكاميرا");
+    fireEvent.change(cameraCaptureInput, {
       target: { files: [new File(["photo"], "artifact.jpg", { type: "image/jpeg" })] },
     });
 
+    expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();
+    expect(cameraCaptureInput).toHaveValue("");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     expect(await screen.findByText(/A first visual observation/)).toBeInTheDocument();
   });

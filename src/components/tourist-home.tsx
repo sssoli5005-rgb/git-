@@ -592,9 +592,16 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
   };
 
-  const handleImageFile = (selectedFile: File | undefined) => {
-    if (!selectedFile) return;
+  const handleImageFile = (selectedFile: File | undefined, input?: HTMLInputElement) => {
+    const resetInput = () => {
+      if (input) input.value = "";
+    };
+    if (!selectedFile) {
+      resetInput();
+      return;
+    }
     if (selectedFile.type && !selectedFile.type.startsWith("image/")) {
+      resetInput();
       setScanError(
         lang === "ar"
           ? "الملف ده مش صورة. اختاري صورة من ألبوم الصور أو الملفات."
@@ -603,6 +610,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       return;
     }
     if (selectedFile.size > 20 * 1024 * 1024) {
+      resetInput();
       setScanError(
         lang === "ar"
           ? "حجم الصورة أكبر من 20 ميجابايت. اختاري صورة أصغر."
@@ -615,43 +623,24 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setScanSources([]);
     setScanError(null);
     setIsAnalyzing(false);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== "string") {
-        setScanError(
-          lang === "ar"
-            ? "مش قادرين نقرأ الصورة. جرّبي صورة تانية."
-            : "Could not read this image. Try another one.",
-        );
-        return;
-      }
-      const image = new Image();
-      image.onload = () => {
-        if (!image.naturalWidth || !image.naturalHeight) {
-          setScanError(
-            lang === "ar"
-              ? "الصورة مش واضحة أو الملف تالف. اختاري صورة تانية."
-              : "The image is invalid or damaged. Choose another photo.",
-          );
-          return;
-        }
-        setCaptured(reader.result as string);
-      };
-      image.onerror = () =>
-        setScanError(
-          lang === "ar"
-            ? "الصورة دي مش مدعومة على المتصفح. جرّبي حفظها بصيغة JPG أو PNG."
-            : "This image format is not supported by the browser. Try JPG or PNG.",
-        );
-      image.src = reader.result;
-    };
-    reader.onerror = () =>
-      setScanError(
-        lang === "ar"
-          ? "حصلت مشكلة أثناء قراءة الصورة من الجهاز."
-          : "There was a problem reading the image from your device.",
-      );
-    reader.readAsDataURL(selectedFile);
+    try {
+      const imageUrl = URL.createObjectURL(selectedFile);
+      resetInput();
+      setCaptured(imageUrl);
+    } catch (error) {
+      resetInput();
+      setScanError(error instanceof Error ? error.message : scanCopy.analysisRequestFailed);
+    }
+  };
+
+  useEffect(() => {
+    if (!captured?.startsWith("blob:")) return;
+    return () => URL.revokeObjectURL(captured);
+  }, [captured]);
+
+  const closeScanner = () => {
+    setScannerOpen(false);
+    setCaptured(null);
   };
 
   const categories = [
@@ -913,7 +902,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                       : "Hieroglyphic scanner"}
                 </h2>
               </div>
-              <button onClick={() => setScannerOpen(false)} aria-label={c.close}>
+              <button onClick={closeScanner} aria-label={c.close}>
                 <X />
               </button>
             </div>
@@ -1101,9 +1090,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 aria-label={c.openCamera}
                 onChange={(event) => {
                   const input = event.currentTarget;
-                  const selectedFile = input.files?.[0];
-                  input.value = "";
-                  handleImageFile(selectedFile);
+                  handleImageFile(input.files?.[0], input);
                 }}
               />
               <input
@@ -1113,9 +1100,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 accept="image/*"
                 onChange={(event) => {
                   const input = event.currentTarget;
-                  const selectedFile = input.files?.[0];
-                  input.value = "";
-                  handleImageFile(selectedFile);
+                  handleImageFile(input.files?.[0], input);
                 }}
               />
               {captured && (
@@ -1131,7 +1116,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   {lang === "ar" ? "افتح الكاميرا تاني" : "Use camera again"}
                 </button>
               )}
-              <button className="egypt-outline-button" onClick={() => setScannerOpen(false)}>
+              <button className="egypt-outline-button" onClick={closeScanner}>
                 {c.close}
               </button>
             </div>
