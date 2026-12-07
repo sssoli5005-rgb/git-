@@ -335,14 +335,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 story || extractScannerStory(sourceAnalysis),
               ].filter(Boolean).join("\n\n");
             } else if (data.identificationStatus === "unverified") {
-              const visualStory = data.visualDescription?.object_type || "";
               const trustedSource = data.sources?.find((source) => source.trusted);
               const story = (
                 data.researchCandidate?.description ||
                 data.sourceStory ||
                 trustedSource?.snippet ||
-                extractScannerStory(sourceAnalysis) ||
-                visualStory
+                extractScannerStory(sourceAnalysis)
               )
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/\n{3,}/g, "\n\n")
@@ -388,8 +386,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 lead?.description ||
                   data.sourceStory ||
                   trustedSource?.snippet ||
-                  extractScannerStory(sourceAnalysis) ||
-                  data.visualDescription?.object_type,
+                  extractScannerStory(sourceAnalysis),
               ).slice(0, 1100);
               analysis = [
                 resultCopy.unverifiedStatus,

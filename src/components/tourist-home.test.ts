@@ -23,6 +23,11 @@ describe("extractScannerStory", () => {
     expect(extractScannerStory("يحكي النقش قصة طقس جنائزي."))
       .toBe("يحكي النقش قصة طقس جنائزي.");
   });
+
+  it("does not expose guesses when a structured result has no story section", () => {
+    expect(extractScannerStory("1. ما الذي نراه؟\nمعبد الكرنك\n\n2. الموقع\nالأقصر"))
+      .toBe("");
+  });
 });
 
 describe("needsOfficialArtifactTranslation", () => {

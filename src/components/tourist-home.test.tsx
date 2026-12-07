@@ -205,7 +205,7 @@ describe("TouristHome original homepage layout", () => {
     )).toBeInTheDocument();
   });
 
-  it("shows a text-only research lead as an unconfirmed possibility", async () => {
+  it("hides location guesses when an unverified scan has no story", async () => {
     class TestImage {
       naturalWidth = 640;
       naturalHeight = 480;
@@ -232,7 +232,10 @@ describe("TouristHome original homepage layout", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({
       ok: true,
       identificationStatus: "unverified",
-      analysis: "المشهد يصور نقشًا بارزًا على جدار حجري.",
+      analysis: [
+        "1. ما الذي نراه؟\nمعبد الكرنك — احتمال غير مؤكد.",
+        "2. الموقع\nالأقصر.",
+      ].join("\n\n"),
       visualDescription: {
         object_type: "نقش بارز على جدار حجري",
         material: "حجر",
@@ -265,10 +268,11 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText("المشهد يصور نقشًا بارزًا على جدار حجري.")).toBeInTheDocument();
+    expect(await screen.findByText(/لم أستطع تحديد القطعة من الصورة/)).toBeInTheDocument();
     expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
-    expect(screen.queryByText("النقش بارز على جدار حجري")).not.toBeInTheDocument();
+    expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/الأقصر/)).not.toBeInTheDocument();
     expect(document.querySelector('a[href="https://museum.example/object/123"]'))
       .toBeInTheDocument();
   });
