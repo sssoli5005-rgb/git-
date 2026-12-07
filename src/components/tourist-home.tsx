@@ -110,6 +110,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [openInfo, setOpenInfo] = useState<"about" | "how" | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const cameraCaptureInputRef = useRef<HTMLInputElement>(null);
 
   const startCamera = async () => {
     setCameraStarting(true);
@@ -136,13 +137,17 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       }
       streamRef.current = stream;
-      setCameraError(false);
       const video = videoRef.current;
       if (video) {
         video.srcObject = stream;
         await video.play();
+        setCameraError(false);
+      } else {
+        throw new Error(c.cameraUnavailable);
       }
     } catch (error) {
+      streamRef.current?.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
       const name = error instanceof DOMException ? error.name : "";
       const message =
         name === "NotAllowedError" || name === "SecurityError"
@@ -162,20 +167,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   };
 
   useEffect(() => {
-    if (scannerOpen && !cameraError && streamRef.current && videoRef.current) {
-      videoRef.current.srcObject = streamRef.current;
-      void videoRef.current.play().catch(() => {
-        setCameraError(true);
-        setScanError(
-          "الكاميرا اتفتحت لكن المتصفح منع تشغيل الفيديو. اضغطي تشغيل الكاميرا مرة تانية.",
-        );
-      });
-    }
     if (!scannerOpen) {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
+      setCameraError(true);
     }
-  }, [scannerOpen, cameraError]);
+  }, [scannerOpen]);
 
   useEffect(() => {
     // لو الكاميرا غير متاحة، ما نبدأش تحليل فيديو فاضي، ونوقف مؤشر الانتظار.
@@ -688,6 +685,68 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
   };
 
+  const handleImageFile = (selectedFile: File | undefined) => {
+    if (!selectedFile) return;
+    if (!selectedFile.type.startsWith("image/")) {
+      setScanError(
+        lang === "ar"
+          ? "الملف ده مش صورة. اختاري صورة من ألبوم الصور أو الملفات."
+          : "This file is not an image. Choose a photo.",
+      );
+      return;
+    }
+    if (selectedFile.size > 20 * 1024 * 1024) {
+      setScanError(
+        lang === "ar"
+          ? "حجم الصورة أكبر من 20 ميجابايت. اختاري صورة أصغر."
+          : "The image is larger than 20 MB. Choose a smaller photo.",
+      );
+      return;
+    }
+    setCaptured(null);
+    setScanResult(null);
+    setScanSources([]);
+    setScanError(null);
+    setIsAnalyzing(false);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== "string") {
+        setScanError(
+          lang === "ar"
+            ? "مش قادرين نقرأ الصورة. جرّبي صورة تانية."
+            : "Could not read this image. Try another one.",
+        );
+        return;
+      }
+      const image = new Image();
+      image.onload = () => {
+        if (!image.naturalWidth || !image.naturalHeight) {
+          setScanError(
+            lang === "ar"
+              ? "الصورة مش واضحة أو الملف تالف. اختاري صورة تانية."
+              : "The image is invalid or damaged. Choose another photo.",
+          );
+          return;
+        }
+        setCaptured(reader.result as string);
+      };
+      image.onerror = () =>
+        setScanError(
+          lang === "ar"
+            ? "الصورة دي مش مدعومة على المتصفح. جرّبي حفظها بصيغة JPG أو PNG."
+            : "This image format is not supported by the browser. Try JPG or PNG.",
+        );
+      image.src = reader.result;
+    };
+    reader.onerror = () =>
+      setScanError(
+        lang === "ar"
+          ? "حصلت مشكلة أثناء قراءة الصورة من الجهاز."
+          : "There was a problem reading the image from your device.",
+      );
+    reader.readAsDataURL(selectedFile);
+  };
+
   const categories = [
     { id: "artifacts", icon: Landmark, title: c.artifacts, desc: c.artifactsDesc, symbol: "𓂀" },
     {
@@ -952,6 +1011,13 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </button>
             </div>
             <div className="egypt-camera-view">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                className={cameraError || captured ? "is-hidden" : undefined}
+              />
               {captured ? (
                 <img src={captured} alt={c.capturedImage} />
               ) : cameraError ? (
@@ -977,10 +1043,15 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                         ? "تشغيل الكاميرا"
                         : "Start camera"}
                   </button>
+                  <button
+                    type="button"
+                    className="egypt-outline-button"
+                    onClick={() => cameraCaptureInputRef.current?.click()}
+                  >
+                    {c.openCamera}
+                  </button>
                 </div>
-              ) : (
-                <video ref={videoRef} autoPlay playsInline muted />
-              )}
+              ) : null}
               {!captured && !cameraError && (
                 <div className="egypt-camera-frame">
                   <i />
@@ -1181,6 +1252,21 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   : "Upload a phone, book, or photograph image"}
               </label>
               <input
+                ref={cameraCaptureInputRef}
+                id="athara-camera-capture"
+                className="sr-only"
+                type="file"
+                accept="image/*"
+                capture="environment"
+                aria-label={c.openCamera}
+                onChange={(event) => {
+                  const input = event.currentTarget;
+                  const selectedFile = input.files?.[0];
+                  input.value = "";
+                  handleImageFile(selectedFile);
+                }}
+              />
+              <input
                 id="athara-gallery-upload"
                 className="sr-only"
                 type="file"
@@ -1189,65 +1275,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   const input = event.currentTarget;
                   const selectedFile = input.files?.[0];
                   input.value = "";
-                  if (!selectedFile) return;
-                  if (!selectedFile.type.startsWith("image/")) {
-                    setScanError(
-                      lang === "ar"
-                        ? "الملف ده مش صورة. اختاري صورة من ألبوم الصور أو الملفات."
-                        : "This file is not an image. Choose a photo.",
-                    );
-                    return;
-                  }
-                  if (selectedFile.size > 20 * 1024 * 1024) {
-                    setScanError(
-                      lang === "ar"
-                        ? "حجم الصورة أكبر من 20 ميجابايت. اختاري صورة أصغر."
-                        : "The image is larger than 20 MB. Choose a smaller photo.",
-                    );
-                    return;
-                  }
-                  setCaptured(null);
-                  setScanResult(null);
-                  setScanSources([]);
-                  setScanError(null);
-                  setIsAnalyzing(false);
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    if (typeof reader.result !== "string") {
-                      setScanError(
-                        lang === "ar"
-                          ? "مش قادرين نقرأ الصورة. جرّبي صورة تانية."
-                          : "Could not read this image. Try another one.",
-                      );
-                      return;
-                    }
-                    const image = new Image();
-                    image.onload = () => {
-                      if (!image.naturalWidth || !image.naturalHeight) {
-                        setScanError(
-                          lang === "ar"
-                            ? "الصورة مش واضحة أو الملف تالف. اختاري صورة تانية."
-                            : "The image is invalid or damaged. Choose another photo.",
-                        );
-                        return;
-                      }
-                      setCaptured(reader.result as string);
-                    };
-                    image.onerror = () =>
-                      setScanError(
-                        lang === "ar"
-                          ? "الصورة دي مش مدعومة على المتصفح. جرّبي حفظها بصيغة JPG أو PNG."
-                          : "This image format is not supported by the browser. Try JPG or PNG.",
-                      );
-                    image.src = reader.result;
-                  };
-                  reader.onerror = () =>
-                    setScanError(
-                      lang === "ar"
-                        ? "حصلت مشكلة أثناء قراءة الصورة من الجهاز."
-                        : "There was a problem reading the image from your device.",
-                    );
-                  reader.readAsDataURL(selectedFile);
+                  handleImageFile(selectedFile);
                 }}
               />
               {captured && (
