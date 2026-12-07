@@ -138,13 +138,19 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       }
       streamRef.current = stream;
       const video = videoRef.current;
-      if (video) {
-        video.srcObject = stream;
-        await video.play();
-        setCameraError(false);
-      } else {
+      if (!video) {
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
         throw new Error(c.cameraUnavailable);
       }
+      // Keep the video element mounted before requesting permission so iOS Safari
+      // can attach the stream and start playback in the same user-initiated flow.
+      video.muted = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play();
+      setCameraError(false);
     } catch (error) {
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
