@@ -414,9 +414,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 leadSource &&
                 verifiedLeadStory.trim(),
               );
-              const leadStory = (sourceBackedLead
-                ? verifiedLeadStory
-                : extractScannerStory(sourceAnalysis))
+              const leadStory = (sourceBackedLead ? verifiedLeadStory : "")
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim()
@@ -452,6 +450,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               (data.identificationStatus === "confirmed" || data.identificationStatus === "probable"),
             );
             const location = reference?.location || reference?.currentLocation || reference?.museum;
+            const referenceStory = referenceIsSupported
+              ? (data.sourceStory || reference?.description || referenceSource?.snippet || "").trim()
+              : "";
             analysis = [
               referenceIsSupported ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
               referenceIsSupported &&
@@ -464,12 +465,25 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 (data.confidenceByField?.["period"] === "high" || data.confidenceByField?.["period"] === "medium")
                 ? `${resultCopy.periodLabel}: ${reference.period}`
                 : "",
-              extractScannerStory(sourceAnalysis),
+              referenceStory
+                ? `${resultCopy.storyLabel}: ${extractScannerStory(referenceStory) || referenceStory}`
+                : "",
+              referenceIsSupported ? "" : resultCopy.notIdentified,
             ].filter(Boolean).join("\n\n");
           }
-          if (scanMode === "hieroglyphs" && data.identificationStatus === "probable") {
+          if (scanMode === "hieroglyphs" &&
+            data.identificationStatus === "probable" &&
+            data.matchedArtifact?.url &&
+            data.sources?.some((source) =>
+              source.trusted && source.url === data.matchedArtifact?.url,
+            )) {
             analysis = [resultCopy.probableStatus, analysis].filter(Boolean).join("\n\n");
-          } else if (scanMode === "hieroglyphs" && data.identificationStatus === "confirmed") {
+          } else if (scanMode === "hieroglyphs" &&
+            data.identificationStatus === "confirmed" &&
+            data.matchedArtifact?.url &&
+            data.sources?.some((source) =>
+              source.trusted && source.url === data.matchedArtifact?.url,
+            )) {
             analysis = [resultCopy.confirmedStatus, analysis].filter(Boolean).join("\n\n");
           }
           if (scanMode === "hieroglyphs" && data.hieroglyphsNeedCloseup) {

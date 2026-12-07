@@ -203,10 +203,14 @@ describe("TouristHome original homepage layout", () => {
     resolveFullScan(Response.json({
       ok: true,
       identificationStatus: "unverified",
-      analysis: "1. ما الذي نراه؟\nالوصف: نقش حجري عليه شخصيتان.",
+      analysis: "1. ما الذي نراه؟\nالوصف: نقش حجري عليه شخصيتان.\n\n3. القصة والخلفية التاريخية\nقصة غير موثقة.",
       sources: [],
     }));
-    expect(await screen.findByText("نقش حجري عليه شخصيتان.")).toBeInTheDocument();
+    expect(await screen.findByText(
+      "لم أستطع تحديد القطعة من الصورة؛ لا توجد حتى الآن مطابقة بصرية موثوقة تؤكد اسمها أو مكانها.",
+    )).toBeInTheDocument();
+    expect(screen.queryByText(/نقش حجري عليه شخصيتان/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/قصة غير موثقة/)).not.toBeInTheDocument();
   });
 
   it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {
@@ -250,9 +254,15 @@ describe("TouristHome original homepage layout", () => {
               "3. القصة والخلفية التاريخية\nيوثق النقش مشهد تقديم القرابين.",
               "4. أهم ما يميزها\nعلامات واضحة في أعلى الجدار.",
             ].join("\n\n"),
+            matchedArtifact: {
+              name: "نقش تجريبي",
+              url: "https://egymonuments.gov.eg/ar/monuments/example/",
+            },
+            sourceStory: "يوثق النقش مشهد تقديم القرابين.",
             sources: [{
               title: "Official monuments archive",
               source: "Official monuments archive",
+              snippet: "يوثق النقش مشهد تقديم القرابين.",
               url: "https://egymonuments.gov.eg/ar/monuments/example/",
               trusted: true,
             }],
@@ -286,7 +296,7 @@ describe("TouristHome original homepage layout", () => {
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).mode).toBe("hieroglyphs");
     expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
       .toBeInTheDocument();
-    expect(await screen.findByText("يوثق النقش مشهد تقديم القرابين.")).toBeInTheDocument();
+    expect(await screen.findByText(/يوثق النقش مشهد تقديم القرابين/)).toBeInTheDocument();
     expect(screen.queryByText("وادي الملوك.")).not.toBeInTheDocument();
     expect(screen.queryByText("علامات واضحة في أعلى الجدار.")).not.toBeInTheDocument();
     expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
@@ -294,6 +304,80 @@ describe("TouristHome original homepage layout", () => {
     expect(document.querySelector(
       'a[href="https://egymonuments.gov.eg/ar/monuments/example/"]',
     )).toBeInTheDocument();
+  });
+
+  it("hides unverified hieroglyphic claims that have no matching trusted source", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+    class TestImageData {
+      constructor(
+        public readonly data: Uint8ClampedArray,
+        public readonly width: number,
+        public readonly height: number,
+      ) {}
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:unverified-inscription-test");
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("ImageData", TestImageData);
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
+      return requestBody.preview
+        ? Response.json({
+            ok: true,
+            previewAvailable: true,
+            visualDescription: "A broad wall with small carved signs.",
+          })
+        : Response.json({
+            ok: true,
+            identificationStatus: "unverified",
+            hieroglyphsNeedCloseup: true,
+            analysis: [
+              "1. ما الذي نراه؟\nلوحة من مقبرة رمسيس السادس.",
+              "2. الموقع\nوادي الملوك.",
+              "3. القصة والخلفية التاريخية\nيصور المشهد أسرى من النوبة.",
+              "ترجمة النص الظاهر في الصورة: آمون يحمي الملك.",
+            ].join("\n\n"),
+            sources: [],
+          });
+    }));
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /الكتابة الهيروغليفية/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
+    });
+
+    expect(await screen.findByText(/لم أستطع تحديد القطعة من الصورة/)).toBeInTheDocument();
+    expect(screen.queryByText(/وادي الملوك/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/أسرى من النوبة/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/آمون يحمي الملك/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
+      .toBeInTheDocument();
   });
 
   it("hides location guesses when an unverified scan has no story", async () => {
@@ -359,7 +443,8 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText("نقش بارز يعرض مشهد تقديم القرابين.")).toBeInTheDocument();
+    expect(await screen.findByText(/لم أستطع تحديد القطعة من الصورة/)).toBeInTheDocument();
+    expect(screen.queryByText(/مشهد تقديم القرابين/)).not.toBeInTheDocument();
     expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
     expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();
