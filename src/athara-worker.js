@@ -1403,6 +1403,7 @@ function officialVisualMatchResponse(
 ) {
   const item = officialVisualMatch.item;
   const sourceStory = String(item.description || "").trim();
+  const localizedDescription = language === "ar" ? String(item.descriptionAr || "").trim() : "";
   const catalogArtifact = officialTextCandidateArtifact({ record: item }) || {};
   const sources = [{
     title: item.sourceTitle,
@@ -1444,6 +1445,7 @@ function officialVisualMatchResponse(
         ? formatScannerResult(matchedObservation, sources, mode, language, confidenceByField)
         : sourceStory || item.description || "",
     sourceStory,
+    ...(localizedDescription ? { localizedDescription } : {}),
     sources,
     trustedSourcesAvailable: true,
     wikipediaAvailable: null,

@@ -234,6 +234,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             candidates?: ScanArtifactCandidate[];
             identificationStatus?: "confirmed" | "probable" | "unverified";
             sourceStory?: string;
+            localizedDescription?: string;
             researchCandidate?: {
               name?: string;
               museum?: string;
@@ -255,7 +256,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           }
           const sourceAnalysis = data.analysis || "";
           let analysis = sourceAnalysis;
-          let localizedOfficialGuide = "";
+          let localizedOfficialGuide = data.localizedDescription?.trim() || "";
           let translationUnavailable = false;
           const matchedArtifact = data.matchedArtifact;
           const trustedMatchSource = matchedArtifact?.url
@@ -268,6 +269,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             ""
           ).trim();
           const shouldTranslateOfficialDescription =
+            !localizedOfficialGuide &&
             scanMode === "objects" &&
             (data.identificationStatus === "confirmed" ||
               data.identificationStatus === "probable") &&
@@ -366,9 +368,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               // A museum or publisher is not automatically the archaeological site's location.
               const displayLocation =
                 artifact.currentLocation || artifact.location || "";
-              const storySource = shouldTranslateOfficialDescription
-                ? (localizedOfficialGuide || officialDescription)
-                : (data.sourceStory || artifact.description || trustedMatchSource?.snippet || "");
+              const storySource = localizedOfficialGuide ||
+                (shouldTranslateOfficialDescription
+                  ? officialDescription
+                  : (data.sourceStory || artifact.description || trustedMatchSource?.snippet || ""));
               const story = storySource
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/^(?:قصتها|القصة|من وصف المصدر|Story|Description|From the source description)\s*[:：-]\s*/i, "")

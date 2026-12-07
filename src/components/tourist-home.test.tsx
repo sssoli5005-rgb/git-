@@ -44,7 +44,7 @@ describe("TouristHome original homepage layout", () => {
     expect(nativeCameraClick).toHaveBeenCalledOnce();
   });
 
-  it("automatically sends a captured photo and displays the analysis result", async () => {
+  it("preserves uploaded image bytes and uses the official Arabic description", async () => {
     class TestImage {
       naturalWidth = 640;
       naturalHeight = 480;
@@ -74,7 +74,22 @@ describe("TouristHome original homepage layout", () => {
       Response.json({
         ok: true,
         analysis: "A first visual observation from the uploaded artifact photo.",
-        sources: [],
+        identificationStatus: "confirmed",
+        matchedArtifact: {
+          name: "Statue of Nephthys",
+          location: "Mummification Museum, Luxor",
+          url: "https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/",
+          description: "English museum description.",
+        },
+        sourceStory: "English museum description.",
+        localizedDescription: "تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.",
+        sources: [{
+          title: "Ministry of Tourism and Antiquities, Egypt",
+          source: "Ministry of Tourism and Antiquities, Egypt",
+          url: "https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/",
+          snippet: "English museum description.",
+          trusted: true,
+        }],
         confidenceByField: { identity: "low", place: "low", period: "low" },
       }),
     );
@@ -99,7 +114,8 @@ describe("TouristHome original homepage layout", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
     const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
     expect(requestBody.originalImage).toBe("data:image/jpeg;base64,cGhvdG8=");
-    expect(await screen.findByText(/A first visual observation/)).toBeInTheDocument();
+    expect(await screen.findByText("Statue of Nephthys")).toBeInTheDocument();
+    expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
   });
 
   it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {

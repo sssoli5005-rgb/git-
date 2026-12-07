@@ -472,6 +472,7 @@ describe("ATHARA Cloudflare Worker", () => {
         mode: "objects",
         keywords: ["Nephthys", "نفتيس", "wooden", "profile", "head", "green headdress", "mourning", "goddess"],
         description: "Nephthys is shown kneeling in the standard mourning position and is associated with Isis and Osiris in funerary beliefs.",
+        descriptionAr: "تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.",
         location: "Mummification Museum, Luxor",
         museum: "Mummification Museum",
         sourceTitle: "Ministry of Tourism and Antiquities, Egypt",
@@ -562,6 +563,7 @@ describe("ATHARA Cloudflare Worker", () => {
           location: "Mummification Museum, Luxor",
           similarity: 1,
         },
+        localizedDescription: "تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.",
       });
       expect(body.sources).toContainEqual(expect.objectContaining({
         url: catalogueUrl,
