@@ -113,6 +113,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
 
   const startCamera = async () => {
     setCameraStarting(true);
+    setCameraError(false);
     setScanError(null);
     try {
       if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -136,12 +137,20 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
       }
       streamRef.current = stream;
-      setCameraError(false);
       const video = videoRef.current;
-      if (video) {
-        video.srcObject = stream;
-        await video.play();
+      if (!video) {
+        stream.getTracks().forEach((track) => track.stop());
+        streamRef.current = null;
+        throw new Error("عنصر عرض الكاميرا غير جاهز. اقفلي الماسح وافتحيه تاني.");
       }
+      // Keep the video element mounted before requesting permission so iOS Safari
+      // can attach the stream and start playback in the same user-initiated flow.
+      video.muted = true;
+      video.autoplay = true;
+      video.playsInline = true;
+      video.srcObject = stream;
+      await video.play();
+      setCameraError(false);
     } catch (error) {
       const name = error instanceof DOMException ? error.name : "";
       const message =
@@ -952,6 +961,13 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </button>
             </div>
             <div className="egypt-camera-view">
+              <video
+                ref={videoRef}
+                autoPlay
+                playsInline
+                muted
+                style={{ display: captured || cameraError ? "none" : "block" }}
+              />
               {captured ? (
                 <img src={captured} alt={c.capturedImage} />
               ) : cameraError ? (
@@ -978,9 +994,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                         : "Start camera"}
                   </button>
                 </div>
-              ) : (
-                <video ref={videoRef} autoPlay playsInline muted />
-              )}
+              ) : null}
               {!captured && !cameraError && (
                 <div className="egypt-camera-frame">
                   <i />
