@@ -1603,9 +1603,11 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run.mock.calls[0][1].question).toContain("سوبك كهوية محتملة فقط");
     expect(run.mock.calls[0][1].question).toContain("لا توجد في هذه الخدمة قاعدة صور متجهية");
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4);
-    expect(String(fetchMock.mock.calls[0][0])).toContain(
-      encodeURIComponent("ancient Egyptian offering scene"),
-    );
+    expect(
+      fetchMock.mock.calls.some(([input]) =>
+        String(input).includes(encodeURIComponent("ancient Egyptian offering scene")),
+      ),
+    ).toBe(true);
     expect(fetchMock.mock.calls.some(([url]) => String(url).includes("ar.wikipedia.org"))).toBe(true);
   });
 
@@ -2101,6 +2103,10 @@ describe("ATHARA Cloudflare Worker", () => {
         identity: "Possible royal decree",
         keywords: ["inscription", "stone"],
         periodClues: [],
+        visibleText: "𓇳",
+        translation: "قراءة مبدئية للنص",
+        confidence: "high",
+        confidenceByField: { translation: "high" },
       }),
     });
     const response = await worker.fetch(
@@ -2117,6 +2123,110 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls through Gemini to Groq when hieroglyph text remains unreadable", async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("generativelanguage.googleapis.com/v1beta/models/")) {
+        return Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      visualDescription: "علامات غير واضحة على جدار حجري",
+                      confidence: "low",
+                      confidenceByField: { inscription: "low", translation: "low" },
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      }
+      if (url.includes("api.groq.com/openai/v1/chat/completions")) {
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        const hasImage = requestBody.messages?.some((message: { content?: unknown }) =>
+          Array.isArray(message.content) &&
+          message.content.some((part: { type?: string }) => part.type === "image_url"),
+        );
+        return Response.json({
+          choices: [
+            {
+              message: {
+                content: hasImage
+                  ? JSON.stringify({
+                      visualDescription: "نقش واضح على جدار حجري",
+                      visibleText: "𓇳 𓏏 𓊹",
+                      translation: "تقديم قربان",
+                      confidence: "high",
+                      confidenceByField: { inscription: "high", translation: "high" },
+                    })
+                  : "",
+              },
+            },
+          ],
+        });
+      }
+      return Response.json({ query: { pages: {} }, search: [], entities: {} });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const run = vi.fn().mockResolvedValue({
+      response: JSON.stringify({
+        visualDescription: "نقش على جدار، لكن العلامات صغيرة وغير واضحة",
+        confidence: "low",
+        confidenceByField: { inscription: "low", translation: "low" },
+      }),
+    });
+
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+        {
+          AI: { run },
+          SCANNER_GEMINI_API_KEY: "gemini-test-key",
+          SCANNER_GROQ_API_KEY: "groq-test-key",
+          ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+        },
+      );
+      const body = await response.json();
+      const geminiVisionCalls = fetchMock.mock.calls.filter(([input, init]) => {
+        if (
+          !String(input instanceof Request ? input.url : input).includes(
+            "generativelanguage.googleapis.com/v1beta/models/",
+          )
+        ) return false;
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        return requestBody.contents?.some((content: { parts?: unknown[] }) =>
+          content.parts?.filter((part: { inlineData?: unknown }) => part.inlineData).length ===
+          1,
+        );
+      });
+      const groqVisionCalls = fetchMock.mock.calls.filter(([input, init]) => {
+        if (
+          !String(input instanceof Request ? input.url : input).includes(
+            "api.groq.com/openai/v1/chat/completions",
+          )
+        ) return false;
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        return requestBody.messages?.some((message: { content?: unknown }) =>
+          Array.isArray(message.content) &&
+          message.content.filter((part: { type?: string }) => part.type === "image_url")
+            .length === 1,
+        );
+      });
+
+      expect(response.status).toBe(200);
+      expect(body.visionDiagnostics.enginesCompleted).toBe(3);
+      expect(geminiVisionCalls).toHaveLength(1);
+      expect(groqVisionCalls).toHaveLength(1);
+      expect(body.analysis).toContain("الترجمة الحرفية المقترحة: تقديم قربان");
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("uses three configured vision engines for unresolved artifact scans", async () => {
@@ -2392,6 +2502,111 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(geminiCalls).toHaveLength(2);
       const comparisonBody = JSON.parse(String(geminiCalls[1][1]?.body));
       expect(comparisonBody.contents[0].parts.filter((part: { inlineData?: unknown }) => part.inlineData)).toHaveLength(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("compares hieroglyph scans with official tomb images without claiming to translate from the match", async () => {
+    const catalogUrl = "https://egymonuments.gov.eg/ar/monuments/tomb-of-ramesses-vi-kv9/";
+    const localImageUrl = "/egypt-monuments-images/tomb-of-ramesses-vi-kv9.jpg";
+    const referenceImage = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
+    const observation = {
+      visualDescription: "نقش جداري داخل مقبرة ملكية",
+      identity: "Tomb of Ramesses VI KV9",
+      identityEvidence: "The image shows a painted tomb wall with columns of hieroglyphs",
+      objectType: "مقبرة ملكية ونقش جداري",
+      visibleText: "𓇳 𓏏 𓊹",
+      transliteration: "rꜥ t nṯr",
+      translation: "Ra gives the god",
+      confidence: "high",
+      confidenceByField: { identity: "medium", inscription: "high", translation: "high" },
+      searchTerms: ["Tomb of Ramesses VI KV9", "Ramesses VI tomb wall"],
+      keywords: ["Ramesses VI", "KV9", "tomb wall"],
+    };
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const requestUrl = String(input instanceof Request ? input.url : input);
+      if (requestUrl.includes("generativelanguage.googleapis.com")) {
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        expect(
+          requestBody.contents[0].parts.filter(
+            (part: { inlineData?: unknown }) => part.inlineData,
+          ),
+        )
+          .toHaveLength(2);
+        return Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      matchId: "R1",
+                      similarity: 0.95,
+                      visualEvidence: [
+                        "matching painted wall layout",
+                        "matching arrangement of inscription columns",
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      }
+      return new Response("Not found", { status: 404 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const assetFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const requestUrl = String(input);
+      if (requestUrl.endsWith("/egypt-monuments-official.json")) {
+        return Response.json({
+          records: [
+            {
+              id: "ramesses-vi-kv9",
+              title: "Tomb of Ramesses VI KV9",
+              mode: "hieroglyphs",
+              keywords: ["Ramesses VI", "KV9", "tomb wall"],
+              description:
+                "The official record describes the tomb of Ramesses VI and its decorated chambers.",
+              sourceTitle: "Egyptian Ministry of Tourism and Antiquities",
+              sourceUrl: catalogUrl,
+              imageUrls: ["https://egymonuments.gov.eg/media/tomb-of-ramesses-vi-kv9.jpg"],
+              localImageUrls: [localImageUrl],
+            },
+          ],
+        });
+      }
+      if (requestUrl.endsWith(localImageUrl)) {
+        return new Response(referenceImage, {
+          status: 200,
+          headers: { "content-type": "image/jpeg" },
+        });
+      }
+      return new Response("", { status: 404 });
+    });
+
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+        {
+          AI: { run: vi.fn().mockResolvedValue({ response: JSON.stringify(observation) }) },
+          SCANNER_GEMINI_API_KEY: "gemini-test-key",
+          ASSETS: { fetch: assetFetch },
+        },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.identificationStatus).toBe("probable");
+      expect(body.matchedArtifact.name).toBe("Tomb of Ramesses VI KV9");
+      expect(body.analysis).toContain("Tomb of Ramesses VI KV9");
+      expect(body.analysis).toContain("الترجمة الحرفية المقترحة");
+      expect(body.sources).toContainEqual(
+        expect.objectContaining({ url: catalogUrl, trusted: true }),
+      );
+      expect(body.hieroglyphsNeedCloseup).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }

@@ -223,6 +223,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               trusted?: boolean;
             }>;
             confidenceByField?: ScanConfidence;
+            hieroglyphsNeedCloseup?: boolean;
             wikipediaAvailable?: boolean;
             licenseAgreementRequired?: boolean;
             visionDiagnostics?: ScanDiagnostics;
@@ -544,6 +545,14 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             if (translationUnavailable) {
               analysis = [analysis, resultCopy.translationUnavailable].filter(Boolean).join("\n\n");
             }
+          }
+          if (scanMode === "hieroglyphs" && data.identificationStatus === "probable") {
+            analysis = [resultCopy.probableStatus, analysis].filter(Boolean).join("\n\n");
+          } else if (scanMode === "hieroglyphs" && data.identificationStatus === "confirmed") {
+            analysis = [resultCopy.confirmedStatus, analysis].filter(Boolean).join("\n\n");
+          }
+          if (scanMode === "hieroglyphs" && data.hieroglyphsNeedCloseup) {
+            analysis = [analysis, resultCopy.hieroglyphsCloseupTip].filter(Boolean).join("\n\n");
           }
 
           if (!cancelled) {

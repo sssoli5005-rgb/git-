@@ -541,9 +541,37 @@ function consensusValue(observations, field) {
   return [...counts.values()].sort((left, right) => right.count - left.count)[0].value;
 }
 
+function normalizedVisionText(value) {
+  const text = String(value || "")
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim();
+  return normalizeSearchTerms(text).join(" ") || text.toLocaleLowerCase();
+}
+
+function consensusTextValue(observations, field) {
+  const values = observations
+    .map((observation) => observation[field])
+    .filter((value) => typeof value === "string" && value.trim())
+    .map((value) => value.trim());
+  const normalizedValues = new Set(values.map(normalizedVisionText));
+  return normalizedValues.size > 1 ? "" : values[0] || "";
+}
+
 function combineVisionObservations(observations) {
   if (!observations.length) return {};
   const combined = {};
+  const translationDisagreement = [
+    "visibleText",
+    "transliteration",
+    "translation",
+    "printedTextTranslation",
+  ].some((field) => {
+    const values = observations
+      .map((observation) => observation[field])
+      .filter((value) => typeof value === "string" && value.trim());
+    return new Set(values.map(normalizedVisionText)).size > 1;
+  });
   const fields = [
     "visualDescription", "sceneDescription", "objectType", "material", "style", "possibleLocation",
     "printedLabels", "identity", "country", "city", "place", "siteLocation", "period", "visibleText", "transliteration", "translation", "signAnalysis", "interpretation",
@@ -554,7 +582,17 @@ function combineVisionObservations(observations) {
     "discoverer", "discoveryDate", "studyAttribution", "publicationAttribution", "publicationDate", "creationDate",
     "discoverer", "discoveryDate", "studyAttribution", "publicationAttribution", "publicationDate", "creationDate",
   ];
-  for (const field of fields) combined[field] = consensusValue(observations, field);
+  const textFields = new Set([
+    "visibleText",
+    "transliteration",
+    "translation",
+    "printedTextTranslation",
+  ]);
+  for (const field of fields) {
+    combined[field] = textFields.has(field)
+      ? consensusTextValue(observations, field)
+      : consensusValue(observations, field);
+  }
   combined.searchTerms = [...new Set(observations.flatMap((observation) =>
     Array.isArray(observation.searchTerms) ? observation.searchTerms : []))]
     .filter((term) => typeof term === "string" && term.trim()).slice(0, 12);
@@ -578,11 +616,15 @@ function combineVisionObservations(observations) {
   for (const field of ["identity", "place", "period", "inscription", "translation"]) {
     const levels = observations.map((observation) => observation.confidenceByField?.[field])
       .filter(Boolean).map(confidenceLevel);
-    combined.confidenceByField[field] = levels.filter((level) => level === "high").length >= 2
+    const highCount = levels.filter((level) => level === "high").length;
+    combined.confidenceByField[field] =
+      highCount >= 2 ||
+      (highCount === 1 && levels.every((level) => level === "high" || level === "unavailable"))
       ? "high"
       : levels.includes("medium") ? "medium"
         : levels.includes("low") ? "low" : "unavailable";
   }
+  if (translationDisagreement) combined.confidenceByField.translation = "low";
   combined.candidateIdentities = [...new Set(observations
     .map((observation) => meaningfulVisionText(observation.identity || observation.visualCandidateIdentity))
     .filter(Boolean))].slice(0, 4);
@@ -627,8 +669,26 @@ function hasVisionIdentityAgreement(identities) {
 
 function needsAdditionalArtifactVision(observations, mode) {
   if (!observations.length) return true;
-  if (mode !== "objects") return false;
-  return observations.length < 3;
+  if (observations.length >= 3) return false;
+  const observation = observations[observations.length - 1];
+  if (mode === "hieroglyphs") {
+    const hasReadableTranslation =
+      meaningfulVisionText(observation.visibleText) &&
+      meaningfulVisionText(observation.translation);
+    const confidence = confidenceLevel(
+      observation.confidenceByField?.translation || observation.confidence,
+    );
+    return !hasReadableTranslation || confidence !== "high";
+  }
+
+  const identityConfidence = confidenceLevel(
+    observation.confidenceByField?.identity || observation.confidence,
+  );
+  const hasSpecificIdentity = scannerSpecificIdentityTerms(observation).length > 0;
+  const hasVisualEvidence = meaningfulVisionText(
+    observation.identityEvidence || observation.visualCandidateEvidence,
+  );
+  return !(hasSpecificIdentity && hasVisualEvidence && identityConfidence === "high");
 }
 
 function readExifGps(bytes) {
@@ -897,7 +957,9 @@ function rankOfficialCatalogCandidates(catalog, observation) {
   ].filter(Boolean).join(" ");
   const curatedRecords = catalog.filter((record) =>
     typeof record?.id === "string" && record.id.startsWith("mota-") &&
-    (record.mode === "objects" || record.mode === "both") &&
+    (record.mode === "objects" ||
+      record.mode === "hieroglyphs" ||
+      record.mode === "both") &&
     canonicalOfficialArchiveUrl(record.sourceUrl) &&
     (record.imageUrls || []).some((imageUrl) => {
       const canonicalUrl = canonicalOfficialArchiveUrl(imageUrl);
@@ -930,7 +992,11 @@ function rankOfficialCatalogCandidates(catalog, observation) {
   if (queryTerms.length < 2) return curatedFallback;
 
   const eligibleRecords = catalog.filter((record) => {
-    if (record.mode !== "objects" && record.mode !== "both") return false;
+    if (
+      record.mode !== "objects" &&
+      record.mode !== "hieroglyphs" &&
+      record.mode !== "both"
+    ) return false;
     if (!canonicalOfficialArchiveUrl(record.sourceUrl)) return false;
     return (record.imageUrls || []).some((imageUrl) => {
       const canonicalUrl = canonicalOfficialArchiveUrl(imageUrl);
@@ -996,6 +1062,12 @@ function scannerDescriptionTerms(observation) {
   const text = [
     observation.visualDescription,
     observation.sceneDescription,
+    observation.identity,
+    observation.visibleText,
+    observation.transliteration,
+    observation.translation,
+    observation.printedLabels,
+    observation.scriptType,
     observation.objectType,
     observation.material,
     observation.style,
@@ -1047,7 +1119,9 @@ function rankOfficialTextCandidates(catalog, observation) {
   if (queryTerms.length < 3) return [];
   const ranked = catalog
     .filter((record) =>
-      (record.mode === "objects" || record.mode === "both") &&
+      (record.mode === "objects" ||
+        record.mode === "hieroglyphs" ||
+        record.mode === "both") &&
       canonicalOfficialArchiveUrl(record.sourceUrl) &&
       /\/(?:monuments|archaeological-sites|collections|museums)\//i.test(
         new URL(canonicalOfficialArchiveUrl(record.sourceUrl)).pathname,
@@ -1321,7 +1395,12 @@ async function findExactOfficialImageMatch(imageBytes, candidates) {
   return null;
 }
 
-function officialVisualMatchResponse(officialVisualMatch, observation = null) {
+function officialVisualMatchResponse(
+  officialVisualMatch,
+  observation = null,
+  mode = "objects",
+  language = "ar",
+) {
   const item = officialVisualMatch.item;
   const sourceStory = String(item.description || "").trim();
   const catalogArtifact = officialTextCandidateArtifact({ record: item }) || {};
@@ -1334,9 +1413,36 @@ function officialVisualMatchResponse(officialVisualMatch, observation = null) {
   }];
   const exactOfficialFingerprint = officialVisualMatch.engine === "Exact official Ministry image fingerprint";
   const identificationStatus = exactOfficialFingerprint ? "confirmed" : "probable";
+  const matchedName = catalogArtifact.name || item.title;
+  const matchedLocation = catalogArtifact.location || item.location || item.currentLocation || "";
+  const confidenceByField = {
+    identity: exactOfficialFingerprint ? "high" : "medium",
+    place: matchedLocation ? "medium" : "low",
+    period: item.period ? "medium" : "low",
+    ...(mode === "hieroglyphs"
+      ? {
+          inscription: observation?.confidenceByField?.inscription || "low",
+          translation: observation?.confidenceByField?.translation || "low",
+        }
+      : {}),
+  };
+  const matchedObservation = {
+    ...(observation || {}),
+    identity: matchedName,
+    place: matchedLocation,
+    contextualStory: sourceStory,
+  };
+  const needsCloseup = mode === "hieroglyphs" && (
+    !meaningfulVisionText(observation?.visibleText) ||
+    !meaningfulVisionText(observation?.translation) ||
+    confidenceLevel(observation?.confidenceByField?.translation || observation?.confidence) !== "high"
+  );
   return {
     ok: true,
-    analysis: sourceStory || item.description || "",
+    analysis:
+      mode === "hieroglyphs"
+        ? formatScannerResult(matchedObservation, sources, mode, language, confidenceByField)
+        : sourceStory || item.description || "",
     sourceStory,
     sources,
     trustedSourcesAvailable: true,
@@ -1345,19 +1451,16 @@ function officialVisualMatchResponse(officialVisualMatch, observation = null) {
     identificationStatus,
     reverseImageSearchStatus: "match",
     confidence: exactOfficialFingerprint ? "high" : "medium",
-    confidenceByField: {
-      identity: exactOfficialFingerprint ? "high" : "medium",
-      place: catalogArtifact.location ? "medium" : "low",
-      period: item.period ? "medium" : "low",
-    },
+    confidenceByField,
+    ...(mode === "hieroglyphs" ? { hieroglyphsNeedCloseup: needsCloseup } : {}),
     referenceId: item.id,
     referenceImages: Array.isArray(item.localImageUrls) ? item.localImageUrls : [],
     matchedOfficialUrl: officialVisualMatch.url,
     visualDescription: observation ? scannerVisualDescription(observation) : "",
     matchedArtifact: {
-      name: catalogArtifact.name || item.title,
+      name: matchedName,
       museum: catalogArtifact.museum || item.museum || "",
-      location: catalogArtifact.location || item.location || item.currentLocation || "",
+      location: matchedLocation,
       objectNumber: catalogArtifact.objectNumber || item.objectNumber || item.id,
       url: officialVisualMatch.url,
       similarity: Math.round(officialVisualMatch.similarity * 1000) / 1000,
@@ -3828,7 +3931,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           ? searchScannerIndex(env, imageBytes)
           : Promise.resolve(null);
       const officialFingerprintPromise =
-        mode === "objects" && body?.originalImage !== undefined &&
+        (mode === "objects" || mode === "hieroglyphs") &&
+        body?.originalImage !== undefined &&
         Array.isArray(EMBEDDED_CURATED_RECORDS) && EMBEDDED_CURATED_RECORDS.length
           ? (async () => {
               try {
@@ -3850,7 +3954,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   const exactMatch = await findExactOfficialImageMatch(variant, directImages);
                   if (exactMatch) {
                     console.info("[Image scanner] Early quota-independent official image match:", exactMatch.item.id);
-                    return json(officialVisualMatchResponse(exactMatch));
+                    return json(
+                      officialVisualMatchResponse(exactMatch, null, mode, language),
+                    );
                   }
                 }
               } catch (error) {
@@ -3967,7 +4073,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       // Deterministic official-image pass: this does not consume any model quota.
       // It runs before AI so exact Ministry catalogue uploads still identify when
       // every hosted vision provider is rate-limited or out of daily allocation.
-      if (mode === "objects" && curatedRecordsById.size > 0) {
+      if ((mode === "objects" || mode === "hieroglyphs") && curatedRecordsById.size > 0) {
         try {
           const directOfficialCandidates = [...curatedRecordsById.values()]
             .filter((record) =>
@@ -3994,7 +4100,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               artifact: directOfficialMatch.item.title,
               source: directOfficialMatch.item.sourceUrl,
             });
-            return json(officialVisualMatchResponse(directOfficialMatch));
+            return json(officialVisualMatchResponse(directOfficialMatch, null, mode, language));
           }
         } catch (error) {
           console.warn("[Image scanner] Quota-independent official image fingerprint lookup unavailable:", String(error?.message || error).slice(0, 180));
@@ -4356,11 +4462,15 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 visualObservation.candidateIdentities?.[0] || "",
             )
           : correctedObservation;
-        const officialTextCandidates = mode === "objects"
-          ? rankOfficialTextCandidates(catalog, observation)
-          : [];
+        const officialTextCandidates =
+          mode === "objects" || mode === "hieroglyphs"
+            ? rankOfficialTextCandidates(catalog, observation)
+            : [];
         let matchThreshold = DEFAULT_SCANNER_MATCH_THRESHOLD;
-        if (mode === "objects" && (geminiConfigured || groqVisionConfigured || openRouterConfigured)) {
+        if (
+          (mode === "objects" || mode === "hieroglyphs") &&
+          (geminiConfigured || groqVisionConfigured || openRouterConfigured)
+        ) {
           try {
             matchThreshold = scannerMatchThreshold(env);
           } catch (error) {
@@ -4376,8 +4486,23 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         let openScannerSourceCandidates = [];
         let openScannerDiscoveredCandidates = [];
         let openScannerWebSources = [];
-        if (mode === "objects" && !officialVisualMatch && (geminiConfigured || groqVisionConfigured || openRouterConfigured)) {
-          const candidates = rankOfficialCatalogCandidates(catalog, observation);
+        if (
+          (mode === "objects" || mode === "hieroglyphs") &&
+          !officialVisualMatch &&
+          (geminiConfigured || groqVisionConfigured || openRouterConfigured)
+        ) {
+          const textCandidates = officialTextCandidates
+            .filter(({ record }) => Array.isArray(record.imageUrls) && record.imageUrls.length > 0)
+            .map(({ record }) => ({ record, curatedFallback: false }));
+          const rankedCandidates = rankOfficialCatalogCandidates(catalog, observation);
+          const candidates = [
+            ...new Map(
+              [...textCandidates, ...rankedCandidates].map((candidate) => [
+                candidate.record.id,
+                candidate,
+              ]),
+            ).values(),
+          ];
           const candidateImages = await loadOfficialCandidateImages(candidates, env.ASSETS);
           if (candidateImages.length) {
             const referenceImage = comparisonImageBytes || imageBytes;
@@ -4450,7 +4575,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           }
         }
         if (officialVisualMatch) {
-          return json(officialVisualMatchResponse(officialVisualMatch, observation));
+          return json(
+            officialVisualMatchResponse(officialVisualMatch, observation, mode, language),
+          );
         }
 
         if (mode === "objects" && !officialVisualMatch && reverseImageSearchConfigured) {
@@ -5014,6 +5141,14 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           resultType: mode === "objects" ? identificationStatus : "ai_guess",
           identificationStatus: mode === "objects" ? identificationStatus : "unverified",
           reverseImageSearchStatus,
+          ...(mode === "hieroglyphs"
+            ? {
+                hieroglyphsNeedCloseup:
+                  !meaningfulVisionText(observation.visibleText) ||
+                  !meaningfulVisionText(observation.translation) ||
+                  confidenceLevel(confidenceByField.translation) !== "high",
+              }
+            : {}),
           ...(mode === "objects"
             ? {
                 visualDescription: scannerVisualDescription(observation),

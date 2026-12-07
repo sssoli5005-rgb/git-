@@ -803,6 +803,7 @@ export const scannerResultCopy = {
     periodLabel: "الفترة التاريخية",
     storyLabel: "التفاصيل التاريخية",
     translationUnavailable: "تعذرت ترجمة بطاقة الأثر؛ النص التالي معروض بلغة المصدر.",
+    hieroglyphsCloseupTip: "لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة لسطر الكتابة؛ الصورة الواسعة قد لا تكفي لقراءة العلامات.",
     notIdentified: "لم أستطع تحديد القطعة من الصورة؛ لا توجد حتى الآن مطابقة بصرية موثوقة تؤكد اسمها أو مكانها.",
   },
   en: {
@@ -817,6 +818,7 @@ export const scannerResultCopy = {
     periodLabel: "Historical period",
     storyLabel: "Historical details",
     translationUnavailable: "The artifact card could not be translated; the following text is in the source language.",
+    hieroglyphsCloseupTip: "For a more reliable reading, upload a close, straight, clear photo of the inscription line; a wide shot may not show the signs well enough.",
     notIdentified: "No trusted source identified the artifact and its location.",
   },
   fr: {
@@ -831,6 +833,7 @@ export const scannerResultCopy = {
     periodLabel: "Période historique",
     storyLabel: "Détails historiques",
     translationUnavailable: "La fiche de l’objet n’a pas pu être traduite ; le texte suivant est dans la langue source.",
+    hieroglyphsCloseupTip: "Pour une lecture plus fiable, envoyez une photo rapprochée, droite et nette de la ligne inscrite ; une vue large peut rendre les signes illisibles.",
     notIdentified: "Aucune source fiable n’a identifié l’objet et son lieu.",
   },
   es: {
@@ -845,6 +848,7 @@ export const scannerResultCopy = {
     periodLabel: "Periodo histórico",
     storyLabel: "Detalles históricos",
     translationUnavailable: "No se pudo traducir la ficha del objeto; el texto siguiente está en el idioma de la fuente.",
+    hieroglyphsCloseupTip: "Para una lectura más fiable, sube una foto cercana, recta y nítida de la línea inscrita; una vista amplia puede no mostrar bien los signos.",
     notIdentified: "Ninguna fuente fiable identificó el objeto y su ubicación.",
   },
   it: {
@@ -859,6 +863,7 @@ export const scannerResultCopy = {
     periodLabel: "Periodo storico",
     storyLabel: "Dettagli storici",
     translationUnavailable: "Impossibile tradurre la scheda del reperto; il testo seguente è nella lingua della fonte.",
+    hieroglyphsCloseupTip: "Per una lettura più affidabile, carica una foto ravvicinata, diritta e nitida della riga iscritta; una vista ampia potrebbe non mostrare bene i segni.",
     notIdentified: "Nessuna fonte attendibile ha identificato il reperto e il luogo.",
   },
   de: {
@@ -873,6 +878,7 @@ export const scannerResultCopy = {
     periodLabel: "Historische Epoche",
     storyLabel: "Historische Details",
     translationUnavailable: "Die Objektbeschreibung konnte nicht übersetzt werden; der folgende Text ist in der Quellsprache.",
+    hieroglyphsCloseupTip: "Für eine zuverlässigere Lesung laden Sie ein nahes, gerade aufgenommenes und scharfes Foto der Inschriftzeile hoch; eine weite Ansicht zeigt die Zeichen möglicherweise nicht deutlich genug.",
     notIdentified: "Keine vertrauenswürdige Quelle hat das Objekt und den Ort identifiziert.",
   },
   ru: {
@@ -887,6 +893,7 @@ export const scannerResultCopy = {
     periodLabel: "Исторический период",
     storyLabel: "Исторические сведения",
     translationUnavailable: "Не удалось перевести описание предмета; далее приведён текст на языке источника.",
+    hieroglyphsCloseupTip: "Для более надежного чтения загрузите четкое крупное фото строки надписи без наклона; на общем плане знаки могут быть слишком мелкими.",
     notIdentified: "Надёжный источник не определил предмет и его местоположение.",
   },
   ja: {
@@ -901,6 +908,7 @@ export const scannerResultCopy = {
     periodLabel: "歴史的時代",
     storyLabel: "歴史的な詳細",
     translationUnavailable: "遺物の説明を翻訳できませんでした。以下は資料の原文です。",
+    hieroglyphsCloseupTip: "より確かな読解には、文字列を正面から鮮明に撮った接写をアップロードしてください。全景では文字が小さすぎる場合があります。",
     notIdentified: "信頼できる資料から遺物と場所を特定できませんでした。",
   },
   zh: {
@@ -915,6 +923,7 @@ export const scannerResultCopy = {
     periodLabel: "历史时期",
     storyLabel: "历史详情",
     translationUnavailable: "无法翻译文物介绍；以下内容为来源语言。",
+    hieroglyphsCloseupTip: "如需更可靠的释读，请上传一张正对铭文、距离近且清晰的照片；远景中的符号可能太小而无法辨认。",
     notIdentified: "没有可信来源确认文物及其地点。",
   },
 } as const;

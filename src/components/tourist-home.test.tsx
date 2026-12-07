@@ -100,6 +100,68 @@ describe("TouristHome original homepage layout", () => {
     expect(await screen.findByText(/A first visual observation/)).toBeInTheDocument();
   });
 
+  it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:hieroglyph-tip-test");
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
+      ok: true,
+      identificationStatus: "probable",
+      hieroglyphsNeedCloseup: true,
+      analysis: "المطابقة المرجعية ترجّح المقبرة، لكن النص غير واضح.",
+      sources: [],
+      confidenceByField: { identity: "medium", place: "medium", inscription: "low", translation: "low" },
+    }));
+    class TestImageData {
+      constructor(
+        public readonly data: Uint8ClampedArray,
+        public readonly width: number,
+        public readonly height: number,
+      ) {}
+    }
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("ImageData", TestImageData);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /الكتابة الهيروغليفية/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).mode).toBe("hieroglyphs");
+    expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
+      .toBeInTheDocument();
+    expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
+      .toBeInTheDocument();
+  });
+
   it("shows a text-only research lead as an unconfirmed possibility", async () => {
     class TestImage {
       naturalWidth = 640;
