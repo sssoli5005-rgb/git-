@@ -8,6 +8,7 @@ import {
   MessageCircle,
   ShieldCheck,
   ScanLine,
+  Sparkles,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/language";
 import { HeritageExperiences } from "./heritage-experiences";
@@ -91,8 +92,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [artifactChoiceOpen, setArtifactChoiceOpen] = useState(false);
   const [scanMode, setScanMode] = useState<"objects" | "hieroglyphs">("objects");
-  const [cameraError, setCameraError] = useState(true);
-  const [cameraStarting, setCameraStarting] = useState(false);
   const [captured, setCaptured] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<string | null>(null);
   const [scanConfidence, setScanConfidence] = useState<ScanConfidence | null>(null);
@@ -108,80 +107,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [scanAttempt, setScanAttempt] = useState(0);
   const [openInfo, setOpenInfo] = useState<"about" | "how" | null>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
   const cameraCaptureInputRef = useRef<HTMLInputElement>(null);
-
-  const startCamera = async () => {
-    setCameraStarting(true);
-    setScanError(null);
-    try {
-      if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
-        throw new Error(
-          "المتصفح الحالي مش بيسمح بفتح الكاميرا. افتحي الموقع في Safari مباشرة أو استخدمي رفع الصورة.",
-        );
-      }
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      let stream: MediaStream;
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: false,
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1920 },
-            height: { ideal: 1080 },
-          },
-        });
-      } catch (firstError) {
-        // بعض إصدارات iOS لا تقبل قيود الكاميرا الخلفية؛ جرّبي طلبًا أبسط.
-        stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
-      }
-      streamRef.current = stream;
-      const video = videoRef.current;
-      if (!video) {
-        stream.getTracks().forEach((track) => track.stop());
-        streamRef.current = null;
-        throw new Error(c.cameraUnavailable);
-      }
-      // Keep the video element mounted before requesting permission so iOS Safari
-      // can attach the stream and start playback in the same user-initiated flow.
-      video.muted = true;
-      video.autoplay = true;
-      video.playsInline = true;
-      video.srcObject = stream;
-      await video.play();
-      setCameraError(false);
-    } catch (error) {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-      const name = error instanceof DOMException ? error.name : "";
-      const message =
-        name === "NotAllowedError" || name === "SecurityError"
-          ? "إذن الكاميرا مرفوض. افتحي إعدادات Safari للموقع واسمحي باستخدام الكاميرا، أو ارفعي صورة من الجهاز."
-          : name === "NotFoundError" || name === "DevicesNotFoundError"
-            ? "مش لاقيين كاميرا متاحة على الجهاز. تقدري ترفعي صورة محفوظة."
-            : name === "NotReadableError" || name === "TrackStartError"
-              ? "الكاميرا مستخدمة في تطبيق تاني. اقفلي التطبيق التاني وجربي تاني."
-              : error instanceof Error
-                ? error.message
-                : "مش قادرين نشغّل الكاميرا دلوقتي. ارفعي صورة أو حاولي تاني.";
-      setCameraError(true);
-      setScanError(message);
-    } finally {
-      setCameraStarting(false);
-    }
-  };
+  const scanFeedbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!scannerOpen) {
-      streamRef.current?.getTracks().forEach((track) => track.stop());
-      streamRef.current = null;
-      setCameraError(true);
-    }
-  }, [scannerOpen]);
-
-  useEffect(() => {
-    // لو الكاميرا غير متاحة، ما نبدأش تحليل فيديو فاضي، ونوقف مؤشر الانتظار.
     if (!scannerOpen || !captured) {
       setIsAnalyzing(false);
       return;
@@ -202,55 +131,14 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     const timer = window.setTimeout(
       async () => {
         try {
-          let source: HTMLImageElement | HTMLVideoElement;
-          if (captured) {
-            const img = new Image();
-            img.src = captured;
-            await new Promise<void>((resolve, reject) => {
-              img.onload = () => resolve();
-              img.onerror = () => reject(new Error("تعذر فتح الصورة."));
-            });
-            source = img;
-          } else {
-            const video = videoRef.current;
-            if (!video) throw new Error("الكاميرا مش جاهزة. اقفل الماسح وافتحه تاني.");
-            // استنى لحد ما المتصفح يستقبل أول إطار فعلي من الكاميرا بدل محاولة التحليل بعد وقت ثابت.
-            if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || !video.videoWidth) {
-              await new Promise<void>((resolve, reject) => {
-                const timeout = window.setTimeout(() => {
-                  cleanup();
-                  reject(
-                    new Error(
-                      "الكاميرا اتفتحت لكن الصورة لسه موصلتش. اتأكد من إذن الكاميرا وجرّب تاني.",
-                    ),
-                  );
-                }, 12000);
-                const ready = () => {
-                  if (video.videoWidth > 0 && video.videoHeight > 0) {
-                    cleanup();
-                    resolve();
-                  }
-                };
-                const cleanup = () => {
-                  window.clearTimeout(timeout);
-                  video.removeEventListener("loadeddata", ready);
-                  video.removeEventListener("playing", ready);
-                  video.removeEventListener("resize", ready);
-                };
-                video.addEventListener("loadeddata", ready);
-                video.addEventListener("playing", ready);
-                video.addEventListener("resize", ready);
-                ready();
-              });
-            }
-            if (!video.videoWidth || !video.videoHeight)
-              throw new Error("مش قادرين نقرأ إطار الكاميرا. جرّب تقفل الماسح وتفتحه تاني.");
-            source = video;
-          }
-          const sourceWidth =
-            source instanceof HTMLVideoElement ? source.videoWidth : source.naturalWidth;
-          const sourceHeight =
-            source instanceof HTMLVideoElement ? source.videoHeight : source.naturalHeight;
+          const source = new Image();
+          await new Promise<void>((resolve, reject) => {
+            source.onload = () => resolve();
+            source.onerror = () => reject(new Error("تعذر فتح الصورة."));
+            source.src = captured;
+          });
+          const sourceWidth = source.naturalWidth;
+          const sourceHeight = source.naturalHeight;
           if (!sourceWidth || !sourceHeight) throw new Error("تعذر قراءة أبعاد الصورة.");
           const scale = Math.min(1, 1800 / Math.max(sourceWidth, sourceHeight));
           const width = Math.round(sourceWidth * scale);
@@ -322,7 +210,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             }),
             signal: controller.signal,
           });
-          const data = (await response.json()) as {
+          const data = (await response.json().catch(() => null)) as {
             ok?: boolean;
             analysis?: string;
             error?: string;
@@ -356,7 +244,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               sourceBacked?: boolean;
               status?: string;
             } | null;
-          };
+          } | null;
+          if (!response.ok || !data || data.ok === false) {
+            throw new Error(
+              data?.error?.trim() || data?.detail?.trim() || scanCopy.analysisRequestFailed,
+            );
+          }
           const sourceAnalysis = data.analysis || "";
           let analysis = sourceAnalysis;
           let localizedOfficialGuide = "";
@@ -649,7 +542,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           if (!cancelled) setIsAnalyzing(false);
         }
       },
-      captured ? 250 : 300,
+      250,
     );
     return () => {
       cancelled = true;
@@ -657,7 +550,15 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       window.clearTimeout(requestTimeout);
       controller.abort();
     };
-  }, [scannerOpen, captured, cameraError, scanMode, lang, scanAttempt, resultCopy, scanCopy]);
+  }, [scannerOpen, captured, scanMode, lang, scanAttempt, resultCopy, scanCopy]);
+
+  useEffect(() => {
+    if (!scannerOpen || (!scanResult && !scanError && !isAnalyzing)) return;
+    const feedback = scanFeedbackRef.current;
+    if (typeof feedback?.scrollIntoView === "function") {
+      feedback.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }, [scannerOpen, isAnalyzing, scanError, scanResult]);
 
   const acceptVisionLicense = async () => {
     if (!visionConsentChecked || visionConsentSubmitting) {
@@ -693,7 +594,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
 
   const handleImageFile = (selectedFile: File | undefined) => {
     if (!selectedFile) return;
-    if (!selectedFile.type.startsWith("image/")) {
+    if (selectedFile.type && !selectedFile.type.startsWith("image/")) {
       setScanError(
         lang === "ar"
           ? "الملف ده مش صورة. اختاري صورة من ألبوم الصور أو الملفات."
@@ -1017,19 +918,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </button>
             </div>
             <div className="egypt-camera-view">
-              <video
-                ref={videoRef}
-                autoPlay
-                playsInline
-                muted
-                className={cameraError || captured ? "is-hidden" : undefined}
-              />
               {captured ? (
                 <img src={captured} alt={c.capturedImage} />
-              ) : cameraError ? (
+              ) : (
                 <div className="egypt-camera-fallback">
                   <Camera size={38} />
-                  <b>{lang === "ar" ? "شغّلي الكاميرا من هنا" : "Start the camera here"}</b>
+                  <b>{c.cameraTitle}</b>
                   <p>
                     {lang === "ar"
                       ? "اضغطي للسماح للمتصفح بفتح الكاميرا، أو ارفعي صورة محفوظة."
@@ -1037,34 +931,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   </p>
                   <button
                     type="button"
-                    className="egypt-gold-button"
-                    disabled={cameraStarting}
-                    onClick={() => void startCamera()}
-                  >
-                    {cameraStarting
-                      ? lang === "ar"
-                        ? "جاري تشغيل الكاميرا..."
-                        : "Starting camera..."
-                      : lang === "ar"
-                        ? "تشغيل الكاميرا"
-                        : "Start camera"}
-                  </button>
-                  <button
-                    type="button"
                     className="egypt-outline-button"
                     onClick={() => cameraCaptureInputRef.current?.click()}
                   >
                     {c.openCamera}
                   </button>
-                </div>
-              ) : null}
-              {!captured && !cameraError && (
-                <div className="egypt-camera-frame">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                  <span>𓂀</span>
                 </div>
               )}
             </div>
@@ -1080,7 +951,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </p>
             )}
             {isAnalyzing && (
-              <div className="egypt-scan-notice">
+              <div ref={scanFeedbackRef} className="egypt-scan-notice">
                 <Sparkles size={18} />
                 <p>
                   {lang === "ar"
@@ -1090,7 +961,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </div>
             )}
             {scanError && (
-              <div className="egypt-scan-notice">
+              <div ref={scanFeedbackRef} className="egypt-scan-notice">
                 <ShieldCheck size={18} />
                 <p>{scanError}</p>
                 <button
@@ -1106,7 +977,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </div>
             )}
             {scanResult && (
-              <div className="egypt-scan-notice egypt-scan-result">
+              <div ref={scanFeedbackRef} className="egypt-scan-notice egypt-scan-result">
                 <ShieldCheck size={18} />
                 <div>
                   <strong>{resultCopy.title}</strong>
@@ -1214,43 +1085,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               </div>
             )}
             <div className="egypt-modal-actions">
-              {!captured && !cameraError && (
-                <button
-                  className="egypt-gold-button"
-                  type="button"
-                  onClick={() => {
-                    const video = videoRef.current;
-                    if (!video || !video.videoWidth || !video.videoHeight) {
-                      setScanError(
-                        lang === "ar"
-                          ? "الكاميرا لسه بتجهز. استني لحظة وجربي تاني."
-                          : "The camera is still starting. Wait a moment and try again.",
-                      );
-                      return;
-                    }
-                    const scale = Math.min(1, 1800 / Math.max(video.videoWidth, video.videoHeight));
-                    const canvas = document.createElement("canvas");
-                    canvas.width = Math.round(video.videoWidth * scale);
-                    canvas.height = Math.round(video.videoHeight * scale);
-                    const context = canvas.getContext("2d");
-                    if (!context) {
-                      setScanError(
-                        lang === "ar"
-                          ? "مش قادرين نجهز الصورة للتحليل."
-                          : "Could not prepare the image for analysis.",
-                      );
-                      return;
-                    }
-                    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-                    setScanError(null);
-                    setScanResult(null);
-                    setCaptured(canvas.toDataURL("image/jpeg", 0.9));
-                  }}
-                >
-                  <Camera size={17} />
-                  {lang === "ar" ? "التقط صورة وحللها" : "Capture and analyze"}
-                </button>
-              )}
               <label className="egypt-outline-button" htmlFor="athara-gallery-upload">
                 <ImageIcon size={17} />
                 {lang === "ar"

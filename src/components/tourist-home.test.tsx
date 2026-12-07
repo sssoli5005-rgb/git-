@@ -1,8 +1,13 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LanguageProvider } from "@/i18n/language";
 import { TouristHome } from "./tourist-home";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("TouristHome original homepage layout", () => {
   it("renders the original header and quick information cards", () => {
@@ -32,9 +37,62 @@ describe("TouristHome original homepage layout", () => {
 
     const cameraCaptureInput = screen.getByLabelText("افتح الكاميرا");
     expect(cameraCaptureInput).toHaveAttribute("capture", "environment");
+    expect(screen.queryByRole("button", { name: "تشغيل الكاميرا" })).not.toBeInTheDocument();
     const nativeCameraClick = vi.spyOn(cameraCaptureInput, "click");
     expect(screen.getByLabelText(/ارفع صورة/)).not.toHaveAttribute("capture");
     fireEvent.click(screen.getByRole("button", { name: "افتح الكاميرا" }));
     expect(nativeCameraClick).toHaveBeenCalledOnce();
+  });
+
+  it("automatically sends a captured photo and displays the analysis result", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    const canvasContext = {
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    };
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
+      canvasContext as unknown as CanvasRenderingContext2D,
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    const fetchMock = vi.fn(async () =>
+      Response.json({
+        ok: true,
+        analysis: "A first visual observation from the uploaded artifact photo.",
+        sources: [],
+        confidenceByField: { identity: "low", place: "low", period: "low" },
+      }),
+    );
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "artifact.jpg", { type: "image/jpeg" })] },
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(await screen.findByText(/A first visual observation/)).toBeInTheDocument();
   });
 });
