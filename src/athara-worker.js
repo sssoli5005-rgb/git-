@@ -3928,6 +3928,42 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           return json({ error: "نسخة المقارنة البصرية يجب ألا تتجاوز 500 كيلوبايت." }, 413);
         }
       }
+      if (body?.preview === true) {
+        if (typeof env.AI?.run !== "function") {
+          return json({ ok: true, previewAvailable: false });
+        }
+        try {
+          const previewImage = enhancedImageBytes || imageBytes;
+          const imageDataUrl = `data:${detectImageMimeType(previewImage)};base64,${bytesToBase64(previewImage)}`;
+          const previewPrompt =
+            mode === "hieroglyphs"
+              ? "Describe only the visible shapes, layout, and material in this image. Do not identify a site or artifact, read or translate writing, or state historical facts. Return JSON only: {\"visualDescription\":\"...\"}."
+              : "Describe only observable visual features of this image. Do not identify the artifact, person, site, date, or historical story. Return JSON only: {\"visualDescription\":\"...\"}.";
+          const result = await withScannerTimeout(
+            env.AI.run(VISION_MODEL, {
+              task: "query",
+              image: imageDataUrl,
+              question: `${previewPrompt}\nAnswer in ${LANGUAGES[language]}.`,
+              reasoning: false,
+              temperature: 0.1,
+              max_tokens: 220,
+              stream: false,
+            }, { rejectIfBusy: true }),
+            2_400,
+            "Scanner visual preview",
+          );
+          const observation = parseVisionObservation(extractText(result).trim());
+          const visualDescription = String(
+            observation.visualDescription || observation.sceneDescription || observation.objectType || "",
+          ).trim().slice(0, 600);
+          return visualDescription
+            ? json({ ok: true, previewAvailable: true, visualDescription })
+            : json({ ok: true, previewAvailable: false });
+        } catch (error) {
+          console.warn("[Image scanner] Quick visual preview unavailable:", String(error?.message || error).slice(0, 160));
+          return json({ ok: true, previewAvailable: false });
+        }
+      }
       const scannerIndexPromise =
         mode === "objects" && env.SCANNER_INDEX_URL
           ? searchScannerIndex(env, imageBytes)

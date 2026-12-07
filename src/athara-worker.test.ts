@@ -830,6 +830,54 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.reverseImageSearch.cloudflareWebSearch).toBe(false);
   });
 
+  it("returns a visual-only quick preview without starting source searches", async () => {
+    const aiRun = vi.fn(async () => ({
+      response: JSON.stringify({
+        visualDescription: "A pale stone relief with two carved figures.",
+        identity: "A named tomb",
+        place: "A named site",
+      }),
+    }));
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "en", mode: "objects", preview: true }),
+        {
+          AI: { run: aiRun },
+          ASSETS: { fetch: vi.fn() },
+        },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body).toMatchObject({
+        ok: true,
+        previewAvailable: true,
+        visualDescription: "A pale stone relief with two carved figures.",
+      });
+      expect(body).not.toHaveProperty("sources");
+      expect(body).not.toHaveProperty("matchedArtifact");
+      expect(body.visualDescription).not.toContain("A named tomb");
+      expect(aiRun).toHaveBeenCalledOnce();
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reports an unavailable quick preview when the fast vision binding is missing", async () => {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "en", mode: "objects", preview: true }),
+      { ASSETS: { fetch: vi.fn() } },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({ ok: true, previewAvailable: false });
+    expect(body).not.toHaveProperty("visualDescription");
+  });
+
   it("runs scanner searches sequentially and falls back from Cloudflare to Gemini after the first result is unreadable", async () => {
     const cloudflareUrl = "https://www.metmuseum.org/art/collection/search/500001";
     const geminiUrl = "https://www.metmuseum.org/art/collection/search/500002";

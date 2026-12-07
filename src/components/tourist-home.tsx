@@ -94,6 +94,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [scanMode, setScanMode] = useState<"objects" | "hieroglyphs">("objects");
   const [captured, setCaptured] = useState<string | null>(null);
   const [scanResult, setScanResult] = useState<string | null>(null);
+  const [scanPreview, setScanPreview] = useState<string | null>(null);
+  const [scanPreviewUnavailable, setScanPreviewUnavailable] = useState(false);
   const [scanConfidence, setScanConfidence] = useState<ScanConfidence | null>(null);
   const [scanSources, setScanSources] = useState<
     Array<{ title: string; url: string; snippet?: string; source: string; trusted?: boolean }>
@@ -117,12 +119,15 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
     let cancelled = false;
     const controller = new AbortController();
+    const previewController = new AbortController();
     let timedOut = false;
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
     }, 300000);
     setScanResult(null);
+    setScanPreview(null);
+    setScanPreviewUnavailable(false);
     setScanConfidence(null);
     setScanSources([]);
     setScanWikipediaAvailable(null);
@@ -196,18 +201,63 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             /^data:image\/(jpeg|png|webp);base64,/i.test(captured)
             ? captured
             : undefined;
+          const scanRequestBody = {
+            image,
+            ...(originalImage ? { originalImage } : {}),
+            ...(searchImage ? { searchImage } : {}),
+            enhancedImage,
+            ...(documentImage ? { documentImage } : {}),
+            language: lang,
+            mode: scanMode,
+          };
+          let previewTimedOut = false;
+          const previewTimeout = window.setTimeout(() => {
+            previewTimedOut = true;
+            previewController.abort();
+          }, 2400);
+          try {
+            const previewResponse = await fetch("/api/scan", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...scanRequestBody, preview: true }),
+              signal: previewController.signal,
+            });
+            const previewData = await previewResponse.json().catch(() => null) as {
+              previewAvailable?: boolean;
+              visualDescription?: string;
+            } | null;
+            if (
+              previewResponse.ok &&
+              previewData?.previewAvailable === true &&
+              previewData.visualDescription?.trim()
+            ) {
+              if (!cancelled) {
+                setScanPreview(previewData.visualDescription.trim());
+                setScanPreviewUnavailable(false);
+              }
+            } else if (!cancelled) {
+              setScanPreviewUnavailable(true);
+            }
+          } catch (error) {
+            if (!cancelled) {
+              setScanPreviewUnavailable(true);
+              if (
+                !previewTimedOut &&
+                !(error instanceof DOMException && error.name === "AbortError")
+              ) {
+                console.warn("[Image scanner] Quick preview request failed", {
+                  reason: error instanceof Error ? error.message : "unknown",
+                });
+              }
+            }
+          } finally {
+            window.clearTimeout(previewTimeout);
+          }
+          if (cancelled) return;
           const response = await fetch("/api/scan", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              image,
-              ...(originalImage ? { originalImage } : {}),
-              ...(searchImage ? { searchImage } : {}),
-              enhancedImage,
-              ...(documentImage ? { documentImage } : {}),
-              language: lang,
-              mode: scanMode,
-            }),
+            body: JSON.stringify(scanRequestBody),
             signal: controller.signal,
           });
           const data = (await response.json().catch(() => null)) as {
@@ -318,86 +368,104 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               (data.identificationStatus === "probable" ? bestVisualCandidate : null);
             const isIdentified = data.identificationStatus === "confirmed" ||
               data.identificationStatus === "probable";
+            const artifactSource = artifact?.url
+              ? data.sources?.find((source) => source.trusted && source.url === artifact.url)
+              : undefined;
 
-            if (isIdentified && artifact?.name) {
+            if (isIdentified && artifact?.name && artifactSource) {
               const storySource = localizedOfficialGuide ||
                 (shouldTranslateOfficialDescription
                   ? officialDescription
-                  : (data.sourceStory || artifact.description || trustedMatchSource?.snippet || ""));
+                  : (data.sourceStory || artifact.description || artifactSource.snippet || ""));
               const story = storySource
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/^(?:قصتها|القصة|من وصف المصدر|Story|Description|From the source description)\s*[:：-]\s*/i, "")
                 .replace(/\n{3,}/g, "\n\n")
                 .trim()
                 .slice(0, 1800);
+              const location = artifact.location || artifact.currentLocation || artifact.museum;
+              const placeConfidence = data.confidenceByField?.["place"];
+              const periodConfidence = data.confidenceByField?.["period"];
               analysis = [
-                data.identificationStatus === "probable" ? resultCopy.probableStatus : "",
-                story || extractScannerStory(sourceAnalysis),
-              ].filter(Boolean).join("\n\n");
-            } else if (data.identificationStatus === "unverified") {
-              const trustedSource = data.sources?.find((source) => source.trusted);
-              const story = (
-                data.researchCandidate?.description ||
-                data.sourceStory ||
-                trustedSource?.snippet ||
-                extractScannerStory(sourceAnalysis)
-              )
-                .replace(/https?:\/\/\S+/g, "")
-                .replace(/\n{3,}/g, "\n\n")
-                .trim()
-                .slice(0, 1200);
-              analysis = [
-                resultCopy.unverifiedStatus,
-                story || resultCopy.notIdentified,
-              ].filter(Boolean).join("\n\n");
-            } else if (isIdentified && data.researchCandidate?.name) {
-              const lead = data.researchCandidate;
-              const genericMuseumLead =
-                /^(?:المتحف|متحف)\s+(?:المصري|القومي|الإسلامي|القبطي)\b|museum\b/i.test(lead.name);
-              const sourceBacked = !genericMuseumLead &&
-                lead.sourceBacked === true &&
-                data.sources?.some((source) => source.trusted && source.url === lead.url);
-              const leadStatus = sourceBacked
-                ? resultCopy.probableStatus
-                : resultCopy.unverifiedStatus;
-              const leadStory = (genericMuseumLead ? "" : (
-                lead.description ||
-                data.sourceStory ||
-                data.sources?.find((source) => source.trusted && source.url === lead.url)?.snippet ||
-                extractScannerStory(sourceAnalysis)
-              ))
-                .replace(/https?:\/\/\S+/g, "")
-                .replace(/\n{3,}/g, "\n\n")
-                .trim()
-                .slice(0, 1200);
-              analysis = [
-                leadStatus,
-                leadStory || resultCopy.notIdentified,
+                data.identificationStatus === "probable"
+                  ? resultCopy.probableStatus
+                  : resultCopy.confirmedStatus,
+                `${resultCopy.nameLabel}: ${artifact.name}`,
+                location && (placeConfidence === "high" || placeConfidence === "medium")
+                  ? `${resultCopy.locationLabel}: ${location}`
+                  : "",
+                artifact.period && (periodConfidence === "high" || periodConfidence === "medium")
+                  ? `${resultCopy.periodLabel}: ${artifact.period}`
+                  : "",
+                story ? `${resultCopy.storyLabel}: ${story}` : extractScannerStory(sourceAnalysis),
               ].filter(Boolean).join("\n\n");
             } else {
-              const cleanText = (value: unknown) => String(value || "")
+              const lead = data.researchCandidate;
+              const leadSource = lead?.url
+                ? data.sources?.find((source) => source.trusted && source.url === lead.url)
+                : undefined;
+              const genericMuseumLead =
+                /^(?:المتحف|متحف)\s+(?:المصري|القومي|الإسلامي|القبطي)\b|museum\b/i.test(lead?.name || "");
+              const verifiedLeadStory = lead?.description || leadSource?.snippet || "";
+              const sourceBackedLead = Boolean(
+                lead?.name &&
+                !genericMuseumLead &&
+                lead.sourceBacked === true &&
+                leadSource &&
+                verifiedLeadStory.trim(),
+              );
+              const leadStory = (sourceBackedLead
+                ? verifiedLeadStory
+                : extractScannerStory(sourceAnalysis))
                 .replace(/https?:\/\/\S+/g, "")
                 .replace(/\n{3,}/g, "\n\n")
-                .trim();
-              const lead = data.researchCandidate ||
-                candidates.find((candidate) => Boolean(candidate.name && candidate.url));
-              const trustedSource = data.sources?.find((source) => source.trusted);
-              const story = cleanText(
-                lead?.description ||
-                  data.sourceStory ||
-                  trustedSource?.snippet ||
-                  extractScannerStory(sourceAnalysis),
-              ).slice(0, 1100);
+                .trim()
+                .slice(0, 1200);
+              const storyParagraph = sourceBackedLead && leadStory
+                ? `${resultCopy.storyLabel}: ${leadStory}`
+                : leadStory;
               analysis = [
                 resultCopy.unverifiedStatus,
-                story || resultCopy.notIdentified,
+                sourceBackedLead ? scanCopy.approximateCandidate : "",
+                sourceBackedLead ? `${resultCopy.nameLabel}: ${lead?.name || ""}` : "",
+                sourceBackedLead && lead?.location
+                  ? `${resultCopy.locationLabel}: ${lead.location}`
+                  : "",
+                sourceBackedLead && lead?.period
+                  ? `${resultCopy.periodLabel}: ${lead.period}`
+                  : "",
+                storyParagraph || resultCopy.notIdentified,
+                sourceBackedLead ? scanCopy.candidateNotMatched : "",
               ].filter(Boolean).join("\n\n");
             }
             if (translationUnavailable) {
               analysis = [analysis, resultCopy.translationUnavailable].filter(Boolean).join("\n\n");
             }
           } else if (scanMode === "hieroglyphs") {
-            analysis = extractScannerStory(sourceAnalysis);
+            const reference = data.matchedArtifact;
+            const referenceSource = reference?.url
+              ? data.sources?.find((source) => source.trusted && source.url === reference.url)
+              : undefined;
+            const referenceIsSupported = Boolean(
+              reference?.name &&
+              referenceSource &&
+              (data.identificationStatus === "confirmed" || data.identificationStatus === "probable"),
+            );
+            const location = reference?.location || reference?.currentLocation || reference?.museum;
+            analysis = [
+              referenceIsSupported ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
+              referenceIsSupported &&
+                location &&
+                (data.confidenceByField?.["place"] === "high" || data.confidenceByField?.["place"] === "medium")
+                ? `${resultCopy.locationLabel}: ${location}`
+                : "",
+              referenceIsSupported &&
+                reference?.period &&
+                (data.confidenceByField?.["period"] === "high" || data.confidenceByField?.["period"] === "medium")
+                ? `${resultCopy.periodLabel}: ${reference.period}`
+                : "",
+              extractScannerStory(sourceAnalysis),
+            ].filter(Boolean).join("\n\n");
           }
           if (scanMode === "hieroglyphs" && data.identificationStatus === "probable") {
             analysis = [resultCopy.probableStatus, analysis].filter(Boolean).join("\n\n");
@@ -413,7 +481,13 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               analysis.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean),
             )];
             setScanResult(uniqueParagraphs.join("\n\n"));
-            setScanSources(Array.isArray(data.sources) ? data.sources : []);
+            setScanPreview(null);
+            setScanPreviewUnavailable(false);
+            setScanSources(
+              Array.isArray(data.sources)
+                ? data.sources.filter((source) => source.trusted === true)
+                : [],
+            );
             setScanConfidence(data.confidenceByField ?? null);
             setScanWikipediaAvailable(data.wikipediaAvailable ?? null);
             setVisionConsentRequired(data.licenseAgreementRequired === true);
@@ -442,6 +516,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       window.clearTimeout(timer);
       window.clearTimeout(requestTimeout);
       controller.abort();
+      previewController.abort();
     };
   }, [scannerOpen, captured, scanMode, lang, scanAttempt, resultCopy, scanCopy]);
 
@@ -475,6 +550,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
 
       setVisionConsentRequired(false);
       setScanResult(null);
+      setScanPreview(null);
+      setScanPreviewUnavailable(false);
       setScanSources([]);
       setScanError(null);
       setScanAttempt((current) => current + 1);
@@ -513,6 +590,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
     setCaptured(null);
     setScanResult(null);
+    setScanPreview(null);
+    setScanPreviewUnavailable(false);
     setScanSources([]);
     setScanError(null);
     setIsAnalyzing(false);
@@ -554,6 +633,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const closeScanner = () => {
     setScannerOpen(false);
     setCaptured(null);
+    setScanPreview(null);
+    setScanPreviewUnavailable(false);
   };
 
   const categories = [
@@ -769,6 +850,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   setArtifactChoiceOpen(false);
                   setCaptured(null);
                   setScanResult(null);
+                  setScanPreview(null);
+                  setScanPreviewUnavailable(false);
                   setScanSources([]);
                   setScanError(null);
                   setScannerOpen(true);
@@ -860,6 +943,20 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                     ? "جاري تحليل الصورة تلقائيًا..."
                     : "Analyzing the image automatically..."}
                 </p>
+              </div>
+            )}
+            {isAnalyzing && (scanPreview || scanPreviewUnavailable) && (
+              <div className="egypt-scan-notice" role="status" aria-live="polite">
+                <Sparkles size={18} />
+                <div>
+                    <strong>
+                      {scanPreview ? resultCopy.previewTitle : resultCopy.previewUnavailable}
+                    </strong>
+                    {scanPreview && <p className="mt-2">{scanPreview}</p>}
+                    {scanPreview && (
+                      <p className="mt-2 text-xs opacity-75">{resultCopy.previewDisclaimer}</p>
+                    )}
+                </div>
               </div>
             )}
             {scanError && (
@@ -1017,6 +1114,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   onClick={() => {
                     setCaptured(null);
                     setScanResult(null);
+                    setScanPreview(null);
+                    setScanPreviewUnavailable(false);
                     setScanError(null);
                   }}
                 >

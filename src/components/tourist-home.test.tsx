@@ -70,14 +70,23 @@ describe("TouristHome original homepage layout", () => {
       "data:image/jpeg;base64,dGVzdA==",
     );
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:artifact-test");
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) =>
-      Response.json({
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
+      if (requestBody.preview) {
+        return Response.json({
+          ok: true,
+          previewAvailable: true,
+          visualDescription: "A carved stone statue.",
+        });
+      }
+      return Response.json({
         ok: true,
         analysis: "A first visual observation from the uploaded artifact photo.",
         identificationStatus: "confirmed",
         matchedArtifact: {
           name: "Statue of Nephthys",
           location: "Mummification Museum, Luxor",
+          period: "Ptolemaic Period",
           url: "https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/",
           description: "English museum description.",
         },
@@ -89,10 +98,15 @@ describe("TouristHome original homepage layout", () => {
           url: "https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/",
           snippet: "English museum description.",
           trusted: true,
+        }, {
+          title: "Wikipedia",
+          source: "Wikipedia",
+          url: "https://en.wikipedia.org/wiki/Nephthys",
+          trusted: false,
         }],
-        confidenceByField: { identity: "low", place: "low", period: "low" },
-      }),
-    );
+        confidenceByField: { identity: "high", place: "medium", period: "medium" },
+      });
+    });
     vi.stubGlobal("Image", TestImage);
     vi.stubGlobal("fetch", fetchMock);
 
@@ -111,12 +125,14 @@ describe("TouristHome original homepage layout", () => {
 
     expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();
     expect(cameraCaptureInput).toHaveValue("");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("Statue of Nephthys")).toBeInTheDocument();
+    expect(await screen.findByText("Mummification Museum, Luxor")).toBeInTheDocument();
+    expect(await screen.findByText("Ptolemaic Period")).toBeInTheDocument();
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
     expect(requestBody.originalImage).toBe("data:image/jpeg;base64,cGhvdG8=");
-    expect(screen.queryByText("Statue of Nephthys")).not.toBeInTheDocument();
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
-    expect(screen.queryByText("Mummification Museum, Luxor")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Wikipedia" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "المصادر" })).toBeInTheDocument();
     const sourceLink = document.querySelector(
       'a[href="https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/"]',
@@ -125,6 +141,72 @@ describe("TouristHome original homepage layout", () => {
     expect(sourceLink).toHaveTextContent("Ministry of Tourism and Antiquities");
     expect(await screen.findByRole("link", { name: /Ministry of Tourism and Antiquities/ }))
       .toBeInTheDocument();
+  });
+
+  it("shows a clearly unverified visual preview while the source search continues", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:quick-preview-test");
+    let resolveFullScan!: (response: Response) => void;
+    const fullScan = new Promise<Response>((resolve) => {
+      resolveFullScan = resolve;
+    });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
+      return requestBody.preview
+        ? Response.json({
+            ok: true,
+            previewAvailable: true,
+            visualDescription: "Stone relief with carved figures.",
+          })
+        : fullScan;
+    });
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "artifact.jpg", { type: "image/jpeg" })] },
+    });
+
+    expect(await screen.findByText("وصف بصري أولي (غير مؤكد)")).toBeInTheDocument();
+    expect(screen.getByText("Stone relief with carved figures.")).toBeInTheDocument();
+    expect(screen.getByText(/مش تحديد للاسم أو المكان/)).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+
+    resolveFullScan(Response.json({
+      ok: true,
+      identificationStatus: "unverified",
+      analysis: "1. ما الذي نراه؟\nالوصف: نقش حجري عليه شخصيتان.",
+      sources: [],
+    }));
+    expect(await screen.findByText("نقش حجري عليه شخصيتان.")).toBeInTheDocument();
   });
 
   it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {
@@ -150,24 +232,33 @@ describe("TouristHome original homepage layout", () => {
       "data:image/jpeg;base64,dGVzdA==",
     );
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:hieroglyph-tip-test");
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
-      ok: true,
-      identificationStatus: "probable",
-      hieroglyphsNeedCloseup: true,
-      analysis: [
-        "1. ما الذي نراه؟\nنقش على جدار أثري.",
-        "2. الموقع\nوادي الملوك.",
-        "3. القصة والخلفية التاريخية\nيوثق النقش مشهد تقديم القرابين.",
-        "4. أهم ما يميزها\nعلامات واضحة في أعلى الجدار.",
-      ].join("\n\n"),
-      sources: [{
-        title: "Official monuments archive",
-        source: "Official monuments archive",
-        url: "https://egymonuments.gov.eg/ar/monuments/example/",
-        trusted: true,
-      }],
-      confidenceByField: { identity: "medium", place: "medium", inscription: "low", translation: "low" },
-    }));
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
+      return requestBody.preview
+        ? Response.json({
+            ok: true,
+            previewAvailable: true,
+            visualDescription: "A wall with carved signs.",
+          })
+        : Response.json({
+            ok: true,
+            identificationStatus: "probable",
+            hieroglyphsNeedCloseup: true,
+            analysis: [
+              "1. ما الذي نراه؟\nنقش على جدار أثري.",
+              "2. الموقع\nوادي الملوك.",
+              "3. القصة والخلفية التاريخية\nيوثق النقش مشهد تقديم القرابين.",
+              "4. أهم ما يميزها\nعلامات واضحة في أعلى الجدار.",
+            ].join("\n\n"),
+            sources: [{
+              title: "Official monuments archive",
+              source: "Official monuments archive",
+              url: "https://egymonuments.gov.eg/ar/monuments/example/",
+              trusted: true,
+            }],
+            confidenceByField: { identity: "medium", place: "medium", inscription: "low", translation: "low" },
+          });
+    });
     class TestImageData {
       constructor(
         public readonly data: Uint8ClampedArray,
@@ -191,8 +282,8 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
     });
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).mode).toBe("hieroglyphs");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).mode).toBe("hieroglyphs");
     expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
       .toBeInTheDocument();
     expect(await screen.findByText("يوثق النقش مشهد تقديم القرابين.")).toBeInTheDocument();
@@ -244,13 +335,13 @@ describe("TouristHome original homepage layout", () => {
       },
       researchCandidate: {
         name: "قطعة غير مطابقة للصورة",
-        url: "https://museum.example/object/123",
-        sourceBacked: true,
+        url: "https://egymonuments.gov.eg/ar/collections/object-123/",
+        sourceBacked: false,
       },
       sources: [{
         title: "Museum catalogue",
         source: "Museum catalogue",
-        url: "https://museum.example/object/123",
+        url: "https://egymonuments.gov.eg/ar/collections/object-123/",
         trusted: true,
       }],
       confidenceByField: { identity: "low", place: "low", period: "low" },
@@ -273,7 +364,7 @@ describe("TouristHome original homepage layout", () => {
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
     expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();
     expect(screen.queryByText(/الأقصر/)).not.toBeInTheDocument();
-    expect(document.querySelector('a[href="https://museum.example/object/123"]'))
+    expect(document.querySelector('a[href="https://egymonuments.gov.eg/ar/collections/object-123/"]'))
       .toBeInTheDocument();
   });
 });
