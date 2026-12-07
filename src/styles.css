@@ -775,6 +775,8 @@ body {
 }
 .egypt-scanner-modal {
   width: min(620px, 100%);
+  min-width: 0;
+  max-width: 100%;
   max-height: calc(100dvh - 36px);
   overflow-y: auto;
   overscroll-behavior: contain;
