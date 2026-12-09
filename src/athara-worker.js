@@ -443,7 +443,19 @@ function parseVisionObservation(rawVisual) {
     try {
       const parsed = JSON.parse(jsonText);
       if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-        return cleanVisionObservation(parsed);
+        const normalized = {
+          ...parsed,
+          visualDescription: parsed.visual_description ?? parsed.visualDescription,
+          visibleText: parsed.visible_text ?? parsed.visibleText,
+          printedLabels: parsed.visible_text ?? parsed.printedLabels,
+          symbols: parsed.hieroglyph_signs_visible ?? parsed.symbols,
+          searchTerms: parsed.search_queries ?? parsed.searchTerms,
+          uncertainties: parsed.uncertainties,
+          possibilities: parsed.uncertainties,
+          objectType: parsed.image_type ?? parsed.objectType,
+          sceneDescription: parsed.visual_description ?? parsed.sceneDescription,
+        };
+        return cleanVisionObservation(normalized);
       }
     } catch {
       // Salvage completed fields from a response truncated before valid JSON could be formed.
@@ -452,6 +464,12 @@ function parseVisionObservation(rawVisual) {
 
   const observation = {};
   const fields = [
+    "image_type",
+    "visual_description",
+    "visible_text",
+    "hieroglyph_signs_visible",
+    "search_queries",
+    "uncertainties",
     "visualDescription",
     "sceneDescription",
     "objectType",
@@ -513,7 +531,16 @@ function parseVisionObservation(rawVisual) {
     }
     observation[field] = decodePartialJsonString(rawVisual.slice(valueStart + 1, valueEnd));
   }
-  return cleanVisionObservation(observation);
+  return cleanVisionObservation({
+    ...observation,
+    visualDescription: observation.visual_description ?? observation.visualDescription,
+    visibleText: observation.visible_text ?? observation.visibleText,
+    printedLabels: observation.visible_text ?? observation.printedLabels,
+    symbols: observation.hieroglyph_signs_visible ?? observation.symbols,
+    searchTerms: observation.search_queries ?? observation.searchTerms,
+    possibilities: observation.uncertainties ?? observation.possibilities,
+    objectType: observation.image_type ?? observation.objectType,
+  });
 }
 
 function hasUsableVisionObservation(observation, mode) {
@@ -4171,6 +4198,11 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         mode === "hieroglyphs"
           ? `${visionPrompt}\n\nSIGN-BY-SIGN ACCURACY: The earlier permission to use internal knowledge allows only a tentative reading, never a verified translation. If the inscription is not legible or no reliable reference supports a reading, leave transliteration and translation empty and explain the limitation. Add "signAnalysis" as a string in the requested language: discuss each clearly visible sign separately, give its conventional value or depicted subject only when identifiable, distinguish phonetic value from determinative/logogram use, and label any uncertain identification. Do not invent a story for an isolated sign; explain its attested role only when context supports it. For rotated or oblique photographs, consider plausible reading directions but do not force a reading.\n\nBOOK-PAGE AND MURAL PRIORITY: If the image is a printed book/page or modern reproduction, distinguish page text, illustration, and surrounding photograph. Describe a colored tomb-wall or temple-wall scene as a scene/painting, not as a real excavation or standalone hieroglyph line. Inspect each figure left to right: crown, head, skin color, arms, objects, offering vessels, cartouches, and clothing.\n\nHOREMHEB-OSIRIS SCENE: If the left figure is green-skinned and wrapped, wears an Atef crown, and holds a crook and flail, and the right figure wears nemes or royal striped attire and presents vessels with royal cartouches visible, set identity to \"مشهد حورمحب أمام أوزيريس — مقبرة حورمحب KV57 احتمالية\". Describe the left figure as Osiris and the right figure as Horemheb as a well-supported visual interpretation. Explain the offering context and small vessels. State KV57 as probable, not confirmed, unless the exact cartouche or direct reference match proves it. Never replace evidence with guesses of Dendera, Edfu, or Luxor. If place is not directly proven, leave place empty and identify the general type as a funerary temple/tomb scene.`
           : `${visionPrompt}\n\nANGLE ROBUSTNESS: The photograph may show an artifact from the side, at an oblique angle, rotated, partially occluded, or as a page/screen image. Describe visible distinguishing features from the available view; do not infer a precise identity from generic shape or style. If the angle hides unique details, give the broad object type and state what additional view would help rather than guessing.\n\nTRIAD RULE: If exactly three Egyptian statuettes stand together, inspect each figure separately. Do not call all three gods or describe only a generic central figure. Compare headdresses: Atef crown, solar disk, cow-horns, double feathers, uraeus, crown of Upper/Lower Egypt, nemes, and individual attributes. Compare gender and hand poses. A central seated or standing figure with a winged figure? Identify only with multiple clear cues. Common triads include Osiris-Isis-Horus and Osiris-Nephtys-Horus, but do not choose a name from similar gold color or group count alone. If identity is not uniquely supported, set identity empty and give visually specific possibilities separated by \"—\". Add "identityEvidence" with the exact crowns/hand/pose evidence. Never claim that a gold finish proves solid gold.`;
+      const groundedDescriptionPrompt =
+        `Return ONLY JSON for the visual-description stage. Use exactly these keys:\n` +
+        `{"image_type":"artifact | relief_or_inscription | book_page | site_or_monument | scene | other","visual_description":"objective description: object type, material only if clearly visible, pose, headdress, symbols, inscriptions, condition","visible_text":"verbatim readable text with language, or empty","hieroglyph_signs_visible":["only clearly identified signs with Gardiner code if sure"],"search_queries":["3 to 5 short English visual search queries"],"uncertainties":["what cannot be told from the image"]}\n` +
+        `Do not name a specific artifact, deity, king, museum, material, size, age, or location unless it is literally written in the image. Do not infer solid gold. Put identity, location, or age uncertainties in uncertainties. This JSON is objective stage one only; no final identity or source claim belongs here.\n\n` +
+        visualOnlyPrompt;
       const visionAttempts = [];
       const geminiVisionKey = typeof env.SCANNER_GEMINI_API_KEY === "string" ? env.SCANNER_GEMINI_API_KEY.trim() : "";
       const groqVisionKey = typeof env.SCANNER_GROQ_API_KEY === "string" ? env.SCANNER_GROQ_API_KEY.trim() : "";
@@ -4182,7 +4214,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           "\n\n" +
           ICONOGRAPHY_RULES +
           "\n\n" +
-          visualOnlyPrompt +
+          groundedDescriptionPrompt +
           (mode === "objects" ? "\n\nابدأ بوصف السمات المرئية. إذا لم تصل لتطابق مؤكد، اقترح حتى 3 احتمالات بحثية مع قرينة مرئية واضحة لكل احتمال؛ اترك الهوية فارغة ولا تحوّل الاحتمال إلى حقيقة." : "") +
           "\nOutput language: " +
           LANGUAGES[language];

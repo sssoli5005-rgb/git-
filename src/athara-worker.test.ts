@@ -1870,12 +1870,12 @@ describe("ATHARA Cloudflare Worker", () => {
     try {
       const run = vi.fn().mockResolvedValue({
         response: JSON.stringify({
-          visualDescription: "تمثال ظاهر في صفحة مطبوعة من كتاب",
-          printedLabels: printedLabel,
-          identity: "تمثال محتمل للملك خوفو",
-          searchTerms: ["Khufu statue"],
-          keywords: ["تمثال", "ملك"],
-          periodClues: [],
+          image_type: "book_page",
+          visual_description: "تمثال ظاهر في صفحة مطبوعة من كتاب",
+          visible_text: printedLabel,
+          hieroglyph_signs_visible: [],
+          search_queries: ["Khufu statue", "Egyptian statue in printed book"],
+          uncertainties: ["هوية الملك غير مكتوبة بوضوح"],
         }),
       });
       const response = await worker.fetch(
@@ -2360,7 +2360,7 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.visionDiagnostics.enginesCompleted).toBe(3);
     expect(geminiVisionCalls.length).toBeGreaterThanOrEqual(1);
     expect(groqVisionCalls.length).toBeGreaterThanOrEqual(1);
-    expect(body.visualHypotheses).toContain(observation.possibilities[0]);
+    expect(body.visualHypotheses?.[0]).toContain("تمثال نفتيس");
   });
 
   it("uses the configured Groq vision engine for hieroglyph scans without Cloudflare or Gemini", async () => {
@@ -3255,6 +3255,9 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(urls.every((url) => !/vision\.googleapis\.com|serpapi\.com/.test(url))).toBe(true);
     expect(run.mock.calls[0][1].question).toContain("ANGLE ROBUSTNESS");
     expect(run.mock.calls[0][1].question).toContain("TRIAD RULE");
+    expect(run.mock.calls[0][1].question).toContain("hieroglyph_signs_visible");
+    expect(run.mock.calls[0][1].question).toContain("search_queries");
+    expect(run.mock.calls[0][1].question).toContain("Do not name a specific artifact");
     vi.unstubAllGlobals();
   });
 
