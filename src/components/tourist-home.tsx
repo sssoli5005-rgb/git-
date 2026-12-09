@@ -78,6 +78,23 @@ async function blobToBase64DataUrl(blob: Blob, fallbackMime = "image/jpeg"): Pro
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
+function formatVisualDescription(value: unknown, language: string): string {
+  if (typeof value === "string") return value.trim();
+  if (!value || typeof value !== "object") return "";
+  const visual = value as ScanVisualDescription;
+  const labels = language === "ar"
+    ? { type: "نوع الصورة", material: "المادة", symbols: "الرموز", style: "الأسلوب" }
+    : { type: "Visible type", material: "Material", symbols: "Symbols", style: "Style" };
+  return [
+    visual.object_type ? `${labels.type}: ${visual.object_type}` : "",
+    visual.material ? `${labels.material}: ${visual.material}` : "",
+    Array.isArray(visual.symbols) && visual.symbols.length
+      ? `${labels.symbols}: ${visual.symbols.join("، ")}`
+      : "",
+    visual.style ? `${labels.style}: ${visual.style}` : "",
+  ].filter(Boolean).join("\n");
+}
+
 export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const { lang } = useLanguage();
   const c = tourismCopy[lang as keyof typeof tourismCopy] ?? tourismCopy.en;
@@ -340,12 +357,23 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           }
           const sourceAnalysis = data.analysis || "";
           const specialistFallback = [
-            typeof data.visualDescription === "string" ? data.visualDescription.trim() : "",
+            formatVisualDescription(data.visualDescription, lang),
             ...sourceAnalysis
               .split(/\n{2,}/)
-              .map((part) =>
-                part.match(/(?:الوصف|Description)\s*[:：]\s*([\s\S]+)/i)?.[1] || "",
-              )
+              .flatMap((part) => {
+                const description = part.match(/(?:الوصف|Description)\s*[:：]\s*([\s\S]+)/i)?.[1]?.trim();
+                if (description) return [description];
+                if (/^1\.?\s*(ما الذي نراه|What are we seeing)/i.test(part.trim())) {
+                  return [part.replace(/^1\.?\s*(?:ما الذي نراه|What are we seeing)\s*[:：]?\s*/i, "").trim()];
+                }
+                if (/^(?:العلامات المقروءة|Visible text|النص الظاهر|ترجمة النص)/i.test(part.trim())) {
+                  return [part.trim()];
+                }
+                if (/^4\.?\s*(أهم ما يميزها|What makes it special)/i.test(part.trim())) {
+                  return [part.replace(/^4\.?\s*(?:أهم ما يميزها|What makes it special)\s*[:：]?\s*/i, "").trim()];
+                }
+                return [];
+              })
               .filter(Boolean),
           ].filter(Boolean).join("\n\n").trim();
           let analysis = sourceAnalysis;

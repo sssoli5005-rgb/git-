@@ -385,7 +385,7 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(/أظهر تفاصيل بصرية عامة/)).toBeInTheDocument();
+    expect(await screen.findByText(/لوحة من مقبرة رمسيس السادس/)).toBeInTheDocument();
     expect(screen.queryByText(/وادي الملوك/)).not.toBeInTheDocument();
     expect(screen.queryByText(/أسرى من النوبة/)).not.toBeInTheDocument();
     expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
