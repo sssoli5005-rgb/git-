@@ -119,8 +119,12 @@ describe("TouristHome original homepage layout", () => {
     fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
     fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
     const cameraCaptureInput = screen.getByLabelText("افتح الكاميرا");
+    const uploadedFile = new File(["photo"], "artifact.jpg", { type: "image/jpeg" });
+    Object.defineProperty(uploadedFile, "arrayBuffer", {
+      value: async () => new TextEncoder().encode("photo").buffer,
+    });
     fireEvent.change(cameraCaptureInput, {
-      target: { files: [new File(["photo"], "artifact.jpg", { type: "image/jpeg" })] },
+      target: { files: [uploadedFile] },
     });
 
     expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();

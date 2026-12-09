@@ -56,6 +56,28 @@ type ScanArtifactCandidate = {
   similarity?: number;
 };
 
+async function blobToBase64DataUrl(blob: Blob, fallbackMime = "image/jpeg"): Promise<string> {
+  if (typeof blob.arrayBuffer === "function") {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let binary = "";
+    const chunkSize = 0x8000;
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+    }
+    const mime = /^image\/(?:jpeg|png|webp)$/i.test(blob.type)
+      ? blob.type
+      : fallbackMime;
+    return `data:${mime};base64,${btoa(binary)}`;
+  }
+  const bytes = new Uint8Array(await new Response(blob).arrayBuffer());
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const mime = /^image\/(?:jpeg|png|webp)$/i.test(blob.type)
+    ? blob.type
+    : fallbackMime;
+  return `data:${mime};base64,${btoa(binary)}`;
+}
+
 export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const { lang } = useLanguage();
   const c = tourismCopy[lang as keyof typeof tourismCopy] ?? tourismCopy.en;
@@ -607,7 +629,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
   };
 
-  const handleImageFile = (selectedFile: File | undefined, input?: HTMLInputElement) => {
+  const handleImageFile = async (selectedFile: File | undefined, input?: HTMLInputElement) => {
     const resetInput = () => {
       if (input) input.value = "";
     };
@@ -641,23 +663,28 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setScanError(null);
     setIsAnalyzing(false);
     try {
+      if (/^image\/(jpeg|png|webp)$/i.test(selectedFile.type)) {
+        const dataUrl = await blobToBase64DataUrl(selectedFile);
+        resetInput();
+        setCaptured(dataUrl);
+        return;
+      }
       if (
-        /^image\/(jpeg|png|webp)$/i.test(selectedFile.type)
+        typeof createImageBitmap === "function" &&
+        /(?:heic|heif|avif)$/i.test(selectedFile.type || selectedFile.name)
       ) {
-        const reader = new FileReader();
-        reader.onload = () => {
-          resetInput();
-          if (typeof reader.result !== "string") {
-            setScanError(scanCopy.analysisRequestFailed);
-            return;
-          }
-          setCaptured(reader.result);
-        };
-        reader.onerror = () => {
-          resetInput();
-          setScanError(scanCopy.analysisRequestFailed);
-        };
-        reader.readAsDataURL(selectedFile);
+        const bitmap = await createImageBitmap(selectedFile);
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر تجهيز صورة الهاتف للتحليل.");
+        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        bitmap.close();
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+        resetInput();
+        setCaptured(dataUrl);
         return;
       }
       const imageUrl = URL.createObjectURL(selectedFile);
