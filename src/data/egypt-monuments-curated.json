@@ -5,6 +5,8 @@
     {
       "id": "mota-nephthys-statue",
       "title": "Statue of Nephthys",
+      "titleAr": "تمثال نفتيس",
+      "locationAr": "متحف المومياوات، الأقصر",
       "mode": "objects",
       "keywords": [
         "Nephthys",
@@ -27,7 +29,7 @@
         "sarcophagus"
       ],
       "description": "Nephthys, whose name means Mistress of the House, was an important figure in ancient Egyptian funerary beliefs. She and her sister Isis mourned their brother Osiris and became archetypal mourners for the dead. This figure is shown kneeling in the standard mourning position. Nephthys and Isis were often depicted at either end of a coffin or sarcophagus. The statue is most likely connected with this funerary context.",
-      "descriptionAr": "تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.",
+      "descriptionAr": "نفتيس إلهة مصرية قديمة من الأسرة الإلهية؛ هي شقيقة إيزيس وأخت أوزير وربة من ربات الحماية في طقوس الدفن. ارتبطت بصورة الأسى والمساعدة عند مومياء أوزير، وغالبًا ما تظهر إلى جانب إيزيس حارسة للمكان المقدس والتابوت. كان تمثيلها راكعة بوضع الحزن علامة على الحزن الرسمي والحنين، ولها دور في حماية أجزاء الجسم والدعاء بالسلامة للمتوفى. يعود التمثال إلى مجمع المتاحف الجنائزية في الأقصر، ويُعرض في متحف المومياوات.",
       "location": "Mummification Museum, Luxor",
       "museum": "Mummification Museum",
       "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
