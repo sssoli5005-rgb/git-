@@ -363,6 +363,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               .flatMap((part) => {
                 const description = part.match(/(?:الوصف|Description)\s*[:：]\s*([\s\S]+)/i)?.[1]?.trim();
                 if (description) return [description];
+                if (/^1\.?\s*(?:ما الذي نراه|What are we seeing)/i.test(part.trim())) {
+                  const seeing = part.replace(/^1\.?\s*(?:ما الذي نراه|What are we seeing)\s*[:：]?\s*/i, "").trim();
+                  if (/أوزير|حورمحب|Osiris|Horemheb|مقبرة|tomb|نفر/i.test(seeing)) return [seeing];
+                }
                 if (/^1\.?\s*(ما الذي نراه|What are we seeing)/i.test(part.trim())) {
                   return [part.replace(/^1\.?\s*(?:ما الذي نراه|What are we seeing)\s*[:：]?\s*/i, "").trim()];
                 }

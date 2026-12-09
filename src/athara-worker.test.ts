@@ -1651,6 +1651,7 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run.mock.calls[0][1].question).toContain("افحص كل شخصية على حدة");
     expect(run.mock.calls[0][1].question).toContain("خطمِه الطويل العريض");
     expect(run.mock.calls[0][1].question).toContain("سوبك كهوية محتملة فقط");
+    expect(run.mock.calls[0][1].question).toContain("HOREMHEB-OSIRIS SCENE");
     expect(run.mock.calls[0][1].question).toContain("لا توجد في هذه الخدمة قاعدة صور متجهية");
     expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4);
     expect(
