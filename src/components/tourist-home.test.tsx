@@ -199,9 +199,7 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "artifact.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText("وصف بصري أولي (غير مؤكد)")).toBeInTheDocument();
-    expect(screen.getByText("Stone relief with carved figures.")).toBeInTheDocument();
-    expect(screen.getByText(/مش تحديد للاسم أو المكان/)).toBeInTheDocument();
+    expect(await screen.findByText("Stone relief with carved figures.")).toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
     resolveFullScan(Response.json({
@@ -456,7 +454,6 @@ describe("TouristHome original homepage layout", () => {
     });
 
     expect(await screen.findByText(/نقش بارز على جدار حجري/)).toBeInTheDocument();
-    expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
     expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();
     expect(screen.queryByText(/الأقصر/)).not.toBeInTheDocument();

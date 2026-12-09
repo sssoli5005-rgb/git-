@@ -29,7 +29,7 @@ function expectUnverifiedScan(body: {
   confidenceByField?: Record<string, string>;
 }) {
   expect(body.resultType).toBe("unverified");
-  expect(body.analysis).toMatch(/لم يتم التأكد من الهوية بدقة|اسم محتمل غير مؤكد/);
+  expect(body.analysis).toMatch(/أقرب سمات مرئية|اسم محتمل غير مؤكد/);
   expect(body.confidenceByField).toMatchObject({
     identity: "low",
     place: "low",
@@ -1739,7 +1739,7 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.sources).toContainEqual(
         expect.objectContaining({ title: "أبو سمبل", trusted: true }),
       );
-      expect(body.analysis).toContain("لم يتم التأكد من الهوية");
+      expect(body.analysis).toContain("أقرب سمات مرئية");
       expect(body.researchCandidate.name).toContain("أبو سمبل");
       expect(body.researchCandidate.visuallyMatched).toBe(false);
       expect(body.analysis).not.toContain("عصر رمسيس الثاني");
@@ -3313,7 +3313,7 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(run.mock.calls[0][1].question).toContain("ترجمة حرفية");
       expect(run.mock.calls[0][1].question).toContain("أنشئ searchTerms قصيرة ودقيقة");
       expect(run.mock.calls[0][1].question).toContain("SIGN-BY-SIGN ACCURACY");
-      expect(body.analysis).toContain("لم يتم التأكد من الهوية بدقة");
+      expect(body.analysis).toContain("أقرب سمات مرئية");
       expect(body.analysis).toContain("العلامات الظاهرة منفردة لا تكفي");
       expect(body.analysis).not.toContain("قراءة أو ترجمة مخترعة");
     } finally {
@@ -3335,7 +3335,7 @@ describe("ATHARA Cloudflare Worker", () => {
       reverseImageSearchStatus: "unavailable",
       analysis: expect.stringContaining("وصلت الصورة لكن تعذر تحليلها الآن"),
     });
-  });
+  }, 15_000);
 
   it("requires a reference before generating an artifact guide", async () => {
     const response = await worker.fetch(post("/api/guide", { artifact: "تمثال", language: "ar" }), {

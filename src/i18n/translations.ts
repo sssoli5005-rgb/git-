@@ -797,7 +797,7 @@ export const scannerResultCopy = {
     showReferences: "المصادر",
     confirmedStatus: "تم التعرف على الأثر بنجاح",
     probableStatus: "الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي",
-    unverifiedStatus: "لم يتم تأكيد هوية القطعة",
+    unverifiedStatus: "",
     previewTitle: "وصف بصري أولي (غير مؤكد)",
     previewDisclaimer: "ده وصف سريع لما يظهر، مش تحديد للاسم أو المكان. جارٍ التحقق من مراجع موثوقة.",
     previewUnavailable: "المعاينة السريعة غير متاحة هذه المرة؛ جارٍ استكمال البحث عن مراجع موثوقة.",
@@ -807,7 +807,7 @@ export const scannerResultCopy = {
     storyLabel: "التفاصيل التاريخية",
     translationUnavailable: "تعذرت ترجمة بطاقة الأثر؛ النص التالي معروض بلغة المصدر.",
     hieroglyphsCloseupTip: "لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة لسطر الكتابة؛ الصورة الواسعة قد لا تكفي لقراءة العلامات.",
-    notIdentified: "لم أستطع تحديد القطعة من الصورة؛ لا توجد حتى الآن مطابقة بصرية موثوقة تؤكد اسمها أو مكانها.",
+    notIdentified: "",
     visualReadingUnavailable: "أظهر تفاصيل بصرية عامة، وتحتاج القراءة الدقيقة إلى صورة أقرب.",
   },
   en: {

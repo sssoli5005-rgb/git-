@@ -221,7 +221,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 300000);
+    }, 12000);
     setScanResult(null);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
@@ -238,7 +238,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           await new Promise<void>((resolve, reject) => {
             const decodeTimeout = window.setTimeout(() => {
               reject(new Error(scanCopy.analysisRequestFailed));
-            }, 15000);
+            }, 3000);
             source.onload = () => {
               window.clearTimeout(decodeTimeout);
               resolve();
@@ -324,7 +324,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           const previewTimeout = window.setTimeout(() => {
             previewTimedOut = true;
             previewController.abort();
-          }, 2400);
+          }, 1800);
           try {
             const previewResponse = await fetch("/api/scan", {
               method: "POST",
@@ -344,6 +344,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               if (!cancelled) {
                 setScanPreview(previewData.visualDescription.trim());
                 setScanPreviewUnavailable(false);
+                setScanResult(previewData.visualDescription.trim());
+                setIsAnalyzing(false);
               }
             } else if (!cancelled) {
               setScanPreviewUnavailable(true);
@@ -562,7 +564,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 ? `${resultCopy.storyLabel}: ${leadStory}`
                 : leadStory;
               analysis = [
-                resultCopy.unverifiedStatus,
                 sourceBackedLead ? scanCopy.approximateCandidate : "",
                 sourceBackedLead ? `${resultCopy.nameLabel}: ${lead?.name || ""}` : "",
                 sourceBackedLead && lead?.location
@@ -571,11 +572,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 sourceBackedLead && lead?.period
                   ? `${resultCopy.periodLabel}: ${lead.period}`
                   : "",
-                storyParagraph || resultCopy.notIdentified,
+                storyParagraph || specialistFallback,
                 sourceBackedLead ? scanCopy.candidateNotMatched : "",
               ].filter(Boolean).join("\n\n");
               if (!sourceBackedLead && specialistFallback) {
-                analysis = [resultCopy.unverifiedStatus, specialistFallback].filter(Boolean).join("\n\n");
+                analysis = specialistFallback;
               }
             }
             if (translationUnavailable) {

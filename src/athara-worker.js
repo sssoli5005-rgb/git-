@@ -3091,8 +3091,8 @@ function scanConfidence(observation, mode) {
 
 function scanOutputLabels(language) {
   const labels = {
-    ar: ["1. ما الذي نراه؟", "2. الموقع", "3. القصة والخلفية التاريخية", "4. أهم ما يميزها", "5. معلومات إضافية", "6. المصادر", "لم يتم التأكد من الهوية بدقة. احتمالات أولية تحتاج إلى مطابقة:"],
-    en: ["1. What are we seeing?", "2. Location", "3. Story and historical background", "4. What makes it special?", "5. Additional information", "6. Sources", "The identity could not be confirmed. Initial candidates to verify:"],
+    ar: ["1. ما الذي نراه؟", "2. الموقع", "3. القصة والخلفية التاريخية", "4. أهم ما يميزها", "5. معلومات إضافية", "6. المصادر", "أقرب سمات مرئية؛ احتمالات للبحث والتطابق:"],
+    en: ["1. What are we seeing?", "2. Location", "3. Story and historical background", "4. What makes it special?", "5. Additional information", "6. Sources", "Closest visible features; candidates for visual matching:"],
     fr: ["1. Que voyons-nous ?", "2. Lieu", "3. Histoire et contexte", "4. Ce qui la rend unique", "5. Informations complémentaires", "6. Sources", "L’identité n’a pas été confirmée. Premières possibilités à vérifier :"],
     de: ["1. Was sehen wir?", "2. Standort", "3. Geschichte und Hintergrund", "4. Besonderheiten", "5. Zusatzinformationen", "6. Quellen", "Die Identität ist nicht bestätigt. Erste Möglichkeiten zur Überprüfung:"],
     es: ["1. ¿Qué vemos?", "2. Ubicación", "3. Historia y contexto", "4. Qué la hace especial", "5. Información adicional", "6. Fuentes", "La identidad no está confirmada. Posibilidades iniciales por verificar:"],
