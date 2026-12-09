@@ -3254,6 +3254,7 @@ describe("ATHARA Cloudflare Worker", () => {
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(urls.every((url) => !/vision\.googleapis\.com|serpapi\.com/.test(url))).toBe(true);
     expect(run.mock.calls[0][1].question).toContain("ANGLE ROBUSTNESS");
+    expect(run.mock.calls[0][1].question).toContain("TRIAD RULE");
     vi.unstubAllGlobals();
   });
 

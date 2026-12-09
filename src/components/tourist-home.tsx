@@ -39,6 +39,9 @@ type ScanVisualDescription = {
   style?: string;
   possible_location?: string;
   visualDescription?: string;
+  identity?: string;
+  identityEvidence?: string;
+  possibilities?: string[];
   printedLabels?: string;
   printedTextTranslation?: string;
   visibleText?: string;
@@ -99,6 +102,7 @@ function formatVisualDescription(value: unknown, language: string): string {
         symbols: "الرموز",
         style: "الأسلوب",
         description: "الوصف البصري",
+        identity: "الترشيح البصري",
         labels: "النص المطبوع",
         printedTranslation: "ترجمة النص المطبوع",
         visibleText: "العلامات المقروءة",
@@ -115,6 +119,7 @@ function formatVisualDescription(value: unknown, language: string): string {
         symbols: "Symbols",
         style: "Style",
         description: "Visual description",
+        identity: "Visual identification",
         labels: "Printed text",
         printedTranslation: "Printed text translation",
         visibleText: "Readable signs",
@@ -133,6 +138,10 @@ function formatVisualDescription(value: unknown, language: string): string {
       : "",
     visual.style ? `${labels.style}: ${visual.style}` : "",
     visual.visualDescription ? `${labels.description}: ${visual.visualDescription}` : "",
+    visual.identity ? `${labels.identity}: ${visual.identity}` : "",
+    Array.isArray(visual.possibilities) && visual.possibilities.length
+      ? `${labels.identity}: ${visual.possibilities.join("؛ ")}`
+      : "",
     visual.scriptType ? `${labels.script}: ${visual.scriptType}` : "",
     visual.printedLabels ? `${labels.labels}: ${visual.printedLabels}` : "",
     visual.printedTextTranslation ? `${labels.printedTranslation}: ${visual.printedTextTranslation}` : "",
@@ -408,9 +417,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           const sourceAnalysis = data.analysis || "";
           const specialistFallback = [
             formatVisualDescription(data.visualDescription, lang),
-            ...sourceAnalysis
-              .split(/\n{2,}/)
-              .flatMap((part) => {
+            ...(typeof data.visualDescription === "object"
+              ? []
+              : sourceAnalysis
+                .split(/\n{2,}/)
+                .flatMap((part) => {
                 const description = part.match(/(?:الوصف|Description)\s*[:：]\s*([\s\S]+)/i)?.[1]?.trim();
                 if (description) return [description];
                 if (/^1\.?\s*(?:ما الذي نراه|What are we seeing)/i.test(part.trim())) {
@@ -428,7 +439,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 }
                 return [];
               })
-              .filter(Boolean),
+              .filter(Boolean)),
           ].filter(Boolean).join("\n\n").trim();
           let analysis = sourceAnalysis;
           let localizedOfficialGuide = data.localizedDescription?.trim() || "";

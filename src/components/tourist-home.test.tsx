@@ -455,7 +455,7 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(/نقش بارز يعرض مشهد تقديم القرابين/)).toBeInTheDocument();
+    expect(await screen.findByText(/نقش بارز على جدار حجري/)).toBeInTheDocument();
     expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
     expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();
