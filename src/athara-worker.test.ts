@@ -3751,7 +3751,7 @@ describe("ATHARA Cloudflare Worker", () => {
           objectNumber: "TEST-001",
         },
       });
-      expect(body.visualMatchMethod).toContain("Cloudflare Workers AI");
+      expect(body.visualMatchMethod).toContain("Cloudflare multimodal embeddings");
       expect(aiRun).toHaveBeenCalledWith(
         "@cf/mistralai/mistral-small-3.1-24b-instruct",
         expect.objectContaining({ messages: expect.any(Array) }),
