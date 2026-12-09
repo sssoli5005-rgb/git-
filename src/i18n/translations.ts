@@ -1006,8 +1006,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "المقارنة البصرية مع صور المتاحف غير متاحة حاليًا؛ لا يمكن تأكيد اسم القطعة أو مكانها من نتائج البحث بالكلمات وحدها.",
     reverseImageSearchNoMatch: "لم يظهر تطابق بصري يتجاوز حدّ الثقة. الروابط المرتبطة بكلمات الصورة مراجع مساعدة فقط، وليست إثباتًا لهوية القطعة.",
     reverseImageSearchFailed: "تعذّرت مقارنة الصورة بصور المتاحف في هذه المحاولة. الروابط النصية في المصادر لا تثبت هوية القطعة أو مكانها.",
-    analysisTimeout:
-      "التحليل أخذ وقت أطول من المتوقع. جرّب صورة أصغر أو أوضح، وبعدها اضغط حاول تاني.",
     analysisRequestFailed: "تعذّر تحليل الصورة في هذه المحاولة. تحقق من الاتصال وجرّب صورة أوضح.",
     visualObjectType: "نوع القطعة",
     visualMaterial: "الخامة",
@@ -1057,8 +1055,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "Reverse-image search is not configured; the following is a visual observation, not a confirmed identification.",
     reverseImageSearchNoMatch: "No match passed the threshold; closest candidates remain uncertain.",
     reverseImageSearchFailed: "Reverse-image search could not be completed; the following is a visual observation, not a confirmed identification.",
-    analysisTimeout:
-      "The analysis took longer than 5 minutes. Try a smaller or clearer image, then try again.",
     analysisRequestFailed: "Image analysis failed this time. Check your connection and try a clearer photo.",
     visualObjectType: "Object type",
     visualMaterial: "Material",
@@ -1108,8 +1104,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "La recherche inversée d’image n’est pas configurée ; la suite est une observation visuelle, pas une identification confirmée.",
     reverseImageSearchNoMatch: "Aucun résultat ne dépasse le seuil ; rien n’est confirmé.",
     reverseImageSearchFailed: "La recherche inversée d’image a échoué ; la suite est une observation visuelle, pas une identification confirmée.",
-    analysisTimeout:
-      "L’analyse a dépassé 5 minutes. Essayez une image plus petite ou plus nette, puis réessayez.",
     analysisRequestFailed: "L’analyse de l’image a échoué. Vérifiez votre connexion et réessayez avec une photo plus nette.",
     visualObjectType: "Type d’objet",
     visualMaterial: "Matériau",
@@ -1159,8 +1153,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "La búsqueda inversa de imágenes no está configurada; lo siguiente es una observación visual, no una identificación confirmada.",
     reverseImageSearchNoMatch: "Ningún candidato superó el umbral; nada queda confirmado.",
     reverseImageSearchFailed: "No se pudo completar la búsqueda inversa; lo siguiente es una observación visual, no una identificación confirmada.",
-    analysisTimeout:
-      "El análisis tardó más de 5 minutos. Prueba con una imagen más pequeña o nítida y vuelve a intentarlo.",
     analysisRequestFailed: "No se pudo analizar la imagen. Comprueba la conexión e inténtalo con una foto más nítida.",
     visualObjectType: "Tipo de objeto",
     visualMaterial: "Material",
@@ -1210,8 +1202,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "La ricerca inversa delle immagini non è configurata; quanto segue è un’osservazione visiva, non un’identificazione confermata.",
     reverseImageSearchNoMatch: "Nessun risultato supera la soglia; nulla è confermato.",
     reverseImageSearchFailed: "La ricerca inversa delle immagini non è riuscita; quanto segue è un’osservazione visiva, non un’identificazione confermata.",
-    analysisTimeout:
-      "L’analisi ha superato i 5 minuti. Prova con un’immagine più piccola o nitida, poi riprova.",
     analysisRequestFailed: "Impossibile analizzare l’immagine. Controlla la connessione e riprova con una foto più nitida.",
     visualObjectType: "Tipo di oggetto",
     visualMaterial: "Materiale",
@@ -1261,8 +1251,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "Die Rückwärtssuche nach Bildern ist nicht eingerichtet; das Folgende ist eine visuelle Beobachtung, keine bestätigte Identifikation.",
     reverseImageSearchNoMatch: "Kein Treffer überschritt den Schwellenwert; nichts ist bestätigt.",
     reverseImageSearchFailed: "Die Rückwärtssuche nach Bildern konnte nicht abgeschlossen werden; das Folgende ist eine visuelle Beobachtung, keine bestätigte Identifikation.",
-    analysisTimeout:
-      "Die Analyse dauerte länger als 5 Minuten. Versuchen Sie es mit einem kleineren oder schärferen Bild erneut.",
     analysisRequestFailed: "Das Bild konnte nicht analysiert werden. Prüfen Sie die Verbindung und versuchen Sie es mit einem schärferen Foto erneut.",
     visualObjectType: "Objekttyp",
     visualMaterial: "Material",
@@ -1311,8 +1299,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "Обратный поиск по изображению не настроен; далее приведено только визуальное наблюдение, а не подтвержденная идентификация.",
     reverseImageSearchNoMatch: "Ни один вариант не достиг порога; совпадение не подтверждено.",
     reverseImageSearchFailed: "Не удалось выполнить обратный поиск по изображению; далее приведено только визуальное наблюдение, а не подтвержденная идентификация.",
-    analysisTimeout:
-      "Анализ занял больше 5 минут. Попробуйте изображение меньшего размера или более четкое и повторите попытку.",
     analysisRequestFailed: "Не удалось проанализировать изображение. Проверьте подключение и попробуйте более четкое фото.",
     visualObjectType: "Тип предмета",
     visualMaterial: "Материал",
@@ -1360,8 +1346,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "画像の逆検索が設定されていません。以下は視覚的な観察であり、確定した識別ではありません。",
     reverseImageSearchNoMatch: "信頼度の基準を超える候補はありません。類似候補は未確認です。",
     reverseImageSearchFailed: "画像の逆検索を完了できませんでした。以下は視覚的な観察であり、確定した識別ではありません。",
-    analysisTimeout:
-      "分析に5分以上かかりました。小さい画像または鮮明な画像を使って、もう一度お試しください。",
     analysisRequestFailed: "画像を分析できませんでした。接続を確認し、より鮮明な写真でもう一度お試しください。",
     visualObjectType: "種類",
     visualMaterial: "素材",
@@ -1408,8 +1392,6 @@ export const scannerCopy = {
     reverseImageSearchUnavailable: "尚未配置图片反向搜索；以下仅为视觉观察，并非已确认的识别结果。",
     reverseImageSearchNoMatch: "没有结果达到置信阈值；相近结果仍未确认。",
     reverseImageSearchFailed: "图片反向搜索未能完成；以下仅为视觉观察，并非已确认的识别结果。",
-    analysisTimeout:
-      "分析超过了 5 分钟。请尝试使用更小或更清晰的图片后重试。",
     analysisRequestFailed: "图像分析失败。请检查网络连接，并尝试使用更清晰的照片。",
     visualObjectType: "器物类型",
     visualMaterial: "材质",

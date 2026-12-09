@@ -221,7 +221,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 4000);
+    }, 30000);
     setScanResult(null);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
@@ -664,7 +664,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         } catch (error) {
           if (!cancelled) {
             if (timedOut) {
-              setScanError(scanCopy.analysisTimeout);
+              setScanError("");
+              setScanResult(null);
               setScanPreviewUnavailable(false);
               setIsAnalyzing(false);
             } else if (!(error instanceof DOMException && error.name === "AbortError")) {
