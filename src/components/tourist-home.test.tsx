@@ -206,10 +206,8 @@ describe("TouristHome original homepage layout", () => {
       analysis: "1. ما الذي نراه؟\nالوصف: نقش حجري عليه شخصيتان.\n\n3. القصة والخلفية التاريخية\nقصة غير موثقة.",
       sources: [],
     }));
-    expect(await screen.findByText(
-      "لم أستطع تحديد القطعة من الصورة؛ لا توجد حتى الآن مطابقة بصرية موثوقة تؤكد اسمها أو مكانها.",
-    )).toBeInTheDocument();
-    expect(screen.queryByText(/نقش حجري عليه شخصيتان/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/نقش حجري عليه شخصيتان/)).toBeInTheDocument();
+    expect(screen.queryByText(/لم أستطع تحديد القطعة من الصورة/)).not.toBeInTheDocument();
     expect(screen.queryByText(/قصة غير موثقة/)).not.toBeInTheDocument();
   });
 
@@ -383,10 +381,9 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(/لم أستطع تحديد القطعة من الصورة/)).toBeInTheDocument();
+    expect(await screen.findByText(/أظهر تفاصيل بصرية عامة/)).toBeInTheDocument();
     expect(screen.queryByText(/وادي الملوك/)).not.toBeInTheDocument();
     expect(screen.queryByText(/أسرى من النوبة/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/آمون يحمي الملك/)).not.toBeInTheDocument();
     expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
       .toBeInTheDocument();
   });
@@ -454,8 +451,7 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "wall.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(/لم أستطع تحديد القطعة من الصورة/)).toBeInTheDocument();
-    expect(screen.queryByText(/مشهد تقديم القرابين/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/نقش بارز يعرض مشهد تقديم القرابين/)).toBeInTheDocument();
     expect(screen.getByText("لم يتم تأكيد هوية القطعة")).toBeInTheDocument();
     expect(screen.queryByText("قطعة غير مطابقة للصورة")).not.toBeInTheDocument();
     expect(screen.queryByText(/معبد الكرنك/)).not.toBeInTheDocument();

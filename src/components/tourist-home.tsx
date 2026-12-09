@@ -317,6 +317,15 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             );
           }
           const sourceAnalysis = data.analysis || "";
+          const specialistFallback = [
+            typeof data.visualDescription === "string" ? data.visualDescription.trim() : "",
+            ...sourceAnalysis
+              .split(/\n{2,}/)
+              .map((part) =>
+                part.match(/(?:الوصف|Description)\s*[:：]\s*([\s\S]+)/i)?.[1] || "",
+              )
+              .filter(Boolean),
+          ].filter(Boolean).join("\n\n").trim();
           let analysis = sourceAnalysis;
           let localizedOfficialGuide = data.localizedDescription?.trim() || "";
           let translationUnavailable = false;
@@ -450,6 +459,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 storyParagraph || resultCopy.notIdentified,
                 sourceBackedLead ? scanCopy.candidateNotMatched : "",
               ].filter(Boolean).join("\n\n");
+              if (!sourceBackedLead && specialistFallback) {
+                analysis = [resultCopy.unverifiedStatus, specialistFallback].filter(Boolean).join("\n\n");
+              }
             }
             if (translationUnavailable) {
               analysis = [analysis, resultCopy.translationUnavailable].filter(Boolean).join("\n\n");
@@ -487,7 +499,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               referenceStory
                 ? `${resultCopy.storyLabel}: ${extractScannerStory(referenceStory) || referenceStory}`
                 : "",
-              referenceIsSupported ? "" : resultCopy.notIdentified,
+              referenceIsSupported ? "" : (specialistFallback || resultCopy.visualReadingUnavailable),
             ].filter(Boolean).join("\n\n");
           }
           if (scanMode === "hieroglyphs" &&

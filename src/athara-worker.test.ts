@@ -558,12 +558,12 @@ describe("ATHARA Cloudflare Worker", () => {
         identificationStatus: "confirmed",
         reverseImageSearchStatus: "match",
         matchedArtifact: {
-          name: "Statue of Nephthys",
+          name: "تمثال نفتيس",
           museum: "Mummification Museum",
-          location: "Mummification Museum, Luxor",
+          location: "متحف المومياوات، الأقصر",
           similarity: 1,
         },
-        localizedDescription: "تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.",
+        localizedDescription: "نفتيس إلهة مصرية قديمة من الأسرة الإلهية؛ هي شقيقة إيزيس وأخت أوزير وربة من ربات الحماية في طقوس الدفن. ارتبطت بصورة الأسى والمساعدة عند مومياء أوزير، وغالبًا ما تظهر إلى جانب إيزيس حارسة للمكان المقدس والتابوت. كان تمثيلها راكعة بوضع الحزن علامة على الحزن الرسمي والحنين، ولها دور في حماية أجزاء الجسم والدعاء بالسلامة للمتوفى. يعود التمثال إلى مجمع المتاحف الجنائزية في الأقصر، ويُعرض في متحف المومياوات.",
       });
       expect(body.sources).toContainEqual(expect.objectContaining({
         url: catalogueUrl,
