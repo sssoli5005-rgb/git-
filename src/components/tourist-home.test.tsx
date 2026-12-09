@@ -200,6 +200,7 @@ describe("TouristHome original homepage layout", () => {
     });
 
     expect(await screen.findByText("Stone relief with carved figures.")).toBeInTheDocument();
+    expect(screen.queryByText("جاري تحليل الصورة تلقائيًا...")).not.toBeInTheDocument();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
 
     resolveFullScan(Response.json({

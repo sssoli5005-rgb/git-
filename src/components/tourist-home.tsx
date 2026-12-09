@@ -1110,7 +1110,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                     : "Capture the inscription or upload a saved image, including a black-and-white book photo."}
               </p>
             )}
-            {isAnalyzing && (
+            {isAnalyzing && !scanPreview && (
               <div ref={scanFeedbackRef} className="egypt-scan-notice">
                 <Sparkles size={18} />
                 <p>
