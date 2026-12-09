@@ -25,7 +25,6 @@ import {
 } from "@/lib/image-enhancement";
 import {
   extractScannerStory,
-  needsOfficialArtifactTranslation,
 } from "@/lib/scanner-language";
 
 type ScanConfidence = Record<string, "high" | "medium" | "low" | "unavailable">;
@@ -137,10 +136,23 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       async () => {
         try {
           const source = new Image();
+          source.decoding = "async";
           await new Promise<void>((resolve, reject) => {
-            source.onload = () => resolve();
-            source.onerror = () => reject(new Error("تعذر فتح الصورة."));
+            const decodeTimeout = window.setTimeout(() => {
+              reject(new Error(scanCopy.analysisRequestFailed));
+            }, 15000);
+            source.onload = () => {
+              window.clearTimeout(decodeTimeout);
+              resolve();
+            };
+            source.onerror = () => {
+              window.clearTimeout(decodeTimeout);
+              reject(new Error("تعذر فتح الصورة."));
+            };
             source.src = captured;
+            void source.decode?.().then(() => resolve()).catch(() => {
+              // The load/error handlers above remain the browser-compatible fallback.
+            }).finally(() => window.clearTimeout(decodeTimeout));
           });
           const sourceWidth = source.naturalWidth;
           const sourceHeight = source.naturalHeight;
@@ -318,16 +330,15 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             data.sourceStory ||
             ""
           ).trim();
-          const shouldTranslateOfficialDescription =
+          const shouldGenerateArtifactGuide =
             !localizedOfficialGuide &&
-            scanMode === "objects" &&
             (data.identificationStatus === "confirmed" ||
               data.identificationStatus === "probable") &&
-            matchedArtifact?.name &&
-            matchedArtifact.url &&
-            trustedMatchSource &&
-            needsOfficialArtifactTranslation(matchedArtifact.url, lang);
-          if (shouldTranslateOfficialDescription) {
+            Boolean(matchedArtifact?.name) &&
+            Boolean(matchedArtifact?.url) &&
+            Boolean(trustedMatchSource) &&
+            Boolean(officialDescription);
+          if (shouldGenerateArtifactGuide) {
             try {
               const guideResponse = await fetch("/api/guide", {
                 method: "POST",
@@ -335,8 +346,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 body: JSON.stringify({
                   artifact: matchedArtifact.name,
                   language: lang,
-                  mode: "official",
+                  mode: "story",
                   reference: officialDescription,
+                  question:
+                    lang === "ar"
+                      ? "اكتب تفاصيل تاريخية وإرشادية أكثر عن هذه القطعة، واشرح من هي الشخصية أو الإلهة إن ظهرت، ودورها، وظروف حياتها أو حكمها أو موتها فقط إذا وردت في المرجع. لا تخترع أحداثًا أو تواريخ أو عادات."
+                      : "Write a more detailed visitor-friendly historical guide for this artifact. Explain who the person or deity is, their role, and their reign or death only when those facts are supported by the reference. Do not invent events, dates, or traditions.",
                 }),
                 signal: controller.signal,
               });
@@ -374,7 +389,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
 
             if (isIdentified && artifact?.name && artifactSource) {
               const storySource = localizedOfficialGuide ||
-                (shouldTranslateOfficialDescription
+                (shouldGenerateArtifactGuide
                   ? officialDescription
                   : (data.sourceStory || artifact.description || artifactSource.snippet || ""));
               const story = storySource
@@ -451,7 +466,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             );
             const location = reference?.location || reference?.currentLocation || reference?.museum;
             const referenceStory = referenceIsSupported
-              ? (data.sourceStory || reference?.description || referenceSource?.snippet || "").trim()
+              ? (localizedOfficialGuide ||
+                  data.sourceStory ||
+                  reference?.description ||
+                  referenceSource?.snippet ||
+                  "").trim()
               : "";
             analysis = [
               referenceIsSupported ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
@@ -611,7 +630,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setIsAnalyzing(false);
     try {
       if (
-        selectedFile.size <= 500_000 &&
         /^image\/(jpeg|png|webp)$/i.test(selectedFile.type)
       ) {
         const reader = new FileReader();

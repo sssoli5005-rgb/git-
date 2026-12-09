@@ -236,7 +236,14 @@ describe("TouristHome original homepage layout", () => {
       "data:image/jpeg;base64,dGVzdA==",
     );
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:hieroglyph-tip-test");
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === "/api/guide") {
+        return Response.json({
+          ok: true,
+          answer: "يوثق النقش مشهد تقديم القرابين وتفاصيله مرتبطة بالمنظر الديني القديم.",
+          model: "test-guide",
+        });
+      }
       const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
       return requestBody.preview
         ? Response.json({
@@ -292,8 +299,12 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
     });
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).mode).toBe("hieroglyphs");
+    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toMatchObject({
+      mode: "story",
+      language: "ar",
+    });
     expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
       .toBeInTheDocument();
     expect(await screen.findByText(/يوثق النقش مشهد تقديم القرابين/)).toBeInTheDocument();

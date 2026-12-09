@@ -1414,8 +1414,12 @@ function officialVisualMatchResponse(
   }];
   const exactOfficialFingerprint = officialVisualMatch.engine === "Exact official Ministry image fingerprint";
   const identificationStatus = exactOfficialFingerprint ? "confirmed" : "probable";
-  const matchedName = catalogArtifact.name || item.title;
-  const matchedLocation = catalogArtifact.location || item.location || item.currentLocation || "";
+  const matchedName = language === "ar"
+    ? (String(item.titleAr || "").trim() || catalogArtifact.nameAr || catalogArtifact.name || item.title)
+    : (catalogArtifact.name || item.title);
+  const matchedLocation = language === "ar"
+    ? (String(item.locationAr || "").trim() || catalogArtifact.locationAr || catalogArtifact.location || item.location || item.currentLocation || "")
+    : (catalogArtifact.location || item.location || item.currentLocation || "");
   const confidenceByField = {
     identity: exactOfficialFingerprint ? "high" : "medium",
     place: matchedLocation ? "medium" : "low",
@@ -3722,7 +3726,7 @@ export default {
       const task =
         mode === "official"
           ? "ترجم وصف الكتالوج فقط إلى اللغة المطلوبة ترجمة أمينة، من غير تلخيص أو إعادة تأليف أو إضافة معلومات. حافظ بدقة على نوع القطعة كما يحدده الاسم الرسمي، وعلى أسماء الأشخاص والآلهة والعلاقات بينهم (مثل أخ/أخت)، والضمائر والجنس والعدد والأماكن والتواريخ والنفي ودرجة اليقين. لا تحوّل تمثالًا أو نموذجًا أو تابوتًا إلى مومياء أو نوع آخر. لا تكتب عنوانًا أو اسمًا أو مكان عرض؛ التطبيق يعرض هذه الحقول مباشرة من سجل المتحف. إذا كان تعبير في المصدر ملتبسًا، انقله بصياغة محايدة ولا تخمّن."
-          : "اكتب حكاية إرشادية ممتعة للزائر تشرح أهمية القطعة وتفاصيلها، لكن من غير اختراع أحداث أو حوار أو أساطير. خليك أمين للمرجع.";
+          : "اكتب حكاية إرشادية مفصلة وممتعة للزائر تشرح هوية القطعة وشخصيتها أو رمزها وأهميتها وظروف ظهورها في الحياة الدينية أو الملكية أو الجنائزية. عندما تكون الشخصية أو الإلهة شخصًا تاريخيًا، أذكر اسمها ودورها وأشهر الحقائق المؤكدة عنها، وحكمها أو وفاتها أو معناها الرمزي فقط إذا كانت موجودة في المرجع. لا تخترع أحداثًا أو حوارات أو موتًا أو حروبًا أو تواريخ أو عادات أو صفات غير مذكورة. إذا كانت معلومة غير موجودة في المرجع، اتركها دون ذكر ولا تملأ الفراغ بتخمين. اكتب بلغتنا أو باللغة المطلوبة في حقل اللغة فقط.";
       const prompt = `اللغة المطلوبة: ${LANGUAGES[language]}.
 اسم القطعة الرسمي (للتعرّف على الموضوع فقط؛ لا تعِد صياغته أو تغيّره في الإجابة): ${artifact}
 النص الأصلي من سجل المتحف:

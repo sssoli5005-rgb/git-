@@ -153,6 +153,8 @@
     {
       "id": "mota-narmer-palette",
       "title": "Narmer Palette",
+      "titleAr": "لوحة نعرمر",
+      "locationAr": "المتحف المصري بالتحرير، القاهرة",
       "mode": "objects",
       "keywords": [
         "Narmer Palette",
@@ -171,6 +173,7 @@
         "hieroglyphic inscription"
       ],
       "description": "The Narmer Palette contains some of the earliest hieroglyphic inscriptions. It is thought to depict the unification of Upper and Lower Egypt under King Narmer. It shows the king wearing the Red Crown and the White Crown, and includes intertwined serpopards. The Ministry catalogue dates it to the Early Dynastic Period, 1st Dynasty, around 3100 BC; its medium is green schist and its provenance is Hierakonpolis.",
+      "descriptionAr": "تُعدّ لوحة نعرمر من أوائل اللوحات المسجلة النقوش الهيروغليفية، ويرجّح أن مشاهدها تجسّد توحيد مصر العليا ومصر السفلى على يد الملك نعرمر. تظهر لوحاتها الملك متوجًا بالتيجان الحمراء والبيضاء، وتضم أنماطًا بارزة من الحيوانات والخطوط الأسطورية. يرجعها سجل وزارة السياحة والآثار إلى الأسرة الأولى في أوائل الدولة القديمة، حوالي 3100 قبل الميلاد، ومادتها الشيست الأخضر، وأصلها هيراكونبوليس.",
       "period": "Early Dynastic Period, 1st Dynasty, reign of Narmer, c. 3100 BC",
       "location": "The Egyptian Museum, Cairo",
       "museum": "The Egyptian Museum",
