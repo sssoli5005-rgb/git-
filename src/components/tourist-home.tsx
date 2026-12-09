@@ -576,7 +576,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 sourceBackedLead ? scanCopy.candidateNotMatched : "",
               ].filter(Boolean).join("\n\n");
               if (!sourceBackedLead && specialistFallback) {
-                analysis = specialistFallback;
+                analysis = [specialistFallback, resultCopy.visualOnlyLabel].filter(Boolean).join("\n\n");
+              } else if (!sourceBackedLead && !specialistFallback) {
+                analysis = [resultCopy.visualReadingUnavailable, resultCopy.visualOnlyLabel].filter(Boolean).join("\n\n");
               }
             }
             if (translationUnavailable) {
@@ -615,7 +617,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               referenceStory
                 ? `${resultCopy.storyLabel}: ${extractScannerStory(referenceStory) || referenceStory}`
                 : "",
-              referenceIsSupported ? "" : (specialistFallback || resultCopy.visualReadingUnavailable),
+              referenceIsSupported ? "" : (
+                specialistFallback
+                  ? `${specialistFallback}\n\n${resultCopy.visualOnlyLabel}`
+                  : `${resultCopy.visualReadingUnavailable}\n\n${resultCopy.visualOnlyLabel}`
+              ),
             ].filter(Boolean).join("\n\n");
           }
           if (scanMode === "hieroglyphs" &&

@@ -809,6 +809,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة لسطر الكتابة؛ الصورة الواسعة قد لا تكفي لقراءة العلامات.",
     notIdentified: "",
     visualReadingUnavailable: "أظهر تفاصيل بصرية عامة، وتحتاج القراءة الدقيقة إلى صورة أقرب.",
+    visualOnlyLabel: "وصف بصري فقط، لم يتم التحقق من هوية القطعة",
   },
   en: {
     title: "Image analysis result",
@@ -828,6 +829,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "For a more reliable reading, upload a close, straight, clear photo of the inscription line; a wide shot may not show the signs well enough.",
     notIdentified: "No trusted source identified the artifact and its location.",
     visualReadingUnavailable: "Visible details are available, but precise reading needs a closer image.",
+    visualOnlyLabel: "Visual description only; artifact identity has not been verified",
   },
   fr: {
     title: "Résultat de l’analyse de l’image",
@@ -847,6 +849,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "Pour une lecture plus fiable, envoyez une photo rapprochée, droite et nette de la ligne inscrite ; une vue large peut rendre les signes illisibles.",
     notIdentified: "Aucune source fiable n’a identifié l’objet et son lieu.",
     visualReadingUnavailable: "Les détails visibles sont disponibles, mais une lecture précise nécessite une image plus rapprochée.",
+    visualOnlyLabel: "Description visuelle uniquement ; l’identité de l’objet n’a pas été vérifiée",
   },
   es: {
     title: "Resultado del análisis de imagen",
@@ -866,6 +869,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "Para una lectura más fiable, sube una foto cercana, recta y nítida de la línea inscrita; una vista amplia puede no mostrar bien los signos.",
     notIdentified: "Ninguna fuente fiable identificó el objeto y su ubicación.",
     visualReadingUnavailable: "Hay detalles visibles disponibles, pero la lectura precisa requiere una imagen más cercana.",
+    visualOnlyLabel: "Solo descripción visual; la identidad del objeto no ha sido verificada",
   },
   it: {
     title: "Risultato dell’analisi dell’immagine",
@@ -885,6 +889,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "Per una lettura più affidabile, carica una foto ravvicinata, diritta e nitida della riga iscritta; una vista ampia potrebbe non mostrare bene i segni.",
     notIdentified: "Nessuna fonte attendibile ha identificato il reperto e il luogo.",
     visualReadingUnavailable: "Sono disponibili dettagli visivi, ma la lettura precisa richiede un’immagine più ravvicinata.",
+    visualOnlyLabel: "Solo descrizione visiva; l’identità del reperto non è stata verificata",
   },
   de: {
     title: "Ergebnis der Bildanalyse",
@@ -904,6 +909,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "Für eine zuverlässigere Lesung laden Sie ein nahes, gerade aufgenommenes und scharfes Foto der Inschriftzeile hoch; eine weite Ansicht zeigt die Zeichen möglicherweise nicht deutlich genug.",
     notIdentified: "Keine vertrauenswürdige Quelle hat das Objekt und den Ort identifiziert.",
     visualReadingUnavailable: "Sichtbare Details sind verfügbar, eine genaue Lesung benötigt jedoch ein näheres Bild.",
+    visualOnlyLabel: "Nur visuelle Beschreibung; die Identität des Artefakts wurde nicht verifiziert",
   },
   ru: {
     title: "Результат анализа изображения",
@@ -923,6 +929,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "Для более надежного чтения загрузите четкое крупное фото строки надписи без наклона; на общем плане знаки могут быть слишком мелкими.",
     notIdentified: "Надёжный источник не определил предмет и его местоположение.",
     visualReadingUnavailable: "Визуальные детали доступны, но для точного чтения нужна более крупная фотография.",
+    visualOnlyLabel: "Только визуальное описание; личность объекта не подтверждена",
   },
   ja: {
     title: "画像分析の結果",
@@ -942,6 +949,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "より確かな読解には、文字列を正面から鮮明に撮った接写をアップロードしてください。全景では文字が小さすぎる場合があります。",
     notIdentified: "信頼できる資料から遺物と場所を特定できませんでした。",
     visualReadingUnavailable: "見える詳細はありますが、正確な読解にはより近接した画像が必要です。",
+    visualOnlyLabel: "視覚的な説明のみです。遺物の身元は確認されていません",
   },
   zh: {
     title: "图像分析结果",
@@ -961,6 +969,7 @@ export const scannerResultCopy = {
     hieroglyphsCloseupTip: "如需更可靠的释读，请上传一张正对铭文、距离近且清晰的照片；远景中的符号可能太小而无法辨认。",
     notIdentified: "没有可信来源确认文物及其地点。",
     visualReadingUnavailable: "已有可见细节，但精确释读需要更近距离的照片。",
+    visualOnlyLabel: "仅为视觉描述；文物身份尚未核实",
   },
 } as const;
 

@@ -459,6 +459,7 @@ describe("TouristHome original homepage layout", () => {
     expect(screen.queryByText(/الأقصر/)).not.toBeInTheDocument();
     expect(document.querySelector('a[href="https://egymonuments.gov.eg/ar/collections/object-123/"]'))
       .toBeInTheDocument();
+    expect(screen.getByText(/وصف بصري فقط، لم يتم التحقق من هوية القطعة/)).toBeInTheDocument();
   });
 
   it.each([
