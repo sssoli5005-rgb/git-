@@ -422,6 +422,11 @@ async function freeArtifactIdentificationFallback(observation, language) {
     observation?.visualCandidateIdentity, observation?.identity,
     ...(Array.isArray(observation?.searchTerms) ? observation.searchTerms : []),
     observation?.objectType, observation?.material,
+    observation?.visualDescription, observation?.sceneDescription,
+    observation?.keyFeatures, observation?.style,
+    ...(Array.isArray(observation?.candidateIdentities) ? observation.candidateIdentities : []),
+    ...(Array.isArray(observation?.possibilities) ? observation.possibilities : []),
+    ...(Array.isArray(observation?.keywords) ? observation.keywords : []),
     ...(Array.isArray(observation?.symbols) ? observation.symbols : []),
   ].filter((x) => typeof x === "string" && x.trim())
    .map((x) => x.trim()).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4);
@@ -1798,7 +1803,12 @@ function scannerVisualDescription(observation) {
 }
 
 function scannerSearchQueries(observation) {
-  const identityTerms = [observation.identity, observation.visualCandidateIdentity];
+  const identityTerms = [
+    observation.identity,
+    observation.visualCandidateIdentity,
+    ...(Array.isArray(observation.candidateIdentities) ? observation.candidateIdentities : []),
+    ...(Array.isArray(observation.possibilities) ? observation.possibilities : []),
+  ];
   const searchTerms = [
     ...(Array.isArray(observation.searchTerms) ? observation.searchTerms : []),
     ...(Array.isArray(observation.keywords) ? observation.keywords : []),
@@ -3800,7 +3810,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         typeof body?.language === "string" && LANGUAGES[body.language] ? body.language : "ar";
       const mode = body?.mode === "hieroglyphs" ? "hieroglyphs" : "objects";
       const openRouterConfigured = typeof env.SCANNER_OPENROUTER_API_KEY === "string" && Boolean(env.SCANNER_OPENROUTER_API_KEY.trim());
-      const reverseImageSearchConfigured = geminiConfigured || groqVisionConfigured || openRouterConfigured || Boolean(env.SCANNER_INDEX_URL) || typeof env.AI?.websearch === "function";
+      const reverseImageSearchConfigured = geminiConfigured || groqVisionConfigured || openRouterConfigured || Boolean(env.SCANNER_INDEX_URL) || typeof env.AI?.websearch === "function" || typeof env.AI?.run === "function";
       if (
         mode === "hieroglyphs" &&
         !env.AI &&
