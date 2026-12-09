@@ -197,10 +197,11 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.resultType).toBe("unverified");
       expect(body.identificationStatus).toBe("unverified");
       expect(body.reverseImageSearchStatus).toBe("unavailable");
-      expect(fetchMock).toHaveBeenCalledWith(
-        "https://openaccess-api.clevelandart.org/api/artworks",
-        expect.objectContaining({ method: "POST" }),
-      );
+      expect(
+        fetchMock.mock.calls.some(([url]) =>
+          String(url).startsWith("https://egymonuments.gov.eg/media/"),
+        ),
+      ).toBe(true);
       expect(body.analysis).toContain(visualDescription);
       expect(body.matchedArtifact).toBeUndefined();
       expect(body.confidenceByField).toMatchObject({
