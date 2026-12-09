@@ -4603,7 +4603,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         if (
           (mode === "objects" || mode === "hieroglyphs") &&
           !officialVisualMatch &&
-          (geminiConfigured || groqVisionConfigured || openRouterConfigured)
+          (geminiConfigured || groqVisionConfigured || openRouterConfigured ||
+            typeof env.AI?.run === "function")
         ) {
           const textCandidates = officialTextCandidates
             .filter(({ record }) => Array.isArray(record.imageUrls) && record.imageUrls.length > 0)
@@ -4686,8 +4687,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 });
               }
             }
-            if (!officialVisualMatch && !geminiConfigured && !groqVisionConfigured &&
-                !openRouterConfigured && typeof env.AI?.run === "function") {
+            if (!officialVisualMatch && typeof env.AI?.run === "function") {
               try {
                 const workersAiCandidates = candidateImages.map((candidate) => ({
                   ...candidate,
@@ -4875,8 +4875,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 }
               }
 
-              if (!comparison?.match && !geminiConfigured && !groqVisionConfigured &&
-                  !openRouterConfigured && typeof env.AI?.run === "function") {
+              if (!comparison?.match && typeof env.AI?.run === "function") {
                 try {
                   const workersAiComparison = await compareOpenScannerCandidatesWithWorkersAI(
                     env.AI,
