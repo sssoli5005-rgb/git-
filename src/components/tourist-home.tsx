@@ -38,6 +38,16 @@ type ScanVisualDescription = {
   symbols?: string[];
   style?: string;
   possible_location?: string;
+  visualDescription?: string;
+  printedLabels?: string;
+  printedTextTranslation?: string;
+  visibleText?: string;
+  translation?: string;
+  signAnalysis?: string;
+  interpretation?: string;
+  identityEvidence?: string;
+  objectOrTextPurpose?: string;
+  scriptType?: string;
 };
 type ScanArtifactCandidate = {
   name?: string;
@@ -83,8 +93,38 @@ function formatVisualDescription(value: unknown, language: string): string {
   if (!value || typeof value !== "object") return "";
   const visual = value as ScanVisualDescription;
   const labels = language === "ar"
-    ? { type: "نوع الصورة", material: "المادة", symbols: "الرموز", style: "الأسلوب" }
-    : { type: "Visible type", material: "Material", symbols: "Symbols", style: "Style" };
+    ? {
+        type: "نوع الصورة",
+        material: "المادة",
+        symbols: "الرموز",
+        style: "الأسلوب",
+        description: "الوصف البصري",
+        labels: "النص المطبوع",
+        printedTranslation: "ترجمة النص المطبوع",
+        visibleText: "العلامات المقروءة",
+        translation: "الترجمة المقترحة",
+        signAnalysis: "تحليل العلامات",
+        interpretation: "التفسير",
+        identityEvidence: "قرينة الترشيح",
+        purpose: "الغرض الظاهر",
+        script: "نوع الخط",
+      }
+    : {
+        type: "Visible type",
+        material: "Material",
+        symbols: "Symbols",
+        style: "Style",
+        description: "Visual description",
+        labels: "Printed text",
+        printedTranslation: "Printed text translation",
+        visibleText: "Readable signs",
+        translation: "Proposed translation",
+        signAnalysis: "Sign analysis",
+        interpretation: "Interpretation",
+        identityEvidence: "Identification evidence",
+        purpose: "Visible purpose",
+        script: "Script type",
+      };
   return [
     visual.object_type ? `${labels.type}: ${visual.object_type}` : "",
     visual.material ? `${labels.material}: ${visual.material}` : "",
@@ -92,6 +132,16 @@ function formatVisualDescription(value: unknown, language: string): string {
       ? `${labels.symbols}: ${visual.symbols.join("، ")}`
       : "",
     visual.style ? `${labels.style}: ${visual.style}` : "",
+    visual.visualDescription ? `${labels.description}: ${visual.visualDescription}` : "",
+    visual.scriptType ? `${labels.script}: ${visual.scriptType}` : "",
+    visual.printedLabels ? `${labels.labels}: ${visual.printedLabels}` : "",
+    visual.printedTextTranslation ? `${labels.printedTranslation}: ${visual.printedTextTranslation}` : "",
+    visual.visibleText ? `${labels.visibleText}: ${visual.visibleText}` : "",
+    visual.translation ? `${labels.translation}: ${visual.translation}` : "",
+    visual.signAnalysis ? `${labels.signAnalysis}: ${visual.signAnalysis}` : "",
+    visual.interpretation ? `${labels.interpretation}: ${visual.interpretation}` : "",
+    visual.identityEvidence ? `${labels.identityEvidence}: ${visual.identityEvidence}` : "",
+    visual.objectOrTextPurpose ? `${labels.purpose}: ${visual.objectOrTextPurpose}` : "",
   ].filter(Boolean).join("\n");
 }
 
