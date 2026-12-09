@@ -4603,7 +4603,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         if (
           (mode === "objects" || mode === "hieroglyphs") &&
           !officialVisualMatch &&
-          (geminiConfigured || groqVisionConfigured || openRouterConfigured)
+          (geminiConfigured || groqVisionConfigured || openRouterConfigured || typeof env.AI?.run === "function")
         ) {
           const textCandidates = officialTextCandidates
             .filter(({ record }) => Array.isArray(record.imageUrls) && record.imageUrls.length > 0)
@@ -4686,6 +4686,35 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 });
               }
             }
+            if (!officialVisualMatch && typeof env.AI?.run === "function") {
+              try {
+                const workersAiCandidates = candidateImages.map((candidate) => ({
+                  ...candidate,
+                  name: candidate.item?.title || candidate.item?.name || "",
+                  museum: candidate.item?.museum || candidate.item?.currentLocation || "",
+                  objectNumber: candidate.item?.objectNumber || candidate.item?.accessionNumber || "",
+                  url: candidate.item?.sourceUrl || candidate.item?.url || "",
+                }));
+                const workersAiComparison = await compareOpenScannerCandidatesWithWorkersAI(
+                  env.AI,
+                  referenceImage,
+                  workersAiCandidates,
+                  matchThreshold,
+                );
+                if (workersAiComparison.match) {
+                  officialVisualMatch = {
+                    item: workersAiComparison.match.candidate.item,
+                    engine: "Cloudflare Workers AI official catalog image comparison",
+                  };
+                  openScannerComparisonSucceeded = true;
+                }
+              } catch (error) {
+                visionAttempts.push({
+                  model: "Cloudflare Workers AI official catalog comparison",
+                  reason: String(error?.message || error).slice(0, 180),
+                });
+              }
+            }
           }
         }
         if (officialVisualMatch) {
@@ -4694,8 +4723,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           );
         }
 
-        if (mode === "objects" && !officialVisualMatch &&
-            (reverseImageSearchConfigured || typeof env.AI?.run === "function")) {
+        if (mode === "objects" && !officialVisualMatch && reverseImageSearchConfigured) {
           try {
             const probableThreshold = scannerProbableThreshold(env);
             const indexNames = scannerIndexCandidates(scannerIndexResult)
