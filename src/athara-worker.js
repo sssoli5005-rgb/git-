@@ -41,7 +41,7 @@ const SCANNER_IMAGE_HOSTS = new Set([
   "media.mfa.org",
 ]);
 const SCANNER_ALLOWED_SOURCE_DOMAINS = [
-  "wikipedia.org", "wikidata.org", "commons.wikimedia.org", "metmuseum.org",
+  "metmuseum.org",
   "clevelandart.org", "britishmuseum.org", "louvre.fr", "egymonuments.gov.eg",
   "thebanmappingproject.com", "giza.fas.harvard.edu", "whc.unesco.org",
   "si.edu", "europeana.eu", "artic.edu", "penn.museum", "brooklynmuseum.org", "mfa.org",
@@ -441,25 +441,7 @@ async function freeArtifactIdentificationFallback(observation, language) {
         return title?{title:title.replace(/\.[a-z0-9]{2,5}$/i,""),url:`https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title)}`,snippet:stripHtml(meta.ImageDescription?.value||meta.ObjectName?.value||""),source:"Wikimedia Commons",trusted:true}:null;
       }).filter(Boolean);
     })(),
-    (async () => {
-      const url=new URL(`https://${lang}.wikipedia.org/w/api.php`);
-      url.search=new URLSearchParams({action:"query",list:"search",srsearch:query,srlimit:"3",format:"json",origin:"*"}).toString();
-      const response=await fetch(url,{headers,signal:AbortSignal.timeout(3_500)});
-      if(!response.ok)throw new Error(`Wikipedia HTTP ${response.status}`);
-      const data=await response.json();
-      return (data?.query?.search||[]).map(x=>({title:x.title,url:`https://${lang}.wikipedia.org/wiki/${encodeURIComponent(x.title)}`,snippet:stripHtml(x.snippet||""),source:`Wikipedia (${lang})`,trusted:true}));
-    })(),
-    (async () => {
-      const url=new URL("https://www.wikidata.org/w/api.php");
-      url.search=new URLSearchParams({action:"wbsearchentities",search:query,language:lang,limit:"3",format:"json",origin:"*"}).toString();
-      const response=await fetch(url,{headers,signal:AbortSignal.timeout(3_500)});
-      if(!response.ok)throw new Error(`Wikidata HTTP ${response.status}`);
-      const data=await response.json();
-      return (data?.search||[]).map(x=>({title:x.label||x.id,url:`https://www.wikidata.org/wiki/${x.id}`,snippet:x.description||"",source:"Wikidata",trusted:true}));
-    })(),
   ]);
-  // Wikipedia, Wikidata, and Wikimedia Commons are discovery leads only.
-  // This endpoint may return only pages from approved institutions/museums.
   const sources=[...new Map(lookups.flatMap(x=>x.status==="fulfilled"?x.value:[])
     .filter(x=>x?.url&&scannerInstitutionalSourceUrlAllowed(x.url))
     .map(x=>[x.url,{...x,trusted:true}])).values()].slice(0,6);
@@ -2165,9 +2147,6 @@ async function searchOpenScannerCandidates(observation, language = "en") {
     [`Cleveland (${query})`, () => searchClevelandScannerCandidates(query)],
     [`Art Institute of Chicago (${query})`, () => searchArtInstituteScannerCandidates(query)],
     [`Wikimedia Commons (${query})`, () => searchCommonsScannerCandidates(query)],
-    [`Wikidata (${query})`, () => searchWikidataScannerCandidates(query)],
-    [`Wikipedia en (${query})`, () => searchWikipediaScannerCandidates(query, "en")],
-    ...(language === "ar" ? [[`Wikipedia ar (${query})`, () => searchWikipediaScannerCandidates(query, "ar")]] : []),
   ]);
   const results = await Promise.allSettled(providers.map(([, search]) => search()));
   const candidates = [];
@@ -3305,184 +3284,16 @@ async function searchHeritageSources(query, language = "ar") {
     .trim()
     .slice(0, 180);
   if (!q) return { sources: [], trustedSourcesAvailable: false, wikipediaAvailable: null };
-  const lang = ["ar", "en", "fr", "de", "es", "it", "ru", "zh", "ja"].includes(language)
-    ? language
-    : "en";
-  const headers = { accept: "application/json", "user-agent": "ATHARA-Heritage-Guide/1.0" };
-  const urls = [
-    "https://" +
-      lang +
-      ".wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-      encodeURIComponent(q) +
-      "&gsrnamespace=0&gsrlimit=4&prop=extracts%7Cextlinks&ellimit=20&exintro=1&explaintext=1&exchars=600&format=json&origin=*",
-    "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-      encodeURIComponent(q) +
-      "&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url&format=json&origin=*",
-  ];
-  const responses = await Promise.allSettled(
-    urls.map((url) => fetch(url, { headers, signal: AbortSignal.timeout(4500) })),
-  );
   const officialSources = await searchOfficialMonumentsArchive(q);
-  const results = [];
-  const trustedCandidates = [];
-  let wikipediaAvailable = responses[0].status === "fulfilled" && responses[0].value.ok;
-  if (wikipediaAvailable) {
-    let data;
-    try {
-      data = await responses[0].value.json();
-    } catch {
-      wikipediaAvailable = false;
-      data = {};
-    }
-    for (const page of Object.values(data?.query?.pages || {})) {
-      if (!page?.title) continue;
-      results.push({
-        title: page.title,
-        url:
-          "https://" +
-          lang +
-          ".wikipedia.org/wiki/" +
-          encodeURIComponent(String(page.title).replace(/ /g, "_")),
-        snippet: String(page.extract || "")
-          .trim()
-          .slice(0, 600),
-        source: "Wikipedia",
-      });
-      for (const link of Array.isArray(page.extlinks) ? page.extlinks : []) {
-        const rawUrl = typeof link?.["*"] === "string" ? link["*"] : "";
-        let candidate;
-        try {
-          candidate = new URL(rawUrl);
-        } catch {
-          continue;
-        }
-        if (
-          candidate.protocol === "https:" &&
-          TRUSTED_SOURCE_DOMAINS.some(
-            (domain) => candidate.hostname === domain || candidate.hostname.endsWith("." + domain),
-          )
-        ) {
-          trustedCandidates.push({
-            url: candidate.href,
-            articleTitle: String(page.title),
-          });
-        }
-      }
-    }
-  }
-  if (responses[1].status === "fulfilled" && responses[1].value.ok) {
-    const data = await responses[1].value.json().catch(() => ({}));
-    for (const page of Object.values(data?.query?.pages || {}))
-      if (page?.title)
-        results.push({
-          title: String(page.title).replace(/^File:/, ""),
-          url:
-            "https://commons.wikimedia.org/wiki/" +
-            encodeURIComponent(String(page.title).replace(/ /g, "_")),
-          snippet: "صورة أو ملف من ويكيميديا كومنز",
-          source: "Wikimedia Commons",
-        });
-  }
-
-  const candidates = [
-    ...new Map(trustedCandidates.map((candidate) => [candidate.url, candidate])).values(),
-  ].sort((first, second) => {
-    const priority = (url) => {
-      const host = new URL(url).hostname;
-      const index = SOURCE_PRIORITY.findIndex(
-        (domain) => host === domain || host.endsWith("." + domain),
-      );
-      return index < 0 ? SOURCE_PRIORITY.length : index;
-    };
-    return priority(first.url) - priority(second.url);
-  });
-  const trustedSources = [];
-  for (const candidate of candidates) {
-    if (trustedSources.length >= 1) break;
-    let url = new URL(candidate.url);
-    try {
-      let response;
-      for (let redirects = 0; redirects <= 2; redirects += 1) {
-        response = await fetch(url.href, {
-          headers: {
-            accept: "text/html,application/xhtml+xml",
-            "user-agent": "ATHARA-Heritage-Guide/1.0",
-          },
-          redirect: "manual",
-          signal: AbortSignal.timeout(2500),
-        });
-        if (response.status < 300 || response.status >= 400) break;
-        const location = response.headers.get("location");
-        if (!location || redirects === 2) {
-          response = undefined;
-          break;
-        }
-        const nextUrl = new URL(location, url);
-        if (
-          nextUrl.protocol !== "https:" ||
-          !TRUSTED_SOURCE_DOMAINS.some(
-            (domain) => nextUrl.hostname === domain || nextUrl.hostname.endsWith("." + domain),
-          )
-        ) {
-          response = undefined;
-          break;
-        }
-        url = nextUrl;
-      }
-      if (
-        !response?.ok ||
-        !/^(?:text\/html|application\/xhtml\+xml)/i.test(response.headers.get("content-type") || "")
-      )
-        continue;
-      const contentLength = Number(response.headers.get("content-length"));
-      if (Number.isFinite(contentLength) && contentLength > 700_000) continue;
-      const html = await readLimitedHtml(response, 700_000);
-      const title = html
-        .match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]
-        ?.replace(/<[^>]*>/g, " ")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 180);
-      const main =
-        html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1] ||
-        html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i)?.[1] ||
-        html;
-      const snippet = main
-        .replace(/<(script|style|noscript|svg|nav|header|footer|form)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
-        .replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, " ")
-        .replace(/<[^>]*>/g, " ")
-        .replace(/&nbsp;/gi, " ")
-        .replace(/&amp;/gi, "&")
-        .replace(/&quot;/gi, '"')
-        .replace(/&#39;|&apos;/gi, "'")
-        .replace(/\s+/g, " ")
-        .trim()
-        .slice(0, 520);
-      if (snippet.length < 100) continue;
-      trustedSources.push({
-        title: title || candidate.articleTitle,
-        url: url.href,
-        snippet,
-        source: url.hostname,
-        trusted: true,
-      });
-    } catch (error) {
-      console.warn("ATHARA trusted image-search reference failed:", {
-        host: url.hostname,
-        reason: String(error?.message || error).slice(0, 120),
-      });
-    }
-  }
   const dedupedSources = [...new Map([
-    ...officialSources.map((source) => [source.url, { ...source, trusted: true }]),
-    ...trustedSources.map((source) => [source.url, source]),
-    ...results.filter((source) => scannerInstitutionalSourceUrlAllowed(source.url))
+    ...officialSources
+      .filter((source) => scannerInstitutionalSourceUrlAllowed(source?.url))
       .map((source) => [source.url, { ...source, trusted: true }]),
-  ].filter(([, value]) => Boolean(value?.url) && scannerInstitutionalSourceUrlAllowed(value.url))).values()].slice(0, 8);
+  ].values())].slice(0, 8);
   return {
     sources: dedupedSources,
-    trustedSourcesAvailable: trustedSources.length > 0 || officialSources.length > 0,
-    wikipediaAvailable,
+    trustedSourcesAvailable: dedupedSources.length > 0,
+    wikipediaAvailable: false,
   };
 }
 

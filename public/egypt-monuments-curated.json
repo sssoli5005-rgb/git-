@@ -153,6 +153,34 @@
       ]
     },
     {
+      "id": "mota-horemheb-osiris-offering",
+      "title": "Horemheb offering before Osiris",
+      "titleAr": "مشهد حورمحب يقدم القرابين أمام أوزيريس",
+      "mode": "both",
+      "keywords": [
+        "Horemheb",
+        "حورمحب",
+        "Osiris",
+        "أوزيريس",
+        "offerings",
+        "offering scene",
+        "قرابين",
+        "KV57",
+        "Valley of the Kings",
+        "وادي الملوك"
+      ],
+      "description": "The scene depicts Horemheb presenting offerings to Osiris in a funerary context. Horemheb was a king of Egypt's 18th Dynasty, ruling after the Amarna period. The record is associated with the Horemheb tomb catalogue.",
+      "descriptionAr": "يصور المشهد الملك حورمحب وهو يقدم القرابين أمام أوزيريس في سياق جنائزي. حورمحب من ملوك الأسرة الثامنة عشرة وحكم بعد فترة العمارنة. المشهد يرتبط بمقبرة حورمحب وسياقات عبادة أوزيريس.",
+      "period": "18th Dynasty",
+      "periodAr": "الدولة الحديثة — الأسرة الثامنة عشرة",
+      "location": "Valley of the Kings",
+      "locationAr": "وادي الملوك",
+      "museum": "Valley of the Kings",
+      "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
+      "sourceUrl": "https://egymonuments.gov.eg/ar/monuments/tomb-of-horemheb/",
+      "imageUrls": []
+    },
+    {
       "id": "mota-narmer-palette",
       "title": "Narmer Palette",
       "titleAr": "لوحة نعرمر",

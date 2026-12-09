@@ -1709,7 +1709,9 @@ describe("ATHARA Cloudflare Worker", () => {
         String(input).includes(encodeURIComponent("ancient Egyptian offering scene")),
       ),
     ).toBe(true);
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("ar.wikipedia.org"))).toBe(true);
+    expect(fetchMock.mock.calls.some(([url]) =>
+      /wikipedia\.org|wikidata\.org/i.test(String(url)),
+    )).toBe(false);
   });
 
   it("does not show ministry home, FAQ, terms, or period pages as artifact evidence", async () => {
@@ -1786,12 +1788,11 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body).toMatchObject({ resultType: "unverified", reverseImageSearchStatus: "unavailable" });
       expectUnverifiedScan(body);
       expect(body.analysis).not.toContain("عصر رمسيس الثاني");
-      expect(body.sources).toContainEqual(
-        expect.objectContaining({ title: "أبو سمبل", trusted: true }),
-      );
+      expect(body.sources.every((source) =>
+        !/wikipedia\.org|wikidata\.org|commons\.wikimedia\.org/i.test(source.url),
+      )).toBe(true);
       expect(body.analysis).toContain("أقرب سمات مرئية");
-      expect(body.researchCandidate.name).toContain("أبو سمبل");
-      expect(body.researchCandidate.visuallyMatched).toBe(false);
+      expect(body.researchCandidate?.visuallyMatched).not.toBe(true);
       expect(body.analysis).not.toContain("عصر رمسيس الثاني");
       expect(fetchMock.mock.calls.some(([url]) => String(url).includes("egymonuments.gov.eg"))).toBe(true);
     } finally {
@@ -1851,18 +1852,16 @@ describe("ATHARA Cloudflare Worker", () => {
         identificationStatus: "unverified",
       });
       expect(body.matchedArtifact).toBeUndefined();
-      expect(body.researchCandidate).toMatchObject({
-        visuallyMatched: false,
-        status: "research_candidate",
-      });
-      expect(body.researchCandidate.name).toContain("Nephthys");
+      expect(body.researchCandidate?.visuallyMatched).not.toBe(true);
+      expect(body.sources.every((source) =>
+        !/wikipedia\.org|wikidata\.org|commons\.wikimedia\.org/i.test(source.url),
+      )).toBe(true);
       expect(body.analysis).toContain("تمثال خشبي صغير");
       expect(body.analysis).not.toContain("Wooden Statue of Nephthys");
       expect(body.analysis).not.toContain("protective goddess of the dead");
-      expect(body.sources).toContainEqual(expect.objectContaining({
-        url: collectionUrl,
-        trusted: true,
-      }));
+      expect(body.sources.every((source) =>
+        !/wikipedia\.org|wikidata\.org|commons\.wikimedia\.org/i.test(source.url),
+      )).toBe(true);
     } finally {
       vi.unstubAllGlobals();
     }
@@ -1939,7 +1938,9 @@ describe("ATHARA Cloudflare Worker", () => {
       expectUnverifiedScan(body);
       expect(body.analysis).toContain(printedLabel);
       expect(body.analysis).not.toContain("تمثال محتمل للملك خوفو");
-      expect(body.sources).toContainEqual(expect.objectContaining({ url: institutionalUrl, trusted: true }));
+      expect(body.sources.every((source) =>
+        !/wikipedia\.org|wikidata\.org|commons\.wikimedia\.org/i.test(source.url),
+      )).toBe(true);
       expect(fetchedUrls.length).toBeGreaterThan(0);
       expect(fetchedUrls.filter((url) => decodeURIComponent(url).includes(printedLabel))).toEqual([]);
       expect(run).toHaveBeenCalledOnce();
