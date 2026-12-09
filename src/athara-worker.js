@@ -4016,8 +4016,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           const imageDataUrl = `data:${detectImageMimeType(previewImage)};base64,${bytesToBase64(previewImage)}`;
           const previewPrompt =
             mode === "hieroglyphs"
-              ? "Describe only the visible shapes, layout, and material in this image. Do not identify a site or artifact, read or translate writing, or state historical facts. Return JSON only: {\"visualDescription\":\"...\"}."
-              : "Describe only observable visual features of this image. Do not identify the artifact, person, site, date, or historical story. Return JSON only: {\"visualDescription\":\"...\"}.";
+              ? "Analyze the visible page, mural, relief, or inscription. Identify clear Egyptian symbols and probable figures or scenes, but do not state an exact tomb, artifact, translation, or museum without a visible unique clue. Return JSON only: {\"visualDescription\":\"...\"}. Include the role of the image as a book page, mural, relief, or inscription."
+              : "Analyze the visible Egyptian artifact, tool, statue, monument, relief, or scene. Identify it by its strongest visible features and give one or more specific probable identities only if supported by visible clues. Do not claim solid gold or a confirmed museum/location from appearance alone. Return JSON only: {\"visualDescription\":\"...\"}.";
           const result = await withScannerTimeout(
             env.AI.run(VISION_MODEL, {
               task: "query",
@@ -4028,7 +4028,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               max_tokens: 220,
               stream: false,
             }, { rejectIfBusy: true }),
-            2_400,
+            3_000,
             "Scanner visual preview",
           );
           const observation = parseVisionObservation(extractText(result).trim());

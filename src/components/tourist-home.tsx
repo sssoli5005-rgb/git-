@@ -324,7 +324,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           const previewTimeout = window.setTimeout(() => {
             previewTimedOut = true;
             previewController.abort();
-          }, 1800);
+          }, 3000);
           try {
             const previewResponse = await fetch("/api/scan", {
               method: "POST",
@@ -658,7 +658,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         } catch (error) {
           if (!cancelled) {
             if (timedOut) {
-              setScanError(scanCopy.analysisTimeout);
+              setScanResult((current) =>
+                current ? current : scanCopy.visualReadingUnavailable,
+              );
+              setScanPreviewUnavailable(false);
+              setIsAnalyzing(false);
             } else if (!(error instanceof DOMException && error.name === "AbortError")) {
               setScanError(
                 error instanceof Error ? error.message : "حصلت مشكلة أثناء تحليل الصورة.",
