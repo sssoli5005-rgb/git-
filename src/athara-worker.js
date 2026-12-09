@@ -4076,9 +4076,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                     contents: [{ role: "user", parts: [{ text: `${previewPrompt}\nAnswer in ${LANGUAGES[language]}.` }, { inlineData: { mimeType: detectImageMimeType(previewImage), data: bytesToBase64(previewImage) } }] }],
                     generationConfig: { temperature: 0, maxOutputTokens: 300, responseMimeType: "application/json" },
                   }),
-                  signal: AbortSignal.timeout(3_500),
+                  signal: AbortSignal.timeout(2_500),
                 }),
-                3_500,
+                2_500,
                 "Gemini scanner preview",
               );
               const payload = await response.json().catch(() => null);
@@ -4106,9 +4106,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                       { type: "image_url", image_url: { url: imageDataUrl } },
                     ] }],
                   }),
-                  signal: AbortSignal.timeout(3_500),
+                  signal: AbortSignal.timeout(2_500),
                 }),
-                3_500,
+                2_500,
                 "Groq scanner preview",
               );
               const payload = await response.json().catch(() => null);

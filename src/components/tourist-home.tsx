@@ -221,8 +221,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 12000);
-    setScanResult(null);
+    }, 4000);
+    setScanResult(resultCopy.visualReadingUnavailable);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
     setScanConfidence(null);
@@ -324,7 +324,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           const previewTimeout = window.setTimeout(() => {
             previewTimedOut = true;
             previewController.abort();
-          }, 3000);
+          }, 2000);
           try {
             const previewResponse = await fetch("/api/scan", {
               method: "POST",
