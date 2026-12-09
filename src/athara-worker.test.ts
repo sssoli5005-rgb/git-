@@ -3738,7 +3738,7 @@ describe("ATHARA Cloudflare Worker", () => {
     try {
       const response = await worker.fetch(
         post("/api/scan", { image: png, language: "ar", mode: "objects" }),
-        { AI: { run: aiRun } },
+        { AI: { run: aiRun }, SCANNER_INDEX_URL: "https://scanner.test" },
       );
       const body = await response.json();
       expect(response.status).toBe(200);
