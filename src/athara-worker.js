@@ -4065,7 +4065,43 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           let previewText = "";
           const geminiKey = typeof env.SCANNER_GEMINI_API_KEY === "string" ? env.SCANNER_GEMINI_API_KEY.trim() : "";
           const groqKey = typeof env.SCANNER_GROQ_API_KEY === "string" ? env.SCANNER_GROQ_API_KEY.trim() : "";
-          if (geminiKey) {
+          if (groqKey) {
+            const groqModels = [
+              typeof env.SCANNER_GROQ_VISION_MODEL === "string" && env.SCANNER_GROQ_VISION_MODEL.trim()
+                ? env.SCANNER_GROQ_VISION_MODEL.trim()
+                : "",
+              "meta-llama/llama-4-scout-17b-16e-instruct",
+              "qwen/qwen3.8-27b",
+            ].filter((model, index, all) => model && all.indexOf(model) === index);
+            for (const groqModel of groqModels) {
+              if (previewText) break;
+              try {
+                const response = await withScannerTimeout(
+                  fetch("https://api.groq.com/openai/v1/chat/completions", {
+                    method: "POST",
+                    headers: { "content-type": "application/json", authorization: `Bearer ${groqKey}` },
+                    body: JSON.stringify({
+                      model: groqModel,
+                      temperature: 0,
+                      max_tokens: 300,
+                      messages: [{ role: "user", content: [
+                        { type: "text", text: `${previewPrompt}\nReturn useful Arabic JSON with visualDescription and uncertainties. Use no more than 300 words. Answer in ${LANGUAGES[language]}.` },
+                        { type: "image_url", image_url: { url: imageDataUrl } },
+                      ] }],
+                    }),
+                    signal: AbortSignal.timeout(2_500),
+                  }),
+                  2_500,
+                  `Groq preview (${groqModel})`,
+                );
+                const payload = await response.json().catch(() => null);
+                previewText = String(payload?.choices?.[0]?.message?.content || "");
+              } catch (error) {
+                console.warn("[Image scanner] Groq preview unavailable:", String(error?.message || error).slice(0, 160));
+              }
+            }
+          }
+          if (!previewText && geminiKey) {
             try {
               const model = configuredGeminiVisionModel(env);
               const response = await withScannerTimeout(
