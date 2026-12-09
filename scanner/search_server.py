@@ -123,6 +123,7 @@ def search(request: SearchRequest) -> dict[str, Any]:
             "ok": True,
             "results": results,
             "topTwoSameEntity": top_two_same_entity,
+            "items": index.index.ntotal,
             "threshold": float(os.getenv("SCANNER_MATCH_THRESHOLD", "0.85")),
         }
     except (ValueError, RuntimeError) as error:

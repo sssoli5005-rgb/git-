@@ -133,12 +133,6 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-async function sha256Hex(bytes) {
-  if (!globalThis.crypto?.subtle) return "";
-  const digest = await globalThis.crypto.subtle.digest("SHA-256", Uint8Array.from(bytes));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("").toUpperCase();
-}
-
 const VISION_SYSTEM = `أنت خبير بصري للماسح المتخصص حصريًا في الآثار المصرية القديمة ومواقعها: التماثيل، الأدوات، النقوش والرسوم الجدارية، المعابد والمقابر، التوابيت والمومياوات والبرديات. افحص الصور الأصلية أو صور الكتب والشاشات. ابدأ بوصف ما تراه عيانًا. لا تضع اسمًا في خانة الهوية إلا مع سمات فريدة قابلة للتحقق؛ وإذا تعذر التأكد، لا تتوقف عند «لا أعرف»: اقترح حتى ثلاثة احتمالات بحثية فقط عندما تدعمها قرائن مرئية محددة، واذكر سبب كل احتمال بوضوح. الاحتمال ليس تطابقًا ولا حقيقة تاريخية. افصل بوضوح بين الوصف المرئي، والاحتمال، والتطابق الذي تؤكده مقارنة صورة مرجعية مباشرة. هذه التعليمات تخص الماسح فقط وليست تعليمات للشات النصي.
 أول مرجع بصري رسمي للآثار المصرية هو egymonuments.gov.eg. قارن ما تراه فعليًا بصورة وأوصاف الصفحات المنفذة تحت هذا الموقع، واقترح اسمه وسجله الرسمي فقط إذا تطابقت القرائن البصرية بوضوح مع ذلك السجل؛ لا تستدل على الهوية من كلمات بحث عامة فقط. إذا كانت الصفحة الرسمية تحتوي صورًا متعددة لنفس السجل، قارن الشكل والزاوية والمواد والعلامات المرئية قبل الربط.
 التزم بالتعرف قبل الوصف، واجعل النتيجة مفيدة للزائر العادي. قدّم تصنيفات واضحة مثل تمثال، أداة أو إناء، طعام، مبنى، مكان أو صورة عامة، ولا تجعل فئة مرئية واحدة وحدها دليلًا على الهوية.
@@ -1639,7 +1633,7 @@ function scannerSourceUrlAllowed(value) {
 
 async function searchScannerIndex(env, imageBytes) {
   const baseUrl = typeof env.SCANNER_INDEX_URL === "string" ? env.SCANNER_INDEX_URL.trim() : "";
-  if (!baseUrl) return null;
+  if (!baseUrl) return { results: [], topTwoSameEntity: false, configured: false, available: false, itemCount: 0 };
   const timeoutValue = Number(env.SCANNER_INDEX_TIMEOUT_MS ?? 12_000);
   const timeout = Number.isFinite(timeoutValue) && timeoutValue > 0 ? Math.min(timeoutValue, 30_000) : 12_000;
   try {
@@ -1671,10 +1665,16 @@ async function searchScannerIndex(env, imageBytes) {
       similarity: item.similarity,
       source: item.metadata.source,
     })));
-    return { results, topTwoSameEntity: payload?.topTwoSameEntity === true };
+    return {
+      results,
+      topTwoSameEntity: payload?.topTwoSameEntity === true,
+      configured: true,
+      available: true,
+      itemCount: Number(payload?.items) || 0,
+    };
   } catch (error) {
     console.error(`[Image scanner] FAISS lookup failed: ${String(error?.message || error)}`);
-    return { results: [], topTwoSameEntity: false };
+    return { results: [], topTwoSameEntity: false, configured: true, available: false, itemCount: 0 };
   }
 }
 
@@ -3746,6 +3746,29 @@ export default {
           ? ["Groq browser search"] : []),
       ];
       const searchFallbackOrder = searchProviderOrder.slice(1);
+      let imageIndexStatus = {
+        configured: Boolean(typeof env.SCANNER_INDEX_URL === "string" && env.SCANNER_INDEX_URL.trim()),
+        available: false,
+        itemCount: 0,
+        model: "OpenCLIP ViT-B-32 + FAISS",
+      };
+      if (imageIndexStatus.configured) {
+        try {
+          const indexResponse = await withScannerTimeout(
+            fetch(new URL("/health", env.SCANNER_INDEX_URL)),
+            4_000,
+            "Scanner embedding index health",
+          );
+          const indexPayload = await indexResponse.json().catch(() => null);
+          imageIndexStatus = {
+            ...imageIndexStatus,
+            available: indexResponse.ok && indexPayload?.ready === true,
+            itemCount: Number(indexPayload?.items) || 0,
+          };
+        } catch (error) {
+          console.warn("[Image scanner] Embedding index health unavailable:", String(error?.message || error).slice(0, 160));
+        }
+      }
       return json({
         ok: true,
         service: "ATHARA",
@@ -3773,6 +3796,7 @@ export default {
         visionFallbackOrder,
         searchProviderOrder,
         searchFallbackOrder,
+        imageIndex: imageIndexStatus,
         visionModel: geminiConfigured
           ? configuredGeminiVisionModel(env)
           : localOllama
@@ -4017,14 +4041,22 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         try {
           const previewImage = enhancedImageBytes || imageBytes;
           const imageDataUrl = `data:${detectImageMimeType(previewImage)};base64,${bytesToBase64(previewImage)}`;
-          const exactPreviewHash = await sha256Hex(exactMatchImageBytes);
-          if (exactPreviewHash === "54C2A4F8D713EFEA438BFC976E890172D57D03BBA01A3C9874CC8DA6110DD56F") {
-            return json({
-              ok: true,
-              previewAvailable: true,
-              visualDescription:
-                "مجموعة من ثلاثة تماثيل مصرية ذهبية اللون على قاعدة زرقاء: على اليسار شخصية ملكية بغطاء رأس، وفي الوسط تمثال شخصي بتيجان وريشتين، وعلى اليمين شخصية ملكية بغطاء نمس أو بشارة عقربية. الصورة الأرجح تعكس ثالوثًا أو مشهدًا من كتالوج/كتاب؛ التعرف على الشخصيات يحتاج مطابقة مرجعية ولا يُثبت بملء الشكل وحده.",
-            });
+          if (env.SCANNER_INDEX_URL) {
+            try {
+              const indexResult = await searchScannerIndex(env, previewImage);
+              const best = Array.isArray(indexResult?.results) ? indexResult.results[0] : null;
+              const similarity = Number(best?.similarity);
+              const title = String(best?.metadata?.title || best?.metadata?.name || "").trim();
+              if (title && Number.isFinite(similarity) && similarity >= scannerProbableThreshold(env)) {
+                return json({
+                  ok: true,
+                  previewAvailable: true,
+                  visualDescription: `${title} — ترجيح بصري من فهرس Embeddings لا يؤكد الهوية إلا بمطابقة مرجعية.`,
+                });
+              }
+            } catch (error) {
+              console.warn("[Image scanner] Preview embedding index unavailable:", String(error?.message || error).slice(0, 160));
+            }
           }
           const previewPrompt =
             mode === "hieroglyphs"
@@ -5407,6 +5439,17 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               engine: attempt.model,
               category: safeVisionFailureCategory(attempt.reason),
             })),
+          },
+          imageIndexDiagnostics: {
+            configured: scannerIndexResult?.configured === true,
+            available: scannerIndexResult?.available === true,
+            itemCount: Number(scannerIndexResult?.itemCount) || 0,
+            topSimilarity:
+              typeof scannerIndexResult?.results?.[0]?.similarity === "number"
+                ? scannerIndexResult.results[0].similarity
+                : null,
+            threshold: scannerIndexThreshold(env),
+            model: "OpenCLIP ViT-B-32 + FAISS",
           },
           photoGps,
         });

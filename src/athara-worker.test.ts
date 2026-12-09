@@ -14,6 +14,35 @@ function post(path: string, body: unknown) {
   });
 }
 
+it("uses embeddings for preview before vision providers", async () => {
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.endsWith("/search")) {
+      return Response.json({
+        results: [{
+          entityId: "mota-nephthys-statue",
+          similarity: 0.91,
+          metadata: { title: "Statue of Nephthys" },
+        }],
+      });
+    }
+    throw new Error("Vision provider should not be called after embedding match");
+  }));
+  try {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, preview: true, language: "ar", mode: "objects" }),
+      { SCANNER_INDEX_URL: "https://scanner.test", SCANNER_PROBABLE_THRESHOLD: "0.85" },
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      previewAvailable: true,
+      visualDescription: expect.stringContaining("Statue of Nephthys"),
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("validates 40 known catalog records for grounded grounded JSON coverage", () => {
   const records = Array.isArray(officialCatalog.records)
     ? officialCatalog.records
