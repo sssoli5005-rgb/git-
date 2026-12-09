@@ -4603,7 +4603,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         if (
           (mode === "objects" || mode === "hieroglyphs") &&
           !officialVisualMatch &&
-          (geminiConfigured || groqVisionConfigured || openRouterConfigured || typeof env.AI?.run === "function")
+          (geminiConfigured || groqVisionConfigured || openRouterConfigured || reverseImageSearchConfigured)
         ) {
           const textCandidates = officialTextCandidates
             .filter(({ record }) => Array.isArray(record.imageUrls) && record.imageUrls.length > 0)
