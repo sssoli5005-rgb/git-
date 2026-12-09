@@ -3683,4 +3683,82 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.visionFallbackOrder).toEqual(["Gemini", "Groq"]);
   });
 
+
+  it("uses free Cloudflare vision to compare museum reference images when paid scanner keys are absent", async () => {
+    const candidateImage = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0]);
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("openaccess-api.clevelandart.org/api/artworks") && init?.method === "POST") {
+        return Response.json({ data: [{
+          title: "Seated Egyptian royal statue",
+          accession_number: "TEST-001",
+          url: "https://www.clevelandart.org/art/12345",
+          images: { web: { url: "https://openaccess-cdn.clevelandart.org/12345/image.jpg" } },
+          description: "Ancient Egyptian royal statue, seated figure with red crown.",
+          creation_date: "Middle Kingdom",
+          technique: "painted stone",
+        }] });
+      }
+      if (url === "https://openaccess-cdn.clevelandart.org/12345/image.jpg") {
+        return new Response(candidateImage, { status: 200, headers: { "content-type": "image/png" } });
+      }
+      if (url.includes("collectionapi.metmuseum.org")) {
+        return Response.json({ objectIDs: [] });
+      }
+      if (url.includes("openaccess-api.clevelandart.org/api/artworks/")) {
+        return Response.json({ data: [] });
+      }
+      if (url.includes("api.artic.edu")) return Response.json({ data: [] });
+      if (url.includes("commons.wikimedia.org")) return Response.json({ query: { pages: {} } });
+      return Response.json({ query: { pages: {} }, data: [], objectIDs: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const aiRun = vi.fn(async (model: string) => {
+      if (model === "@cf/moondream/moondream3.1-9B-A2B") {
+        return { response: JSON.stringify({
+          visualDescription: "تمثال ملكي مصري جالس يرتدي تاجًا أحمر ورداءً أبيض",
+          objectType: "تمثال ملكي",
+          material: "حجر ملون",
+          searchTerms: ["seated Egyptian statue", "red crown", "painted stone"],
+          keywords: ["Egyptian royal statue", "red crown"],
+        }) };
+      }
+      if (model === "@cf/google/embeddinggemma-2") {
+        return { data: [{ embedding: [1, 0] }, { embedding: [0.99, 0.01] }] };
+      }
+      if (model === "@cf/mistralai/mistral-small-3.1-24b-instruct") {
+        return { response: JSON.stringify({ rankedMatches: [{
+          candidateId: "C1",
+          similarity: 0.96,
+          visualEvidence: ["matching red crown shape", "matching seated pose and painted torso"],
+        }] }) };
+      }
+      throw new Error("Unexpected Workers AI model: " + model);
+    });
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+        { AI: { run: aiRun } },
+      );
+      const body = await response.json();
+      expect(response.status).toBe(200);
+      expect(body).toMatchObject({
+        resultType: "probable",
+        identificationStatus: "probable",
+        reverseImageSearchStatus: "match",
+        matchedArtifact: {
+          name: "Seated Egyptian royal statue",
+          objectNumber: "TEST-001",
+        },
+      });
+      expect(body.visualMatchMethod).toContain("Cloudflare Workers AI");
+      expect(aiRun).toHaveBeenCalledWith(
+        "@cf/mistralai/mistral-small-3.1-24b-instruct",
+        expect.objectContaining({ messages: expect.any(Array) }),
+      );
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
 });
