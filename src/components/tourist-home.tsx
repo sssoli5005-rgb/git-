@@ -222,7 +222,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       timedOut = true;
       controller.abort();
     }, 4000);
-    setScanResult(resultCopy.visualReadingUnavailable);
+    setScanResult(null);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
     setScanConfidence(null);
@@ -664,9 +664,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         } catch (error) {
           if (!cancelled) {
             if (timedOut) {
-              setScanResult((current) =>
-                current ? current : scanCopy.visualReadingUnavailable,
-              );
+              setScanError(scanCopy.analysisTimeout);
               setScanPreviewUnavailable(false);
               setIsAnalyzing(false);
             } else if (!(error instanceof DOMException && error.name === "AbortError")) {
@@ -1110,7 +1108,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                     : "Capture the inscription or upload a saved image, including a black-and-white book photo."}
               </p>
             )}
-            {isAnalyzing && !scanPreview && (
+            {isAnalyzing && (
               <div ref={scanFeedbackRef} className="egypt-scan-notice">
                 <Sparkles size={18} />
                 <p>
@@ -1118,16 +1116,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                     ? "جاري تحليل الصورة تلقائيًا..."
                     : "Analyzing the image automatically..."}
                 </p>
-              </div>
-            )}
-            {isAnalyzing && scanPreview && (
-              <div className="egypt-scan-notice" role="status" aria-live="polite">
-                <Sparkles size={18} />
-                <div>
-                    <strong>{resultCopy.previewTitle}</strong>
-                    <p className="mt-2">{scanPreview}</p>
-                    <p className="mt-2 text-xs opacity-75">{resultCopy.previewDisclaimer}</p>
-                </div>
               </div>
             )}
             {scanError && (

@@ -810,6 +810,7 @@ export const scannerResultCopy = {
     notIdentified: "",
     visualReadingUnavailable: "تم تحميل الصورة بوضوح؛ جاري تحليل التفاصيل بصريًا.",
     visualOnlyLabel: "وصف بصري فقط، لم يتم التحقق من هوية القطعة",
+    sourceLabel: "المصدر",
   },
   en: {
     title: "Image analysis result",
@@ -830,6 +831,7 @@ export const scannerResultCopy = {
     notIdentified: "No trusted source identified the artifact and its location.",
     visualReadingUnavailable: "The image loaded clearly; visual details are being analyzed.",
     visualOnlyLabel: "Visual description only; artifact identity has not been verified",
+    sourceLabel: "Source",
   },
   fr: {
     title: "Résultat de l’analyse de l’image",
