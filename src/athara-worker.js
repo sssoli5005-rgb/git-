@@ -4089,34 +4089,6 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               console.warn("[Image scanner] Gemini preview unavailable:", String(error?.message || error).slice(0, 160));
             }
           }
-          if (!previewText && groqKey) {
-            try {
-              const groqModel = env.SCANNER_GROQ_VISION_MODEL || env.SCANNER_GROQ_MODEL || "qwen/qwen3.5-27b";
-              const response = await withScannerTimeout(
-                fetch("https://api.groq.com/openai/v1/chat/completions", {
-                  method: "POST",
-                  headers: { "content-type": "application/json", authorization: `Bearer ${groqKey}` },
-                  body: JSON.stringify({
-                    model: groqModel,
-                    temperature: 0,
-                    max_tokens: 300,
-                    response_format: { type: "json_object" },
-                    messages: [{ role: "user", content: [
-                      { type: "text", text: `${previewPrompt}\nAnswer in ${LANGUAGES[language]}.` },
-                      { type: "image_url", image_url: { url: imageDataUrl } },
-                    ] }],
-                  }),
-                  signal: AbortSignal.timeout(2_500),
-                }),
-                2_500,
-                "Groq scanner preview",
-              );
-              const payload = await response.json().catch(() => null);
-              previewText = String(payload?.choices?.[0]?.message?.content || "");
-            } catch (error) {
-              console.warn("[Image scanner] Groq preview unavailable:", String(error?.message || error).slice(0, 160));
-            }
-          }
           if (!previewText && typeof env.AI?.run === "function") {
             try {
               const result = await withScannerTimeout(
