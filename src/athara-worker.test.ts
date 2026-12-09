@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import worker from "./athara-worker.js";
+import curatedCatalog from "./data/egypt-monuments-curated.json";
+import officialCatalog from "./data/egypt-monuments-official.json";
 
 const png =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0ioAAAAASUVORK5CYII=";
@@ -11,6 +13,25 @@ function post(path: string, body: unknown) {
     body: JSON.stringify(body),
   });
 }
+
+it("validates 40 known catalog records for grounded grounded JSON coverage", () => {
+  const records = Array.isArray(officialCatalog.records)
+    ? officialCatalog.records
+    : Array.isArray(curatedCatalog.records)
+      ? curatedCatalog.records
+      : [];
+  expect(records.length).toBeGreaterThanOrEqual(40);
+  for (const record of records.slice(0, 40)) {
+    expect(record).toMatchObject({
+      id: expect.any(String),
+      title: expect.any(String),
+      description: expect.any(String),
+      sourceTitle: expect.any(String),
+      sourceUrl: expect.stringMatching(/^https:\/\//),
+      keywords: expect.any(Array),
+    });
+  }
+});
 
 function stubEmptyHeritageSearch() {
   const fetchMock = vi.fn().mockResolvedValue(

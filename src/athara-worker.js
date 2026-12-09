@@ -341,6 +341,37 @@ function decodePartialJsonString(value) {
   return decoded.trim();
 }
 
+const GROUNDED_DESCRIPTION_SCHEMA = {
+  type: "object",
+  properties: {
+    image_type: { type: "string", enum: ["artifact", "relief_or_inscription", "book_page", "site_or_monument", "scene", "other"] },
+    visual_description: { type: "string" },
+    visible_text: { type: "string" },
+    hieroglyph_signs_visible: { type: "array", items: { type: "string" } },
+    search_queries: { type: "array", items: { type: "string" } },
+    uncertainties: { type: "array", items: { type: "string" } },
+  },
+  required: ["image_type", "visual_description", "visible_text", "hieroglyph_signs_visible", "search_queries", "uncertainties"],
+};
+
+function reviewGroundedScannerResponse(analysis, sources = []) {
+  let text = String(analysis || "").replace(/<[^>]*>/g, " ");
+  const approvedUrls = new Set(
+    (Array.isArray(sources) ? sources : [])
+      .map((source) => String(source?.url || "").trim())
+      .filter(Boolean),
+  );
+  text = text.replace(/https?:\/\/[^\s)]+/giu, (url) =>
+    approvedUrls.has(url.replace(/[.,!?؛،]+$/u, "")) ? url : "",
+  );
+  text = text.replace(/\[\s*(\d+)\s*\]/gu, (citation, number) =>
+    approvedUrls.size > 0 && Number(number) >= 1 && Number(number) <= approvedUrls.size
+      ? citation
+      : "",
+  );
+  return text.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+}
+
 function meaningfulVisionText(value) {
   if (typeof value !== "string") return "";
   const text = value.trim();
@@ -1472,9 +1503,12 @@ function officialVisualMatchResponse(
   return {
     ok: true,
     analysis:
-      mode === "hieroglyphs"
-        ? formatScannerResult(matchedObservation, sources, mode, language, confidenceByField)
-        : sourceStory || item.description || "",
+      reviewGroundedScannerResponse(
+        mode === "hieroglyphs"
+          ? formatScannerResult(matchedObservation, sources, mode, language, confidenceByField)
+          : sourceStory || item.description || "",
+        sources,
+      ),
     sourceStory,
     ...(localizedDescription ? { localizedDescription } : {}),
     sources,
@@ -1730,7 +1764,7 @@ async function summarizeTrustedSourceText(env, sourceText, language) {
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({
         model: typeof env.SCANNER_GROQ_MODEL === "string" && env.SCANNER_GROQ_MODEL.trim() ? env.SCANNER_GROQ_MODEL.trim() : "qwen/qwen3.8-27b",
-        temperature: 0.1,
+        temperature: 0,
         max_tokens: 300,
         messages: [{ role: "user", content: `اكتب وصفًا موجزًا للنص المرجعي التالي بلغة ${LANGUAGES[language]} فقط. لا تضف أي معلومة من معرفتك، وحافظ بدقة على نوع القطعة وأسماء الأشخاص والعلاقات بينهم والعدد والجنس والنفي والتواريخ والمكان ودرجة اليقين. لا تحوّل احتمالًا إلى حقيقة ولا تستنتج قصة أو وظيفة غير مذكورة. أعد الوصف فقط.\n\n${text}` }],
       }),
@@ -2814,7 +2848,7 @@ async function compareImageCandidatesWithGroq(imageBytes, candidates, apiKey, mo
     headers: { "content-type": "application/json", authorization: `Bearer ${apiKey}` },
     body: JSON.stringify({
       model,
-      temperature: 0.1,
+      temperature: 0,
       max_tokens: 700,
       response_format: { type: "json_object" },
       messages: [{ role: "user", content }],
@@ -2908,7 +2942,7 @@ async function compareImageCandidatesWithOpenRouterOnce(imageBytes, candidates, 
     body: JSON.stringify({
       model,
       reasoning: { enabled: false },
-      temperature: 0.1,
+      temperature: 0,
       max_tokens: 800,
       response_format: { type: "json_object" },
       messages: [{ role: "user", content }],
@@ -4326,7 +4360,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                     { text: "حلّل هذه الصورة بصريًا وأعطني JSON فقط." },
                     { inlineData: { mimeType: detectImageMimeType(imageForAnalysis), data: bytesToBase64(imageForAnalysis) } },
                   ] }],
-                  generationConfig: { temperature: 0.1, maxOutputTokens: 1100 },
+                  generationConfig: { temperature: 0, maxOutputTokens: 1100, responseMimeType: "application/json", responseSchema: GROUNDED_DESCRIPTION_SCHEMA },
                 }),
               },
               { provider: "Gemini Vision", timeoutMs: VISION_PROVIDER_TIMEOUT_MS.gemini },
@@ -4364,8 +4398,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 },
                 body: JSON.stringify({
                   model: groqVisionModel,
-                  temperature: 0.1,
+                  temperature: 0,
                   max_tokens: 950,
+                  response_format: { type: "json_object" },
                   messages: [{
                     role: "user",
                     content: [
@@ -4421,7 +4456,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   body: JSON.stringify({
                     model: openRouterModel,
                     reasoning: { enabled: false },
-                    temperature: 0.1,
+                    temperature: 0,
                     max_tokens: 1100,
                     messages: [
                       { role: "system", content: prompt },
@@ -4494,7 +4529,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 headers: { "content-type": "application/json" },
                 body: JSON.stringify({
                   model, prompt, images: [bytesToBase64(imageForAnalysis)], stream: false,
-                  options: { num_predict: 1400, temperature: 0.1 },
+                  options: { num_predict: 1400, temperature: 0 },
                 }),
                 signal: AbortSignal.timeout(90_000),
               });
@@ -5200,6 +5235,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           ? [formattedAnalysis, relatedContext, freeCandidateContext, researchLeadContext]
               .filter(Boolean).join("\n\n")
           : formattedAnalysis;
+        const reviewedAnalysis = reviewGroundedScannerResponse(analysis, sources);
         const responseCandidates = [...new Map([
           ...openScannerSourceCandidates,
           ...openScannerRankedCandidates,
@@ -5221,7 +5257,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             : openScannerSearchStatus;
         return json({
           ok: true,
-          analysis,
+          analysis: reviewedAnalysis,
           sourceStory,
           sources: responseSources,
           trustedSourcesAvailable,
