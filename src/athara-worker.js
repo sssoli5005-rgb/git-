@@ -4686,7 +4686,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 });
               }
             }
-            if (!officialVisualMatch && typeof env.AI?.run === "function") {
+            if (!officialVisualMatch && !geminiConfigured && !groqVisionConfigured &&
+                !openRouterConfigured && typeof env.AI?.run === "function") {
               try {
                 const workersAiCandidates = candidateImages.map((candidate) => ({
                   ...candidate,
