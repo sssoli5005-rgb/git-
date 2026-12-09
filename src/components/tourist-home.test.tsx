@@ -460,4 +460,70 @@ describe("TouristHome original homepage layout", () => {
     expect(document.querySelector('a[href="https://egymonuments.gov.eg/ar/collections/object-123/"]'))
       .toBeInTheDocument();
   });
+
+  it.each([
+    {
+      label: "تمثال منفرد",
+      category: /أدوات وتماثيل/,
+      mode: "objects",
+      fileName: "statue.jpg",
+      preview: "تمثال ذهبي بغطاء رأس وجلسة مستقيمة.",
+    },
+    {
+      label: "معبَد أو موقع",
+      category: /أدوات وتماثيل/,
+      mode: "objects",
+      fileName: "temple.jpg",
+      preview: "واجهة معبد حجرية بأعمدة ومسار دخول.",
+    },
+  ])("renders a fast $label preview and avoids timeout text", async ({ category, mode, fileName, preview }) => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      return body.preview
+        ? Response.json({ ok: true, previewAvailable: true, visualDescription: preview })
+        : Response.json({
+            ok: true,
+            identificationStatus: "unverified",
+            analysis: preview,
+            visualDescription: preview,
+            sources: [],
+          });
+    }));
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: category }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], fileName, { type: "image/jpeg" })] },
+    });
+
+    expect(await screen.findByText(preview)).toBeInTheDocument();
+    expect(screen.queryByText(/أخد وقت أطول|longer than 5 minutes|تجاوزت/i)).not.toBeInTheDocument();
+  });
 });
