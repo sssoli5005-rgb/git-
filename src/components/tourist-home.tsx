@@ -1105,7 +1105,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                     ) : (
                       <p className="mt-2 text-sm">{scanCopy.noSources}</p>
                     )}
-                    <p className="mt-2 text-xs opacity-75">{scanCopy.referenceDisclaimer}</p>
                   </div>
                 </div>
               </div>
