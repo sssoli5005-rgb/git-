@@ -1098,17 +1098,13 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 </p>
               </div>
             )}
-            {isAnalyzing && (scanPreview || scanPreviewUnavailable) && (
+            {isAnalyzing && scanPreview && (
               <div className="egypt-scan-notice" role="status" aria-live="polite">
                 <Sparkles size={18} />
                 <div>
-                    <strong>
-                      {scanPreview ? resultCopy.previewTitle : resultCopy.previewUnavailable}
-                    </strong>
-                    {scanPreview && <p className="mt-2">{scanPreview}</p>}
-                    {scanPreview && (
-                      <p className="mt-2 text-xs opacity-75">{resultCopy.previewDisclaimer}</p>
-                    )}
+                    <strong>{resultCopy.previewTitle}</strong>
+                    <p className="mt-2">{scanPreview}</p>
+                    <p className="mt-2 text-xs opacity-75">{resultCopy.previewDisclaimer}</p>
                 </div>
               </div>
             )}
@@ -1199,9 +1195,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                       </button>
                     </div>
                   )}
-                  <div className="mt-4 border-t border-current/15 pt-3">
-                    <h3 className="font-semibold">{resultCopy.showReferences}</h3>
-                    {scanSources.length > 0 ? (
+                  {scanSources.length > 0 && (
+                    <div className="mt-4 border-t border-current/15 pt-3">
+                      <h3 className="font-semibold">{resultCopy.showReferences}</h3>
                       <ul className="mt-2 space-y-1">
                         {[...scanSources]
                           .sort((a, b) => Number(Boolean(b.trusted)) - Number(Boolean(a.trusted)))
@@ -1223,10 +1219,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                             );
                           })}
                       </ul>
-                    ) : (
-                      <p className="mt-2 text-sm">{scanCopy.noSources}</p>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
               </div>
             )}
