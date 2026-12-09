@@ -182,7 +182,7 @@ describe("ATHARA Cloudflare Worker", () => {
       }
       throw new Error("No reverse-image index configured");
     });
-    stubEmptyHeritageSearch();
+    const fetchMock = stubEmptyHeritageSearch();
     try {
       const response = await worker.fetch(
         post("/api/scan", { image: png, language: "ar", mode: "objects" }),
@@ -197,6 +197,11 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.resultType).toBe("unverified");
       expect(body.identificationStatus).toBe("unverified");
       expect(body.reverseImageSearchStatus).toBe("unavailable");
+      expect(
+        fetchMock.mock.calls.some(([url]) =>
+          String(url).startsWith("https://egymonuments.gov.eg/media/"),
+        ),
+      ).toBe(true);
       expect(body.analysis).toContain(visualDescription);
       expect(body.matchedArtifact).toBeUndefined();
       expect(body.confidenceByField).toMatchObject({

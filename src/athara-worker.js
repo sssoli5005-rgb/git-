@@ -422,6 +422,11 @@ async function freeArtifactIdentificationFallback(observation, language) {
     observation?.visualCandidateIdentity, observation?.identity,
     ...(Array.isArray(observation?.searchTerms) ? observation.searchTerms : []),
     observation?.objectType, observation?.material,
+    observation?.visualDescription, observation?.sceneDescription,
+    observation?.keyFeatures, observation?.style,
+    ...(Array.isArray(observation?.candidateIdentities) ? observation.candidateIdentities : []),
+    ...(Array.isArray(observation?.possibilities) ? observation.possibilities : []),
+    ...(Array.isArray(observation?.keywords) ? observation.keywords : []),
     ...(Array.isArray(observation?.symbols) ? observation.symbols : []),
   ].filter((x) => typeof x === "string" && x.trim())
    .map((x) => x.trim()).filter((x, i, a) => a.indexOf(x) === i).slice(0, 4);
@@ -1798,7 +1803,12 @@ function scannerVisualDescription(observation) {
 }
 
 function scannerSearchQueries(observation) {
-  const identityTerms = [observation.identity, observation.visualCandidateIdentity];
+  const identityTerms = [
+    observation.identity,
+    observation.visualCandidateIdentity,
+    ...(Array.isArray(observation.candidateIdentities) ? observation.candidateIdentities : []),
+    ...(Array.isArray(observation.possibilities) ? observation.possibilities : []),
+  ];
   const searchTerms = [
     ...(Array.isArray(observation.searchTerms) ? observation.searchTerms : []),
     ...(Array.isArray(observation.keywords) ? observation.keywords : []),
