@@ -2883,6 +2883,67 @@ async function compareOpenScannerCandidatesWithGroq(imageBytes, candidates, apiK
   return compareImageCandidatesWithGroq(imageBytes, candidates, apiKey, model, threshold);
 }
 
+async function compareOpenScannerCandidatesWithWorkersAI(ai, imageBytes, candidates, threshold) {
+  const selected = candidates.filter((candidate) => candidate?.imageBytes?.length).slice(0, 5);
+  if (!ai || typeof ai.run !== "function" || !selected.length || imageBytes.length > 2_000_000) {
+    return { ranked: [], match: null };
+  }
+  const imageUrl = (bytes) => `data:${detectImageMimeType(bytes)};base64,${bytesToBase64(bytes)}`;
+  const content = [
+    {
+      type: "text",
+      text: `قارن صورة الزائر الأولى بكل صورة مرجعية بعدها. اعتمد على تطابق التفاصيل المرئية الفعلية، وليس اسم المرشح أو كون الصورتين مصريتين. أعد JSON فقط: {"rankedMatches":[{"candidateId":"C1","similarity":0.0,"visualEvidence":["تفصيل مميز أول","تفصيل مميز ثان"]}]}. similarity تقدير بصري من 0 إلى 1 وليس قياسًا رياضيًا؛ لا تمنح ${threshold} أو أعلى إلا عند تطابق علامتين بصريتين مميزتين على الأقل. إذا لم يوجد تطابق أعد rankedMatches فارغة.`,
+    },
+    { type: "image_url", image_url: { url: imageUrl(imageBytes) } },
+  ];
+  for (const [index, candidate] of selected.entries()) {
+    content.push({ type: "text", text: `الصورة المرجعية C${index + 1}: ${candidate.name}` });
+    content.push({ type: "image_url", image_url: { url: imageUrl(candidate.imageBytes) } });
+  }
+  const response = await withScannerTimeout(ai.run(FALLBACK_VISION_MODEL, {
+    messages: [
+      { role: "system", content: "أنت مدقق مطابقة صور متحفية. لا تخمّن الهوية من الوصف النصي." },
+      { role: "user", content },
+    ],
+    temperature: 0,
+    max_tokens: 700,
+    stream: false,
+  }), VISION_PROVIDER_TIMEOUT_MS.gemini, "Cloudflare Workers AI museum-image comparison");
+  const raw = extractText(response);
+  const jsonText = String(raw || "").match(/\{[\s\S]*\}/)?.[0];
+  if (!jsonText) throw new Error("Cloudflare Workers AI image comparison returned invalid JSON.");
+  let parsed;
+  try { parsed = JSON.parse(jsonText); }
+  catch { throw new Error("Cloudflare Workers AI image comparison returned invalid JSON."); }
+  const ranked = (Array.isArray(parsed.rankedMatches) ? parsed.rankedMatches : [])
+    .map((entry, index) => {
+      const candidate = selected.find((item, itemIndex) => `C${itemIndex + 1}` === entry?.candidateId);
+      return {
+        candidate,
+        similarity: Number(entry?.similarity),
+        visualEvidence: Array.isArray(entry?.visualEvidence)
+          ? entry.visualEvidence.filter((item) => typeof item === "string" && item.trim()).slice(0, 3)
+          : [],
+      };
+    })
+    .filter((entry) => entry.candidate && Number.isFinite(entry.similarity) &&
+      entry.similarity >= 0 && entry.similarity <= 1)
+    .sort((left, right) => right.similarity - left.similarity);
+  const best = ranked[0];
+  return {
+    ranked: ranked.map(({ candidate, similarity }) => ({
+      name: candidate.name,
+      museum: candidate.museum,
+      objectNumber: candidate.objectNumber,
+      url: candidate.url,
+      similarity: Math.round(similarity * 1000) / 1000,
+    })),
+    match: best && best.similarity >= threshold && best.visualEvidence.length >= 2
+      ? { candidate: best.candidate, similarity: best.similarity }
+      : null,
+  };
+}
+
 async function compareOfficialCatalogPhotosWithGroq(imageBytes, candidates, apiKey, model, threshold) {
   const result = await compareImageCandidatesWithGroq(imageBytes, candidates, apiKey, model, threshold);
   return result.match
@@ -4633,7 +4694,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           );
         }
 
-        if (mode === "objects" && !officialVisualMatch && reverseImageSearchConfigured) {
+        if (mode === "objects" && !officialVisualMatch &&
+            (reverseImageSearchConfigured || typeof env.AI?.run === "function")) {
           try {
             const probableThreshold = scannerProbableThreshold(env);
             const indexNames = scannerIndexCandidates(scannerIndexResult)
@@ -4701,7 +4763,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 : geminiConfigured || groqVisionConfigured
                   ? "no_match"
                   : "unavailable";
-            } else if (!geminiConfigured && !groqVisionConfigured) {
+            } else if (!geminiConfigured && !groqVisionConfigured && !openRouterConfigured &&
+                typeof env.AI?.run !== "function") {
               openScannerRankedCandidates = openScannerSourceCandidates.map((candidate) => ({
                 ...candidate,
                 similarity: null,
@@ -4778,6 +4841,31 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 } catch (error) {
                   visionAttempts.push({
                     model: "OpenRouter open-catalog comparison",
+                    reason: String(error?.message || error).slice(0, 180),
+                  });
+                }
+              }
+
+              if (!comparison?.match && typeof env.AI?.run === "function") {
+                try {
+                  const workersAiComparison = await compareOpenScannerCandidatesWithWorkersAI(
+                    env.AI,
+                    comparisonImageBytes || imageBytes,
+                    candidateImages.slice(0, 5),
+                    matchThreshold,
+                  );
+                  comparison = workersAiComparison?.match || !comparison
+                    ? workersAiComparison
+                    : {
+                        ...comparison,
+                        ranked: [...(comparison.ranked || []), ...(workersAiComparison?.ranked || [])]
+                          .sort((left, right) => (right.similarity || 0) - (left.similarity || 0))
+                          .slice(0, 6),
+                      };
+                  openScannerComparisonSucceeded = true;
+                } catch (error) {
+                  visionAttempts.push({
+                    model: "Cloudflare Workers AI open-catalog comparison",
                     reason: String(error?.message || error).slice(0, 180),
                   });
                 }
