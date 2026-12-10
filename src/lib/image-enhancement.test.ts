@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   createDocumentImageVariant,
+  createPerceptualFingerprint,
   enhanceImageContrast,
   isLikelyMonochrome,
   sharpenImage,
@@ -83,6 +84,22 @@ describe("enhanceImageContrast", () => {
   it("rejects sharpening when dimensions do not match the pixel buffer", () => {
     expect(() => sharpenImage(new Uint8ClampedArray(4), 2, 2)).toThrow(
       "Image dimensions do not match the pixel buffer.",
+    );
+  });
+
+  it("creates a stable perceptual fingerprint for repeated image data", () => {
+    const pixels = new Uint8ClampedArray(
+      Array.from({ length: 64 }, (_, index) => [
+        index % 8 < 4 ? 35 : 210,
+        index % 8 < 4 ? 35 : 210,
+        index % 8 < 4 ? 35 : 210,
+        255,
+      ]).flat(),
+    );
+
+    expect(createPerceptualFingerprint(pixels, 8, 8)).toMatch(/^[0-9a-f]{32}$/);
+    expect(createPerceptualFingerprint(pixels, 8, 8)).toBe(
+      createPerceptualFingerprint(pixels, 8, 8),
     );
   });
 });

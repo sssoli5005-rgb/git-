@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import worker from "./athara-worker.js";
 import curatedCatalog from "./data/egypt-monuments-curated.json";
 import officialCatalog from "./data/egypt-monuments-official.json";
+import visualFingerprintIndex from "./data/athara-visual-fingerprints.json";
 
 const png =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j0ioAAAAASUVORK5CYII=";
@@ -549,6 +550,7 @@ describe("ATHARA Cloudflare Worker", () => {
     const indexSearchGate = new Promise<void>((resolve) => {
       releaseIndexSearch = resolve;
     });
+
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       const url = String(input instanceof Request ? input.url : input);
       if (url === "http://127.0.0.1:8765/search") {
@@ -645,6 +647,39 @@ describe("ATHARA Cloudflare Worker", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("matches a cached official image from a compact visual fingerprint before calling AI", async () => {
+    const entry = visualFingerprintIndex.entries.find((item) =>
+      item.titleAr === "تمثال نفتيس",
+    );
+    expect(entry).toBeTruthy();
+    const aiRun = vi.fn();
+    const response = await worker.fetch(
+      post("/api/scan", {
+        image: png,
+        visualFingerprints: [entry?.fingerprint],
+        language: "ar",
+        mode: "objects",
+      }),
+      {
+        AI: { run: aiRun },
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      resultType: "reference_match",
+      identificationStatus: "confirmed",
+      matchedArtifact: {
+        name: "تمثال نفتيس",
+        location: "متحف المومياوات، الأقصر",
+      },
+      visualMatchMethod: "Perceptual official catalog fingerprint",
+    });
+    expect(aiRun).not.toHaveBeenCalled();
   });
 
   it.each([

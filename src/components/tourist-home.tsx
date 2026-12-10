@@ -20,6 +20,7 @@ import {
 } from "@/i18n/translations";
 import {
   createDocumentImageVariant,
+  createPerceptualFingerprint,
   enhanceImageContrast,
   isLikelyMonochrome,
   sharpenImage,
@@ -263,6 +264,23 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           const sourceWidth = source.naturalWidth;
           const sourceHeight = source.naturalHeight;
           if (!sourceWidth || !sourceHeight) throw new Error("تعذر قراءة أبعاد الصورة.");
+          const visualFingerprints = await Promise.all(capturedImages.map(async (capturedImage) => {
+            const fingerprintImage = new Image();
+            fingerprintImage.decoding = "async";
+            await new Promise<void>((resolve, reject) => {
+              fingerprintImage.onload = () => resolve();
+              fingerprintImage.onerror = () => reject(new Error("تعذر قراءة بصمة الصورة."));
+              fingerprintImage.src = capturedImage;
+            });
+            const fingerprintCanvas = document.createElement("canvas");
+            fingerprintCanvas.width = 64;
+            fingerprintCanvas.height = 64;
+            const fingerprintContext = fingerprintCanvas.getContext("2d", { willReadFrequently: true });
+            if (!fingerprintContext) throw new Error("تعذر حساب بصمة الصورة.");
+            fingerprintContext.drawImage(fingerprintImage, 0, 0, 64, 64);
+            const fingerprintData = fingerprintContext.getImageData(0, 0, 64, 64);
+            return createPerceptualFingerprint(fingerprintData.data, 64, 64);
+          }));
           const scale = Math.min(1, 1800 / Math.max(sourceWidth, sourceHeight));
           const width = Math.round(sourceWidth * scale);
           const height = Math.round(sourceHeight * scale);
@@ -324,6 +342,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           const scanRequestBody = {
             image,
             images: capturedImages,
+            visualFingerprints,
             ...(originalImage ? { originalImage } : {}),
             ...(searchImage ? { searchImage } : {}),
             enhancedImage,

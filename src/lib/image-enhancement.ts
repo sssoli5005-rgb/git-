@@ -76,6 +76,44 @@ export function sharpenImage(
   return sharpened;
 }
 
+export function createPerceptualFingerprint(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+): string {
+  const pixelCount = width * height;
+  if (!width || !height || pixels.length < pixelCount * 4)
+    throw new Error("Image dimensions do not match the pixel buffer.");
+
+  const grayscale = new Uint8Array(pixelCount);
+  for (let pixel = 0; pixel < pixelCount; pixel += 1) {
+    const offset = pixel * 4;
+    grayscale[pixel] = Math.round(
+      pixels[offset] * 0.2126 + pixels[offset + 1] * 0.7152 + pixels[offset + 2] * 0.0722,
+    );
+  }
+
+  const sample = (targetWidth: number, targetHeight: number, x: number, y: number) => {
+    const sourceX = Math.min(width - 1, Math.floor((x * width) / targetWidth));
+    const sourceY = Math.min(height - 1, Math.floor((y * height) / targetHeight));
+    return grayscale[sourceY * width + sourceX];
+  };
+
+  let differenceBits = "";
+  for (let y = 0; y < 8; y += 1) {
+    for (let x = 0; x < 8; x += 1) {
+      differenceBits += sample(9, 8, x, y) > sample(9, 8, x + 1, y) ? "1" : "0";
+    }
+  }
+
+  const averageValues = Array.from({ length: 64 }, (_, index) =>
+    sample(8, 8, index % 8, Math.floor(index / 8)),
+  );
+  const average = averageValues.reduce((sum, value) => sum + value, 0) / averageValues.length;
+  const averageBits = averageValues.map((value) => value > average ? "1" : "0").join("");
+  return `${BigInt(`0b${differenceBits}`).toString(16).padStart(16, "0")}${BigInt(`0b${averageBits}`).toString(16).padStart(16, "0")}`;
+}
+
 export function isLikelyMonochrome(pixels: Uint8ClampedArray): boolean {
   const pixelCount = Math.floor(pixels.length / 4);
   if (!pixelCount) return false;

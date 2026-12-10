@@ -1,7 +1,11 @@
 import curatedCatalogData from "./data/egypt-monuments-curated.json";
+import visualFingerprintData from "./data/athara-visual-fingerprints.json";
 
 const EMBEDDED_CURATED_RECORDS = Array.isArray(curatedCatalogData?.records)
   ? curatedCatalogData.records
+  : [];
+const EMBEDDED_VISUAL_FINGERPRINTS = Array.isArray(visualFingerprintData?.entries)
+  ? visualFingerprintData.entries
   : [];
 
 const VISION_MODEL = "@cf/moondream/moondream3.1-9B-A2B";
@@ -1237,6 +1241,36 @@ function hasCompleteArtifactIdentification(artifact, source, story, allowPublicR
   );
 }
 
+function hammingDistance(left, right) {
+  if (!/^[0-9a-f]{32}$/i.test(left || "") || !/^[0-9a-f]{32}$/i.test(right || "")) {
+    return 128;
+  }
+  let distance = 0;
+  for (let index = 0; index < left.length; index += 2) {
+    let difference = parseInt(left.slice(index, index + 2), 16) ^
+      parseInt(right.slice(index, index + 2), 16);
+    while (difference) {
+      distance += difference & 1;
+      difference >>= 1;
+    }
+  }
+  return distance;
+}
+
+function findVisualFingerprintMatches(fingerprints) {
+  if (!Array.isArray(fingerprints) || !fingerprints.length) return [];
+  return EMBEDDED_VISUAL_FINGERPRINTS
+    .map((entry) => ({
+      entry,
+      distance: Math.min(...fingerprints.map((fingerprint) =>
+        hammingDistance(fingerprint, entry.fingerprint),
+      )),
+    }))
+    .filter((match) => match.distance <= 12)
+    .sort((left, right) => left.distance - right.distance)
+    .slice(0, 5);
+}
+
 function cleanScannerSourceStory(value) {
   return String(value || "")
     .replace(/<[^>]*>/g, " ")
@@ -1493,7 +1527,9 @@ function officialVisualMatchResponse(
     true,
   );
   const sources = [source];
-  const exactOfficialFingerprint = officialVisualMatch.engine === "Exact official Ministry image fingerprint";
+  const exactOfficialFingerprint =
+    officialVisualMatch.engine === "Exact official Ministry image fingerprint" ||
+    officialVisualMatch.confirmed === true;
   const identificationStatus = exactOfficialFingerprint ? "confirmed" : "probable";
   const confidenceByField = {
     identity: exactOfficialFingerprint ? "high" : "medium",
@@ -4024,6 +4060,14 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           .filter(Array.isArray)
           .map((bytes) => [bytes.join(","), bytes]),
       ).values()];
+      const visualFingerprints = Array.isArray(body?.visualFingerprints)
+        ? body.visualFingerprints.slice(0, 4)
+        : [];
+      if (visualFingerprints.some((fingerprint) =>
+        typeof fingerprint !== "string" || !/^[0-9a-f]{32}$/i.test(fingerprint),
+      )) {
+        return json({ error: "بصمة الصورة البصرية غير صالحة." }, 400);
+      }
       if (body?.preview === true) {
         try {
           const previewImage = enhancedImageBytes || imageBytes;
@@ -4182,7 +4226,39 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               return null;
             })()
           : Promise.resolve(null);
+      const visualFingerprintPromise = visualFingerprints.length
+        ? Promise.resolve(findVisualFingerprintMatches(visualFingerprints))
+            .then((matches) => {
+              const best = matches[0];
+              if (!best) return null;
+              const item = {
+                id: best.entry.id,
+                title: best.entry.title,
+                titleAr: best.entry.titleAr,
+                location: best.entry.location,
+                locationAr: best.entry.locationAr,
+                museum: best.entry.museum,
+                period: best.entry.period,
+                periodAr: best.entry.periodAr,
+                description: best.entry.description,
+                descriptionAr: best.entry.descriptionAr,
+                sourceTitle: best.entry.sourceTitle,
+                sourceTitleAr: best.entry.sourceTitleAr,
+                sourceUrl: best.entry.sourceUrl,
+                localImageUrls: [best.entry.imageUrl],
+              };
+              return json(officialVisualMatchResponse({
+                item,
+                url: best.entry.sourceUrl,
+                engine: "Perceptual official catalog fingerprint",
+                similarity: Math.max(0, 1 - best.distance / 128),
+                confirmed: best.distance <= 4,
+              }, null, mode, language));
+            })
+        : Promise.resolve(null);
       const scannerIndexResult = await scannerIndexPromise;
+      const visualFingerprintResponse = await visualFingerprintPromise;
+      if (visualFingerprintResponse) return visualFingerprintResponse;
       const [best, runnerUp] = scannerIndexResult?.results || [];
       const sameEntity = Boolean(best && runnerUp && best.entityId === runnerUp.entityId);
       const threshold = scannerIndexThreshold(env);
