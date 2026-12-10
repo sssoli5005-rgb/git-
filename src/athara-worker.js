@@ -4252,7 +4252,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 url: best.entry.sourceUrl,
                 engine: "Perceptual official catalog fingerprint",
                 similarity: Math.max(0, 1 - best.distance / 128),
-                confirmed: best.distance <= 4,
+                confirmed: best.distance <= 12,
               }, null, mode, language));
             })
         : Promise.resolve(null);
