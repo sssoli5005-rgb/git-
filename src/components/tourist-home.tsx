@@ -26,6 +26,8 @@ import {
 } from "@/lib/image-enhancement";
 import {
   extractScannerStory,
+  hasRepeatedScannerGuideContent,
+  needsOfficialArtifactTranslation,
 } from "@/lib/scanner-language";
 
 type ScanConfidence = Record<string, "high" | "medium" | "low" | "unavailable">;
@@ -479,8 +481,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   reference: officialDescription,
                   question:
                     lang === "ar"
-                      ? "اكتب تفاصيل تاريخية وإرشادية أكثر عن هذه القطعة، واشرح من هي الشخصية أو الإلهة إن ظهرت، ودورها، وظروف حياتها أو حكمها أو موتها فقط إذا وردت في المرجع. لا تخترع أحداثًا أو تواريخ أو عادات."
-                      : "Write a more detailed visitor-friendly historical guide for this artifact. Explain who the person or deity is, their role, and their reign or death only when those facts are supported by the reference. Do not invent events, dates, or traditions.",
+                      ? "اكتب تلخيصًا عربيًا مباشرًا للمصدر فقط من دون إضافة أي معلومة غير واردة فيه. استخدم 3 إلى 5 جمل، واذكر اسم الشخصية أو الإلهة ودورها والحقبة فقط إذا وردت صراحة في المرجع. لا تكرر الجمل، ولا تخترع أحداثًا أو تواريخ أو عادات."
+                      : "Write a concise, visitor-friendly summary using only facts stated in the reference. Use 3 to 5 sentences, mention the person or deity, role, and period only when explicitly stated. Do not repeat sentences or invent events, dates, or traditions.",
                 }),
                 signal: controller.signal,
               });
@@ -488,7 +490,14 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               if (!guideResponse.ok || typeof guideData.answer !== "string" || !guideData.answer.trim()) {
                 throw new Error(`Artifact guide translation failed with HTTP ${guideResponse.status}.`);
               }
-              localizedOfficialGuide = guideData.answer.trim();
+              const guideAnswer = guideData.answer.trim();
+              if (
+                guideAnswer.length < 80 ||
+                hasRepeatedScannerGuideContent(guideAnswer)
+              ) {
+                throw new Error("Artifact guide response was incomplete or repetitive.");
+              }
+              localizedOfficialGuide = guideAnswer;
             } catch (error) {
               if (controller.signal.aborted) throw error;
               console.warn("[Image scanner] Official artifact guide translation failed", {
@@ -528,9 +537,18 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 .trim()
                 .slice(0, 1800);
               const location = artifact.location || artifact.currentLocation || artifact.museum;
+              const completeIdentification = Boolean(
+                artifact.name &&
+                location &&
+                story &&
+                artifactSource.url &&
+                artifactSource.trusted &&
+                (!needsOfficialArtifactTranslation(artifactSource.url, lang) ||
+                  Boolean(localizedOfficialGuide)),
+              );
               const placeConfidence = data.confidenceByField?.["place"];
               const periodConfidence = data.confidenceByField?.["period"];
-              analysis = [
+              analysis = completeIdentification ? [
                 data.identificationStatus === "probable"
                   ? resultCopy.probableStatus
                   : resultCopy.confirmedStatus,
@@ -542,6 +560,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   ? `${resultCopy.periodLabel}: ${artifact.period}`
                   : "",
                 story ? `${resultCopy.storyLabel}: ${story}` : extractScannerStory(sourceAnalysis),
+              ].filter(Boolean).join("\n\n") : [
+                specialistFallback,
+                resultCopy.visualOnlyLabel,
               ].filter(Boolean).join("\n\n");
             } else {
               const lead = data.researchCandidate;
@@ -605,22 +626,31 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   referenceSource?.snippet ||
                   "").trim()
               : "";
+            const completeReference = Boolean(
+              reference?.name &&
+              location &&
+              referenceStory &&
+              referenceSource?.url &&
+              referenceSource.trusted &&
+              (!needsOfficialArtifactTranslation(referenceSource.url, lang) ||
+                Boolean(localizedOfficialGuide)),
+            );
             analysis = [
-              referenceIsSupported ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
-              referenceIsSupported &&
+              completeReference ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
+              completeReference &&
                 location &&
                 (data.confidenceByField?.["place"] === "high" || data.confidenceByField?.["place"] === "medium")
                 ? `${resultCopy.locationLabel}: ${location}`
                 : "",
-              referenceIsSupported &&
+              completeReference &&
                 reference?.period &&
                 (data.confidenceByField?.["period"] === "high" || data.confidenceByField?.["period"] === "medium")
                 ? `${resultCopy.periodLabel}: ${reference.period}`
                 : "",
-              referenceStory
+              completeReference && referenceStory
                 ? `${resultCopy.storyLabel}: ${extractScannerStory(referenceStory) || referenceStory}`
                 : "",
-              referenceIsSupported ? "" : (
+              completeReference ? "" : (
                 specialistFallback
                   ? `${specialistFallback}\n\n${resultCopy.visualOnlyLabel}`
                   : `${resultCopy.visualReadingUnavailable}\n\n${resultCopy.visualOnlyLabel}`

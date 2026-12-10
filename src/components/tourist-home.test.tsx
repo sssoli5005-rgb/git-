@@ -241,7 +241,8 @@ describe("TouristHome original homepage layout", () => {
       if (String(input) === "/api/guide") {
         return Response.json({
           ok: true,
-          answer: "يوثق النقش مشهد تقديم القرابين وتفاصيله مرتبطة بالمنظر الديني القديم.",
+          answer:
+            "يوثق النقش مشهد تقديم القرابين داخل منظر ديني قديم، ويعرض تفاصيل مرتبطة بطقوس تقديم الطعام والقرابين أمام الإله. يظل قراءة النص وترجمة العلامات بحاجة إلى صورة أقرب وأكثر وضوحًا.",
           model: "test-guide",
         });
       }
@@ -264,6 +265,7 @@ describe("TouristHome original homepage layout", () => {
             ].join("\n\n"),
             matchedArtifact: {
               name: "نقش تجريبي",
+              location: "موقع أثري موثق",
               url: "https://egymonuments.gov.eg/ar/monuments/example/",
             },
             sourceStory: "يوثق النقش مشهد تقديم القرابين.",

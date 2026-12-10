@@ -1223,6 +1223,18 @@ function cleanScannerArtifactName(value) {
     .trim();
 }
 
+function hasCompleteArtifactIdentification(artifact, source, story) {
+  return Boolean(
+    meaningfulVisionText(artifact?.name) &&
+    meaningfulVisionText(artifact?.location) &&
+    meaningfulVisionText(story) &&
+    source?.trusted === true &&
+    typeof source?.url === "string" &&
+    scannerInstitutionalSourceUrlAllowed(source.url) &&
+    meaningfulVisionText(source?.title || source?.source),
+  );
+}
+
 function cleanScannerSourceStory(value) {
   return String(value || "")
     .replace(/<[^>]*>/g, " ")
@@ -1453,21 +1465,27 @@ function officialVisualMatchResponse(
   const sourceStory = String(item.description || "").trim();
   const localizedDescription = language === "ar" ? String(item.descriptionAr || "").trim() : "";
   const catalogArtifact = officialTextCandidateArtifact({ record: item }) || {};
-  const sources = [{
-    title: item.sourceTitle,
-    url: item.sourceUrl,
-    snippet: item.description || "",
-    source: item.sourceTitle,
-    trusted: true,
-  }];
-  const exactOfficialFingerprint = officialVisualMatch.engine === "Exact official Ministry image fingerprint";
-  const identificationStatus = exactOfficialFingerprint ? "confirmed" : "probable";
   const matchedName = language === "ar"
     ? (String(item.titleAr || "").trim() || catalogArtifact.nameAr || catalogArtifact.name || item.title)
     : (catalogArtifact.name || item.title);
   const matchedLocation = language === "ar"
     ? (String(item.locationAr || "").trim() || catalogArtifact.locationAr || catalogArtifact.location || item.location || item.currentLocation || "")
     : (catalogArtifact.location || item.location || item.currentLocation || "");
+  const source = {
+    title: item.sourceTitle,
+    url: item.sourceUrl,
+    snippet: localizedDescription || sourceStory,
+    source: item.sourceTitle,
+    trusted: true,
+  };
+  const completeIdentification = hasCompleteArtifactIdentification(
+    { name: matchedName, location: matchedLocation, description: localizedDescription || sourceStory },
+    source,
+    localizedDescription || sourceStory,
+  );
+  const sources = [source];
+  const exactOfficialFingerprint = officialVisualMatch.engine === "Exact official Ministry image fingerprint";
+  const identificationStatus = exactOfficialFingerprint ? "confirmed" : "probable";
   const confidenceByField = {
     identity: exactOfficialFingerprint ? "high" : "medium",
     place: matchedLocation ? "medium" : "low",
@@ -1504,8 +1522,10 @@ function officialVisualMatchResponse(
     sources,
     trustedSourcesAvailable: true,
     wikipediaAvailable: null,
-    resultType: exactOfficialFingerprint ? "reference_match" : "probable",
-    identificationStatus,
+    resultType: completeIdentification
+      ? exactOfficialFingerprint ? "reference_match" : "probable"
+      : "unverified",
+    identificationStatus: completeIdentification ? identificationStatus : "unverified",
     reverseImageSearchStatus: "match",
     confidence: exactOfficialFingerprint ? "high" : "medium",
     confidenceByField,
@@ -1514,14 +1534,19 @@ function officialVisualMatchResponse(
     referenceImages: Array.isArray(item.localImageUrls) ? item.localImageUrls : [],
     matchedOfficialUrl: officialVisualMatch.url,
     visualDescription: observation ? scannerVisualDescription(observation) : "",
-    matchedArtifact: {
-      name: matchedName,
-      museum: catalogArtifact.museum || item.museum || "",
-      location: matchedLocation,
-      objectNumber: catalogArtifact.objectNumber || item.objectNumber || item.id,
-      url: officialVisualMatch.url,
-      similarity: Math.round(officialVisualMatch.similarity * 1000) / 1000,
-    },
+    completeIdentification,
+    ...(completeIdentification
+      ? {
+          matchedArtifact: {
+            name: matchedName,
+            museum: catalogArtifact.museum || item.museum || "",
+            location: matchedLocation,
+            objectNumber: catalogArtifact.objectNumber || item.objectNumber || item.id,
+            url: officialVisualMatch.url,
+            similarity: Math.round(officialVisualMatch.similarity * 1000) / 1000,
+          },
+        }
+      : {}),
     visualMatchMethod: officialVisualMatch.engine || "Multimodal official catalog comparison",
     model: "ATHARA Official Visual Search",
   };
@@ -1689,6 +1714,14 @@ function scannerIndexArtifactResult(indexHit) {
     source: String(metadata.source || "").trim(),
     url: pageUrl,
   };
+  const source = {
+    title,
+    url: pageUrl,
+    snippet: description,
+    source: artifact.source,
+    trusted: true,
+  };
+  if (!hasCompleteArtifactIdentification(artifact, source, description)) return null;
   return {
     ok: true,
     analysis: description,
@@ -1702,13 +1735,8 @@ function scannerIndexArtifactResult(indexHit) {
       period: artifact.period ? "medium" : "low",
     },
     matchedArtifact: artifact,
-    sources: [{
-      title,
-      url: pageUrl,
-      snippet: description,
-      source: artifact.source,
-      trusted: true,
-    }],
+    sources: [source],
+    completeIdentification: true,
     candidates: [],
     visualMatchMethod: "OpenCLIP ViT-B-32 + FAISS; probable visual candidate",
   };
@@ -4944,28 +4972,36 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   source: candidate.source,
                   trusted: true,
                 };
-                return json({
-                  ok: true,
-                  analysis: artifactStory,
-                  sourceStory: artifactStory,
-                  sources: [source],
-                  trustedSourcesAvailable: true,
-                  wikipediaAvailable: null,
-                  resultType: "probable",
-                  identificationStatus: "probable",
-                  reverseImageSearchStatus: "match",
-                  confidence: "medium",
-                  confidenceByField: {
-                    identity: "medium",
-                    place: candidate.currentLocation || candidate.museum ? "medium" : "low",
-                    period: candidate.period ? "medium" : "low",
-                  },
-                  visualDescription: scannerVisualDescription(observation),
-                  matchedArtifact,
-                  candidates: [],
-                  visualMatchMethod: groqCatalogComparisonSucceeded
-                    ? "Cleveland visual retrieval + Cloudflare multimodal embeddings + Groq Qwen Vision reference-image verification"
-                    : "Cleveland visual retrieval + Cloudflare multimodal embeddings + Gemini reference-image verification",
+                if (hasCompleteArtifactIdentification(matchedArtifact, source, artifactStory)) {
+                  return json({
+                    ok: true,
+                    analysis: artifactStory,
+                    sourceStory: artifactStory,
+                    sources: [source],
+                    trustedSourcesAvailable: true,
+                    wikipediaAvailable: null,
+                    resultType: "probable",
+                    identificationStatus: "probable",
+                    reverseImageSearchStatus: "match",
+                    confidence: "medium",
+                    confidenceByField: {
+                      identity: "medium",
+                      place: candidate.currentLocation || candidate.museum ? "medium" : "low",
+                      period: candidate.period ? "medium" : "low",
+                    },
+                    visualDescription: scannerVisualDescription(observation),
+                    matchedArtifact,
+                    candidates: [],
+                    completeIdentification: true,
+                    visualMatchMethod: groqCatalogComparisonSucceeded
+                      ? "Cleveland visual retrieval + Cloudflare multimodal embeddings + Groq Qwen Vision reference-image verification"
+                      : "Cleveland visual retrieval + Cloudflare multimodal embeddings + Gemini reference-image verification",
+                  });
+                }
+                console.warn("[Image scanner] Visual match rejected because source metadata is incomplete.", {
+                  name: candidate.name,
+                  location: matchedArtifact.location,
+                  source: candidate.url,
                 });
               }
             }
@@ -5150,14 +5186,22 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             Number.isFinite(candidate.similarity) &&
             candidate.similarity >= matchThreshold,
         );
-        const identificationStatus = indexedProbable || visuallyRankedCandidate
-          ? "probable"
-          : "unverified";
         const probableArtifact =
           indexCandidates.find((candidate) => candidate.similarity >= probableThreshold) ||
           openScannerRankedCandidates.find((candidate) =>
             typeof candidate.similarity === "number" && candidate.similarity >= matchThreshold,
           );
+        const probableArtifactSource = probableArtifact
+          ? sources.find((source) => source.url === probableArtifact.url)
+          : null;
+        const probableArtifactStory = probableArtifact
+          ? probableArtifact.description || probableArtifact.sourceText || probableArtifactSource?.snippet || ""
+          : "";
+        const completeProbableIdentification = Boolean(probableArtifact) &&
+          hasCompleteArtifactIdentification(probableArtifact, probableArtifactSource, probableArtifactStory);
+        const identificationStatus = completeProbableIdentification && (indexedProbable || visuallyRankedCandidate)
+          ? "probable"
+          : "unverified";
         let responseSources = probableArtifact
           ? sources.filter((source) => source.url === probableArtifact.url)
           : [...new Map([...sources, ...openScannerWebSources]

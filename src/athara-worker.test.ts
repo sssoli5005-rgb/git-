@@ -1178,7 +1178,9 @@ describe("ATHARA Cloudflare Worker", () => {
       const body = await response.json();
       const prompt = run.mock.calls[0][1].question as string;
 
-      expect(body.identificationStatus).toBe("probable");
+      expect(body.identificationStatus).toBe("unverified");
+      expect(body.resultType).toBe("unverified");
+      expect(body.matchedArtifact).toBeUndefined();
       expect(prompt).toContain("ابدأ بوصف السمات المرئية");
       expect(prompt).toContain("identityEvidence");
       expect(prompt).toContain("اقترح حتى 3 احتمالات بحثية");

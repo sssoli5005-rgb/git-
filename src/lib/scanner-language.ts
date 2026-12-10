@@ -14,6 +14,14 @@ export function extractScannerStory(analysis: string): string {
   return visualDescription?.[1]?.trim() || "";
 }
 
+export function hasRepeatedScannerGuideContent(text: string): boolean {
+  const sentences = String(text || "")
+    .split(/[.!?؟\n]+/)
+    .map((sentence) => sentence.replace(/\s+/g, " ").trim().toLocaleLowerCase())
+    .filter((sentence) => sentence.length >= 24);
+  return new Set(sentences).size !== sentences.length;
+}
+
 export function needsOfficialArtifactTranslation(sourceUrl: string, language: string) {
   try {
     const url = new URL(sourceUrl);
