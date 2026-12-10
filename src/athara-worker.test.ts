@@ -531,6 +531,7 @@ describe("ATHARA Cloudflare Worker", () => {
         location: "Mummification Museum, Luxor",
         museum: "Mummification Museum",
         sourceTitle: "Ministry of Tourism and Antiquities, Egypt",
+        sourceTitleAr: "وزارة السياحة والآثار المصرية",
         sourceUrl: catalogueUrl,
         imageUrls: [referenceUrl],
         localImageUrls: ["/cached-nephthys-derivative.jpg"],
@@ -711,6 +712,7 @@ describe("ATHARA Cloudflare Worker", () => {
       locationAr: testCase.locationAr,
       museum: testCase.location.split(",")[0],
       sourceTitle: "Ministry of Tourism and Antiquities, Egypt",
+      sourceTitleAr: "وزارة السياحة والآثار المصرية",
       sourceUrl: catalogueUrl,
       imageUrls: [testCase.imageUrl],
     };
@@ -758,6 +760,10 @@ describe("ATHARA Cloudflare Worker", () => {
         },
       });
       expect(body.sources).toContainEqual(expect.objectContaining({ url: catalogueUrl, trusted: true }));
+      expect(body.sources).toContainEqual(expect.objectContaining({
+        title: "وزارة السياحة والآثار المصرية",
+        trusted: true,
+      }));
     } finally {
       vi.unstubAllGlobals();
     }

@@ -1472,10 +1472,10 @@ function officialVisualMatchResponse(
     ? (String(item.locationAr || "").trim() || catalogArtifact.locationAr || catalogArtifact.location || item.location || item.currentLocation || "")
     : (catalogArtifact.location || item.location || item.currentLocation || "");
   const source = {
-    title: item.sourceTitle,
+    title: language === "ar" ? (item.sourceTitleAr || item.sourceTitle) : item.sourceTitle,
     url: item.sourceUrl,
     snippet: localizedDescription || sourceStory,
-    source: item.sourceTitle,
+    source: language === "ar" ? (item.sourceTitleAr || item.sourceTitle) : item.sourceTitle,
     trusted: true,
   };
   const completeIdentification = hasCompleteArtifactIdentification(
