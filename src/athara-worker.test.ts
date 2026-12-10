@@ -795,11 +795,11 @@ describe("ATHARA Cloudflare Worker", () => {
     const aiRun = vi.fn(async (model: string) => {
       if (model === "@cf/moondream/moondream3.1-9B-A2B") {
         return { response: JSON.stringify({
-          visualDescription: "carved figure in side view",
+          visualDescription: "carved figure shown in several official catalogue views from the side",
           identity: "Multi-view Test Object",
           objectType: "carved figure",
-          searchTerms: ["multi-view", "carved figure"],
-          keywords: ["carved figure"],
+          searchTerms: ["multi-view", "carved figure", "official catalogue"],
+          keywords: ["multi-view", "carved figure", "official catalogue"],
         }) };
       }
       throw new Error("Embedding service unavailable in this test");
@@ -807,7 +807,12 @@ describe("ATHARA Cloudflare Worker", () => {
     try {
       const response = await worker.fetch(
         post("/api/scan", { image: png, language: "ar", mode: "objects" }),
-        { AI: { run: aiRun }, SCANNER_OPENROUTER_API_KEY: "test-openrouter-key", ASSETS: { fetch: assetsFetch } },
+        {
+          AI: { run: aiRun },
+          ATHARA_CATALOG_JSON: JSON.stringify([record]),
+          SCANNER_OPENROUTER_API_KEY: "test-openrouter-key",
+          ASSETS: { fetch: assetsFetch },
+        },
       );
       const body = await response.json();
       expect(response.status).toBe(200);
@@ -2564,7 +2569,8 @@ describe("ATHARA Cloudflare Worker", () => {
             title: "أبو سمبل - إكتشف الآثار المصرية",
             mode: "objects",
             keywords: ["واجهة", "تماثيل"],
-            description: "معبد أبو سمبل الكبير المنحوت في الصخر، وتزين واجهته تماثيل رمسيس الثاني الأربعة.",
+            description:
+              "معبد أبو سمبل الكبير المنحوت في الصخر، وتزين واجهته أربعة تماثيل ضخمة جالسة.",
             sourceTitle: "وزارة السياحة والآثار المصرية",
             sourceUrl: catalogUrl,
             imageUrls: [officialImageUrl],
@@ -2601,7 +2607,7 @@ describe("ATHARA Cloudflare Worker", () => {
         similarity: 0.92,
       });
       expect(body.sourceStory).toBe(
-        "معبد أبو سمبل الكبير المنحوت في الصخر، وتزين واجهته تماثيل رمسيس الثاني الأربعة.",
+        "معبد أبو سمبل الكبير المنحوت في الصخر، وتزين واجهته أربعة تماثيل ضخمة جالسة.",
       );
       const geminiCalls = fetchMock.mock.calls.filter(([input]) =>
         String(input instanceof Request ? input.url : input).includes("generativelanguage.googleapis.com"),
@@ -2700,6 +2706,20 @@ describe("ATHARA Cloudflare Worker", () => {
         {
           AI: { run: vi.fn().mockResolvedValue({ response: JSON.stringify(observation) }) },
           SCANNER_GEMINI_API_KEY: "gemini-test-key",
+          ATHARA_CATALOG_JSON: JSON.stringify([
+            {
+              id: "ramesses-vi-kv9",
+              title: "Tomb of Ramesses VI KV9",
+              mode: "hieroglyphs",
+              keywords: ["Ramesses VI", "KV9", "tomb wall", "painted inscriptions"],
+              description:
+                "The official record describes the tomb wall of Ramesses VI at KV9 and its painted inscriptions.",
+              sourceTitle: "Egyptian Ministry of Tourism and Antiquities",
+              sourceUrl: catalogUrl,
+              imageUrls: ["https://egymonuments.gov.eg/media/tomb-of-ramesses-vi-kv9.jpg"],
+              localImageUrls: [localImageUrl],
+            },
+          ]),
           ASSETS: { fetch: assetFetch },
         },
       );
@@ -2747,7 +2767,8 @@ describe("ATHARA Cloudflare Worker", () => {
           title: "أبو سمبل",
           mode: "objects",
           keywords: ["تمثال", "برونزي"],
-          description: "قصة رسمية لا يجب عرضها من دون مطابقة الصورة.",
+          description:
+            "واجهة صخرية تضم أربعة تماثيل ضخمة جالسة، ومنحوتة في جبل أبو سمبل.",
           sourceTitle: "وزارة السياحة والآثار المصرية",
           sourceUrl: catalogUrl,
           imageUrls: [officialImageUrl],
@@ -2866,7 +2887,7 @@ describe("ATHARA Cloudflare Worker", () => {
             snippet: "A small bronze figurine in a seated pose. Late Period",
           }],
         });
-        expect(geminiCall).toBe(5);
+        expect(geminiCall).toBe(4);
         expect(fetchMock.mock.calls.some(([input]) => String(input).includes("serpapi.com"))).toBe(false);
       } finally {
         vi.unstubAllGlobals();
@@ -2981,7 +3002,7 @@ describe("ATHARA Cloudflare Worker", () => {
           messages: expect.any(Array),
           dimensions: 512,
         }));
-        expect(geminiCall).toBe(4);
+        expect(geminiCall).toBe(3);
       } finally {
         vi.unstubAllGlobals();
       }
@@ -3596,7 +3617,7 @@ describe("ATHARA Cloudflare Worker", () => {
       const body = await response.json();
       expect(response.status).toBe(200);
       expect(body.ok).toBe(true);
-      expect(geminiCalls).toBe(4);
+      expect(geminiCalls).toBe(3);
       expect(body.analysis).not.toContain("تمثال ملكي مصري");
       expect(body.visionDiagnostics).toMatchObject({ provider: "Gemini", usedFallback: true, fallbackOrder: ["Gemini", "Groq"] });
     } finally {
@@ -3654,17 +3675,11 @@ describe("ATHARA Cloudflare Worker", () => {
       );
       const body = await response.json();
       expect(response.status).toBe(200);
-      // First four calls are the visual-description fallback chain. The next
-      // three are an independent official-catalogue comparison pass, which has
-      // its own OpenRouter model chain.
       expect(attemptedModels).toEqual([
         "inclusionai/ling-3.2-flash:free",
         "nvidia/nemotron-3.5-super-vl:free",
         "google/gemma-4-31b-it:free",
         "openrouter/free",
-        "inclusionai/ling-3.2-flash:free",
-        "nvidia/nemotron-3.5-super-vl:free",
-        "google/gemma-4-31b-it:free",
       ]);
       expect(body.visionDiagnostics).toMatchObject({
         provider: "OpenRouter openrouter/free",
@@ -3743,7 +3758,21 @@ describe("ATHARA Cloudflare Worker", () => {
     try {
       const response = await worker.fetch(
         post("/api/scan", { image: png, language: "ar", mode: "objects" }),
-        { AI: { run: aiRun }, SCANNER_INDEX_URL: "https://scanner.test" },
+        {
+          AI: { run: aiRun },
+          ATHARA_CATALOG_JSON: JSON.stringify([
+            {
+              id: "isolated-reference",
+              title: "مرجع اختبار معزول",
+              mode: "objects",
+              keywords: ["مرجع", "اختبار"],
+              description: "سجل مرجعي غير مرتبط بصورة تمثال ملكي.",
+              sourceTitle: "وزارة السياحة والآثار المصرية",
+              sourceUrl: "https://egymonuments.gov.eg/ar/monuments/isolated-reference/",
+            },
+          ]),
+          SCANNER_INDEX_URL: "https://scanner.test",
+        },
       );
       const body = await response.json();
       expect(response.status).toBe(200);

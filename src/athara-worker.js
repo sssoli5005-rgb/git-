@@ -1209,7 +1209,8 @@ function rankOfficialTextCandidates(catalog, observation) {
   }
   return ranked
     .filter((candidate) =>
-      candidate.distinctiveMatches >= 2 &&
+      (candidate.distinctiveMatches >= 2 ||
+        (candidate.titleMatches.length >= 2 && candidate.descriptionMatches.length >= 2)) &&
       candidate.descriptionMatches.length >= 2,
     )
     .slice(0, 3);
@@ -1397,6 +1398,8 @@ async function loadOfficialCandidateImages(candidates, assets) {
           }
         }
         if (!response?.ok) return null;
+        const contentType = response.headers.get("content-type") || "";
+        if (!/^image\/(jpeg|png|webp)(?:;|$)/i.test(contentType)) return null;
         let buffer;
         try {
           buffer = await response.arrayBuffer();
