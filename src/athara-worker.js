@@ -3810,7 +3810,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         typeof body?.language === "string" && LANGUAGES[body.language] ? body.language : "ar";
       const mode = body?.mode === "hieroglyphs" ? "hieroglyphs" : "objects";
       const openRouterConfigured = typeof env.SCANNER_OPENROUTER_API_KEY === "string" && Boolean(env.SCANNER_OPENROUTER_API_KEY.trim());
-      const reverseImageSearchConfigured = geminiConfigured || groqVisionConfigured || openRouterConfigured || Boolean(env.SCANNER_INDEX_URL) || typeof env.AI?.websearch === "function";
+      const reverseImageSearchConfigured = geminiConfigured || groqVisionConfigured || openRouterConfigured || Boolean(env.SCANNER_INDEX_URL) || typeof env.AI?.run === "function" || typeof env.AI?.websearch === "function";
       if (
         mode === "hieroglyphs" &&
         !env.AI &&
@@ -4613,7 +4613,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         if (
           (mode === "objects" || mode === "hieroglyphs") &&
           !officialVisualMatch &&
-          (geminiConfigured || groqVisionConfigured || openRouterConfigured)
+          (geminiConfigured || groqVisionConfigured || openRouterConfigured ||
+            typeof env.AI?.run === "function" || typeof env.AI?.websearch === "function")
         ) {
           const textCandidates = officialTextCandidates
             .filter(({ record }) => Array.isArray(record.imageUrls) && record.imageUrls.length > 0)
