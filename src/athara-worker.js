@@ -4982,6 +4982,62 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               });
             }
           }
+          const openRouterVisionKey =
+            typeof env.SCANNER_OPENROUTER_API_KEY === "string"
+              ? env.SCANNER_OPENROUTER_API_KEY.trim()
+              : "";
+          if (!independentObservations.some(hasHighHieroglyphReading) && openRouterVisionKey) {
+            for (const openRouterModel of OPENROUTER_VISION_MODELS) {
+              if (independentObservations.some(hasHighHieroglyphReading)) break;
+              try {
+                const response = await fetchVisionWithRetry(
+                  "https://openrouter.ai/api/v1/chat/completions",
+                  {
+                    method: "POST",
+                    headers: {
+                      "content-type": "application/json",
+                      authorization: `Bearer ${openRouterVisionKey}`,
+                    },
+                    body: JSON.stringify({
+                      model: openRouterModel,
+                      temperature: 0,
+                      max_tokens: 900,
+                      response_format: { type: "json_object" },
+                      messages: [{ role: "user", content: [
+                        { type: "text", text: readingPrompt },
+                        { type: "image_url", image_url: {
+                          url: `data:${detectImageMimeType(imageForAnalysis)};base64,${bytesToBase64(imageForAnalysis)}`,
+                        } },
+                      ] }],
+                    }),
+                  },
+                  { provider: `OpenRouter hieroglyph reading (${openRouterModel})`, timeoutMs: VISION_PROVIDER_TIMEOUT_MS.groq },
+                );
+                const payload = await response.json().catch(() => null);
+                if (!response.ok) {
+                  const detail = payload?.error?.message ||
+                    payload?.error?.metadata?.raw ||
+                    (payload?.error ? JSON.stringify(payload.error) : "");
+                  throw new Error(String(detail || `OpenRouter reading returned HTTP ${response.status}`).slice(0, 180));
+                }
+                const reading = parseVisionObservation(
+                  extractOpenRouterMessageText(payload?.choices?.[0]?.message),
+                );
+                if (hasHighHieroglyphReading(reading)) {
+                  independentObservations.push(reading);
+                  dedicatedHieroglyphReading = reading;
+                  visionProviderUsed = `OpenRouter hieroglyph reading (${openRouterModel})`;
+                } else {
+                  throw new Error("OpenRouter returned no high-confidence reading.");
+                }
+              } catch (error) {
+                visionAttempts.push({
+                  model: `OpenRouter hieroglyph reading (${openRouterModel})`,
+                  reason: String(error?.message || error).slice(0, 180),
+                });
+              }
+            }
+          }
         }
 
 

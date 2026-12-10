@@ -218,6 +218,52 @@ it("matches Amenhotep III and Ti from the cached official statue image", async (
   expect(aiRun).not.toHaveBeenCalled();
 });
 
+it("falls back to OpenRouter for dedicated hieroglyph reading", async () => {
+  stubEmptyHeritageSearch();
+  const openRouterFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url === "https://openrouter.ai/api/v1/chat/completions") {
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer openrouter-key");
+      return Response.json({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              reading_direction: "right-to-left",
+              visibleText: "𓂀 𓇳",
+              transliteration: "jꜥḥ rꜥ",
+              translation: "ضوء رع",
+              confidence: "high",
+              confidenceByField: { inscription: "high", translation: "medium" },
+              uncertainties: ["الترجمة الكاملة تحتاج مقطع أوضح"],
+            }),
+          },
+        }],
+      });
+    }
+    return Response.json({ query: { pages: {} }, search: [], entities: {} });
+  });
+  vi.stubGlobal("fetch", openRouterFetch);
+  try {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+      {
+        SCANNER_OPENROUTER_API_KEY: "openrouter-key",
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.visualDescription).toMatchObject({
+      visibleText: "𓂀 𓇳",
+      transliteration: "jꜥḥ rꜥ",
+      translation: "ضوء رع",
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("uses a dedicated hieroglyph reading service independently of Gemini and Groq quotas", async () => {
   stubEmptyHeritageSearch();
   const serviceFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
