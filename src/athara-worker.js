@@ -4616,18 +4616,13 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           (geminiConfigured || groqVisionConfigured || openRouterConfigured ||
             typeof env.AI?.run === "function" || typeof env.AI?.websearch === "function")
         ) {
-          const textCandidates = officialTextCandidates
+          // Only compare catalogue photos when the text/catalogue stage found a
+          // genuinely relevant record. Broad visual keywords alone can otherwise
+          // pull an unrelated curated statue into the candidate set and create a
+          // false identity (for example, a generic seated statue becoming Nephthys).
+          const candidates = officialTextCandidates
             .filter(({ record }) => Array.isArray(record.imageUrls) && record.imageUrls.length > 0)
             .map(({ record }) => ({ record, curatedFallback: false }));
-          const rankedCandidates = rankOfficialCatalogCandidates(catalog, observation);
-          const candidates = [
-            ...new Map(
-              [...textCandidates, ...rankedCandidates].map((candidate) => [
-                candidate.record.id,
-                candidate,
-              ]),
-            ).values(),
-          ];
           const candidateImages = await loadOfficialCandidateImages(candidates, env.ASSETS);
           if (candidateImages.length) {
             const referenceImage = comparisonImageBytes || imageBytes;
