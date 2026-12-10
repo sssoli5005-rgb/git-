@@ -84,9 +84,9 @@ describe("TouristHome original homepage layout", () => {
         analysis: "A first visual observation from the uploaded artifact photo.",
         identificationStatus: "confirmed",
         matchedArtifact: {
-          name: "Statue of Nephthys",
-          location: "Mummification Museum, Luxor",
-          period: "Ptolemaic Period",
+          name: "تمثال نفتيس",
+          location: "متحف المومياوات، الأقصر",
+          period: "العصر البطلمي",
           url: "https://egymonuments.gov.eg/en/collections/statue-of-nephthys-6/",
           description: "English museum description.",
         },
@@ -130,12 +130,13 @@ describe("TouristHome original homepage layout", () => {
     expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();
     expect(cameraCaptureInput).toHaveValue("");
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(await screen.findByText("Statue of Nephthys")).toBeInTheDocument();
-    expect(await screen.findByText("Mummification Museum, Luxor")).toBeInTheDocument();
-    expect(await screen.findByText("Ptolemaic Period")).toBeInTheDocument();
+    expect(await screen.findByText("تمثال نفتيس")).toBeInTheDocument();
+    expect(await screen.findByText("متحف المومياوات، الأقصر")).toBeInTheDocument();
+    expect(await screen.findByText("العصر البطلمي")).toBeInTheDocument();
     const requestBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
     expect(requestBody.originalImage).toBe("data:image/jpeg;base64,cGhvdG8=");
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/guide")).toBe(false);
     expect(screen.queryByRole("link", { name: "Wikipedia" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "المصادر" })).toBeInTheDocument();
     const sourceLink = document.querySelector(
@@ -302,12 +303,9 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
     });
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).mode).toBe("hieroglyphs");
-    expect(JSON.parse(String(fetchMock.mock.calls[2][1]?.body))).toMatchObject({
-      mode: "story",
-      language: "ar",
-    });
+    expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/guide")).toBe(false);
     expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
       .toBeInTheDocument();
     expect(await screen.findByText(/يوثق النقش مشهد تقديم القرابين/)).toBeInTheDocument();

@@ -462,6 +462,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             ""
           ).trim();
           const shouldGenerateArtifactGuide =
+            lang !== "ar" &&
             !localizedOfficialGuide &&
             (data.identificationStatus === "confirmed" ||
               data.identificationStatus === "probable") &&
