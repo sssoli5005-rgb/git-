@@ -3771,11 +3771,24 @@ export default {
           console.warn("[Image scanner] Embedding index health unavailable:", String(error?.message || error).slice(0, 160));
         }
       }
+      const readingServiceUrl =
+        typeof env.SCANNER_READING_SERVICE_URL === "string"
+          ? env.SCANNER_READING_SERVICE_URL.trim()
+          : typeof env.SCANNER_SERVICE_URL === "string"
+            ? env.SCANNER_SERVICE_URL.trim()
+            : "";
       return json({
         ok: true,
         service: "ATHARA",
         aiBound: Boolean(env.AI),
         guideModel: TEXT_MODEL,
+        hieroglyphReadingService: {
+          configured: Boolean(readingServiceUrl),
+          authenticated: Boolean(readingServiceUrl && (
+            (typeof env.SCANNER_READING_SERVICE_TOKEN === "string" && env.SCANNER_READING_SERVICE_TOKEN.trim()) ||
+            (typeof env.SCANNER_SERVICE_TOKEN === "string" && env.SCANNER_SERVICE_TOKEN.trim())
+          )),
+        },
         visionEngines: [
           { name: "Gemini", configured: geminiConfigured, model: configuredGeminiVisionModel(env) },
           { name: "Groq", configured: typeof env.SCANNER_GROQ_API_KEY === "string" && Boolean(env.SCANNER_GROQ_API_KEY.trim()), model: env.SCANNER_GROQ_VISION_MODEL || env.SCANNER_GROQ_MODEL || "qwen/qwen3.8-27b" },

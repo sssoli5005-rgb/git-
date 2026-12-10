@@ -1185,6 +1185,20 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.reverseImageSearch.cloudflareWebSearch).toBe(false);
   });
 
+  it("reports whether the independent hieroglyph reading service is configured", async () => {
+    const response = await worker.fetch(new Request("https://athara.test/api/health"), {
+      SCANNER_READING_SERVICE_URL: "https://reading.example/api/read",
+      SCANNER_READING_SERVICE_TOKEN: "reading-token",
+      ASSETS: { fetch: vi.fn() },
+    });
+    const body = await response.json();
+
+    expect(body.hieroglyphReadingService).toEqual({
+      configured: true,
+      authenticated: true,
+    });
+  });
+
   it("returns a visual-only quick preview without starting source searches", async () => {
     const aiRun = vi.fn(async () => ({
       response: JSON.stringify({
