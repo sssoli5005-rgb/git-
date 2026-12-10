@@ -776,19 +776,24 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         typeof createImageBitmap === "function" &&
         /(?:heic|heif|avif)$/i.test(selectedFile.type || selectedFile.name)
       ) {
-        const bitmap = await createImageBitmap(selectedFile);
-        const canvas = document.createElement("canvas");
-        const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("تعذر تجهيز صورة الهاتف للتحليل.");
-        context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-        bitmap.close();
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
-        resetInput();
-        setCaptured(dataUrl);
-        return;
+        try {
+          const bitmap = await createImageBitmap(selectedFile);
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("تعذر تجهيز صورة الهاتف للتحليل.");
+          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+          bitmap.close();
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+          resetInput();
+          setCaptured(dataUrl);
+          return;
+        } catch {
+          // Safari/Chrome may not expose a decodable HEIC bitmap. Fall through
+          // to the browser Image/canvas path below before reporting an error.
+        }
       }
       const imageUrl = URL.createObjectURL(selectedFile);
       resetInput();

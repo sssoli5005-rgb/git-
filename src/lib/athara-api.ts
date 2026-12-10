@@ -41,6 +41,12 @@ export function handleAtharaApiRequest(
     "SCANNER_GROQ_VISION_MODEL",
     "SCANNER_GROQ_WEB_SEARCH_MODEL",
     "SCANNER_OPENROUTER_API_KEY",
+    "GEMINI_API_KEY",
+    "GEMINI_MODEL",
+    "GROQ_API_KEY",
+    "GROQ_MODEL",
+    "OPENROUTER_API_KEY",
+    "OPENROUTER_MODEL",
     "SCANNER_OLLAMA_BASE_URL",
     "SCANNER_OLLAMA_VISION_MODEL",
     "SCANNER_QWEN_VISION_MODEL",
@@ -62,6 +68,33 @@ export function handleAtharaApiRequest(
     if (key in suppliedEnvironment) env[key] = suppliedEnvironment[key];
     else if (key in requestEnvironment) env[key] = requestEnvironment[key];
     else if (typeof process !== "undefined" && process.env[key]) env[key] = process.env[key];
+  }
+
+  // Migration compatibility for existing local installations that still use
+  // the original provider names. Chat-only credentials are never read here.
+  if (!env["SCANNER_GEMINI_API_KEY"]) {
+    const legacyGeminiKey = env["GEMINI_API_KEY"];
+    if (typeof legacyGeminiKey === "string" && legacyGeminiKey.trim()) {
+      env["SCANNER_GEMINI_API_KEY"] = legacyGeminiKey.trim();
+    }
+  }
+  if (!env["SCANNER_GROQ_API_KEY"]) {
+    const legacyGroqKey = env["GROQ_API_KEY"];
+    if (typeof legacyGroqKey === "string" && legacyGroqKey.trim()) {
+      env["SCANNER_GROQ_API_KEY"] = legacyGroqKey.trim();
+    }
+  }
+  if (!env["SCANNER_OPENROUTER_API_KEY"]) {
+    const legacyOpenRouterKey = env["OPENROUTER_API_KEY"];
+    if (typeof legacyOpenRouterKey === "string" && legacyOpenRouterKey.trim()) {
+      env["SCANNER_OPENROUTER_API_KEY"] = legacyOpenRouterKey.trim();
+    }
+  }
+  if (!env["SCANNER_GEMINI_VISION_MODEL"] && typeof env["GEMINI_MODEL"] === "string" && env["GEMINI_MODEL"].trim()) {
+    env["SCANNER_GEMINI_VISION_MODEL"] = env["GEMINI_MODEL"].trim();
+  }
+  if (!env["SCANNER_GROQ_VISION_MODEL"] && typeof env["GROQ_MODEL"] === "string" && env["GROQ_MODEL"].trim()) {
+    env["SCANNER_GROQ_VISION_MODEL"] = env["GROQ_MODEL"].trim();
   }
 
   if (!env.AI && typeof process !== "undefined" && process.env.NODE_ENV === "development") {

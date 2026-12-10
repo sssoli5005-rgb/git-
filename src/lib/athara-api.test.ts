@@ -95,6 +95,27 @@ describe("ATHARA API dispatch in the production server entry", () => {
     }
   });
 
+  it("supports legacy local scanner keys without inheriting chat-only keys", async () => {
+    vi.stubEnv("CHAT_GROQ_API_KEY", "");
+    vi.stubEnv("CHAT_GEMINI_API_KEY", "");
+    vi.stubEnv("GROQ_API_KEY", "legacy-groq-key");
+    vi.stubEnv("GEMINI_API_KEY", "legacy-gemini-key");
+    vi.stubEnv("GROQ_MODEL", "legacy/groq-vision");
+    vi.stubEnv("GEMINI_MODEL", "legacy-gemini-vision");
+    try {
+      const response = await handleAtharaApiRequest(
+        new Request("https://athara.test/api/health"),
+        {},
+      );
+      expect(response?.status).toBe(200);
+      const body = await response?.json();
+      expect(body.visionEngines.find((engine: { name: string }) => engine.name === "Gemini").configured).toBe(true);
+      expect(body.visionEngines.find((engine: { name: string }) => engine.name === "Groq").configured).toBe(true);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("returns a visual description without claiming an artifact identity without reverse-image search", async () => {
     vi.stubEnv("SCANNER_GEMINI_API_KEY", "");
     vi.stubEnv("SCANNER_OLLAMA_BASE_URL", "");
