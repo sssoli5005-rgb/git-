@@ -470,6 +470,8 @@ function parseVisionObservation(rawVisual) {
           ...parsed,
           visualDescription: parsed.visual_description ?? parsed.visualDescription,
           visibleText: parsed.visible_text ?? parsed.visibleText,
+          transliteration: parsed.transliteration,
+          translation: parsed.translation_or_meaning ?? parsed.translation,
           printedLabels: parsed.visible_text ?? parsed.printedLabels,
           symbols: parsed.hieroglyph_signs_visible ?? parsed.symbols,
           searchTerms: parsed.search_queries ?? parsed.searchTerms,
@@ -739,6 +741,19 @@ function needsAdditionalArtifactVision(observations, mode) {
     observation.identityEvidence || observation.visualCandidateEvidence,
   );
   return !(hasSpecificIdentity && hasVisualEvidence && identityConfidence === "high");
+}
+
+function hasHighHieroglyphReading(observation) {
+  return Boolean(
+    meaningfulVisionText(observation?.visibleText) &&
+    (meaningfulVisionText(observation?.transliteration) ||
+      meaningfulVisionText(observation?.translation)) &&
+    confidenceLevel(
+      observation?.confidenceByField?.translation ||
+      observation?.confidenceByField?.inscription ||
+      observation?.confidence,
+    ) === "high",
+  );
 }
 
 function readExifGps(bytes) {
@@ -4759,6 +4774,97 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           }
         }
 
+        let dedicatedHieroglyphReading = null;
+        if (mode === "hieroglyphs" &&
+            !independentObservations.some(hasHighHieroglyphReading)) {
+          const readingPrompt =
+            "Read the inscription in this image. Return JSON only with: " +
+            "{\"reading_direction\":\"right-to-left|left-to-right|top-to-bottom|uncertain\"," +
+            "\"visibleText\":\"the exact readable hieroglyph sequence or a conservative transliteration\"," +
+            "\"transliteration\":\"standard scholarly transliteration of the readable sequence\"," +
+            "\"translation\":\"literal translation only when the sequence is sufficiently clear\"," +
+            "\"confidence\":\"high|medium|low\"," +
+            "\"confidenceByField\":{\"inscription\":\"high|medium|low\",\"translation\":\"high|medium|low\"}," +
+            "\"uncertainties\":[\"specific unreadable or damaged parts\"]}. " +
+            "Do not describe the scene. Do not invent signs, names, dates, or translation. " +
+            "If the text is unreadable, return empty visibleText/transliteration/translation and low confidence.";
+          if (geminiVisionKey) {
+            try {
+              const response = await fetchVisionWithRetry(
+                `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(configuredGeminiVisionModel(env))}:generateContent`,
+                {
+                  method: "POST",
+                  headers: { "content-type": "application/json", "x-goog-api-key": geminiVisionKey },
+                  body: JSON.stringify({
+                    systemInstruction: { parts: [{ text: readingPrompt }] },
+                    contents: [{ role: "user", parts: [
+                      { text: "Read only the inscription visible in this image." },
+                      { inlineData: { mimeType: detectImageMimeType(imageForAnalysis), data: bytesToBase64(imageForAnalysis) } },
+                    ] }],
+                    generationConfig: {
+                      temperature: 0,
+                      maxOutputTokens: 900,
+                      responseMimeType: "application/json",
+                    },
+                  }),
+                },
+                { provider: "Gemini hieroglyph reading", timeoutMs: VISION_PROVIDER_TIMEOUT_MS.gemini },
+              );
+              const payload = await response.json().catch(() => null);
+              if (!response.ok) throw new Error(payload?.error?.message || `Gemini reading returned HTTP ${response.status}`);
+              const text = payload?.candidates?.[0]?.content?.parts?.map((part) => part?.text || "").join("").trim() || "";
+              const reading = parseVisionObservation(text);
+              if (hasHighHieroglyphReading(reading)) {
+                independentObservations.push(reading);
+                dedicatedHieroglyphReading = reading;
+                visionProviderUsed = "Gemini hieroglyph reading";
+              }
+            } catch (error) {
+              visionAttempts.push({
+                model: "Gemini hieroglyph reading",
+                reason: String(error?.message || error).slice(0, 180),
+              });
+            }
+          }
+          if (!independentObservations.some(hasHighHieroglyphReading) && groqVisionKey) {
+            try {
+              const response = await fetchVisionWithRetry(
+                "https://api.groq.com/openai/v1/chat/completions",
+                {
+                  method: "POST",
+                  headers: { "content-type": "application/json", authorization: `Bearer ${groqVisionKey}` },
+                  body: JSON.stringify({
+                    model: groqVisionModel,
+                    temperature: 0,
+                    max_tokens: 900,
+                    response_format: { type: "json_object" },
+                    messages: [{ role: "user", content: [
+                      { type: "text", text: readingPrompt },
+                      { type: "image_url", image_url: {
+                        url: `data:${detectImageMimeType(imageForAnalysis)};base64,${bytesToBase64(imageForAnalysis)}`,
+                      } },
+                    ] }],
+                  }),
+                },
+                { provider: "Groq hieroglyph reading", timeoutMs: VISION_PROVIDER_TIMEOUT_MS.groq },
+              );
+              const payload = await response.json().catch(() => null);
+              if (!response.ok) throw new Error(payload?.error?.message || `Groq reading returned HTTP ${response.status}`);
+              const reading = parseVisionObservation(payload?.choices?.[0]?.message?.content || "");
+              if (hasHighHieroglyphReading(reading)) {
+                independentObservations.push(reading);
+                dedicatedHieroglyphReading = reading;
+                visionProviderUsed = "Groq hieroglyph reading";
+              }
+            } catch (error) {
+              visionAttempts.push({
+                model: "Groq hieroglyph reading",
+                reason: String(error?.message || error).slice(0, 180),
+              });
+            }
+          }
+        }
+
 
 
         if (!independentObservations.length) {
@@ -4785,6 +4891,17 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           );
         }
         const visualObservation = combineVisionObservations(independentObservations);
+        if (mode === "hieroglyphs" && dedicatedHieroglyphReading) {
+          visualObservation.visibleText = dedicatedHieroglyphReading.visibleText;
+          visualObservation.transliteration = dedicatedHieroglyphReading.transliteration;
+          visualObservation.translation = dedicatedHieroglyphReading.translation;
+          visualObservation.confidence = "high";
+          visualObservation.confidenceByField = {
+            ...(visualObservation.confidenceByField || {}),
+            inscription: "high",
+            translation: "high",
+          };
+        }
         const correctedObservation = applyKnownArtifactCorrections(visualObservation);
         let officialVisualMatch = preMatchedOfficialVisualMatch;
         const observation = mode === "objects"

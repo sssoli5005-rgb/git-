@@ -699,9 +699,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   referenceSource?.snippet ||
                   "").trim()
               : "";
-            const readingSummary = referenceIsSupported
-              ? formatHieroglyphReading(data.visualDescription, lang)
-              : "";
+            const readingSummary = formatHieroglyphReading(data.visualDescription, lang);
             const completeReference = Boolean(
               reference?.name &&
               location &&

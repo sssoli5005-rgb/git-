@@ -44,6 +44,77 @@ it("uses embeddings for preview before vision providers", async () => {
   }
 });
 
+it("runs a dedicated hieroglyph reading pass when general vision only describes the scene", async () => {
+  stubEmptyHeritageSearch();
+  let geminiCalls = 0;
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes("generativelanguage.googleapis.com/v1beta/models/")) {
+      geminiCalls += 1;
+      const text = geminiCalls === 1
+        ? JSON.stringify({
+            visualDescription: "لوحة جدارية عليها نقوش",
+            confidence: "low",
+            confidenceByField: { inscription: "low", translation: "low" },
+          })
+        : JSON.stringify({
+            visibleText: "𓇳 𓏏 𓊹",
+            transliteration: "rꜥ t nṯr",
+            translation: "تقديم قربان لأوزيريس",
+            confidence: "high",
+            confidenceByField: { inscription: "high", translation: "high" },
+          });
+      return Response.json({
+        candidates: [{ content: { parts: [{ text }] } }],
+      });
+    }
+    if (url === "https://api.groq.com/openai/v1/chat/completions") {
+      return Response.json({
+        choices: [{ message: { content: JSON.stringify({
+          visualDescription: "نقش غير مقروء",
+          confidence: "low",
+          confidenceByField: { inscription: "low", translation: "low" },
+        }) } }],
+      });
+    }
+    return Response.json({ query: { pages: {} }, search: [], entities: {} });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  const run = vi.fn().mockResolvedValue({
+    response: JSON.stringify({
+      visualDescription: "لوحة جدارية عليها نقوش",
+      confidence: "low",
+      confidenceByField: { inscription: "low", translation: "low" },
+    }),
+  });
+  try {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+      {
+        AI: { run },
+        SCANNER_GEMINI_API_KEY: "gemini-test-key",
+        SCANNER_GROQ_API_KEY: "groq-test-key",
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(geminiCalls).toBeGreaterThanOrEqual(2);
+    expect(body.visualDescription).toMatchObject({
+      visibleText: "𓇳 𓏏 𓊹",
+      transliteration: "rꜥ t nṯr",
+      translation: "تقديم قربان لأوزيريس",
+    });
+    expect(body.confidenceByField).toMatchObject({
+      inscription: "high",
+      translation: "high",
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("validates 40 known catalog records for grounded grounded JSON coverage", () => {
   const records = Array.isArray(officialCatalog.records)
     ? officialCatalog.records
@@ -2316,6 +2387,64 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("returns a dedicated inscription reading even when no artifact reference is matched", async () => {
+    stubEmptyHeritageSearch();
+    let geminiCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("generativelanguage.googleapis.com/v1beta/models/")) {
+        geminiCalls += 1;
+        const text = geminiCalls === 1
+          ? JSON.stringify({
+              visualDescription: "لوحة نقش عليها صفوف هيروغليفية",
+              confidence: "low",
+              confidenceByField: { inscription: "low", translation: "low" },
+            })
+          : JSON.stringify({
+              visibleText: "𓇳 𓏏 𓊹",
+              transliteration: "rꜥ t nṯr",
+              translation: "تقديم قربان لأوزيريس",
+              confidence: "high",
+              confidenceByField: { inscription: "high", translation: "high" },
+            });
+        return Response.json({
+          candidates: [{ content: { parts: [{ text }] } }],
+        });
+      }
+      return Response.json({ query: { pages: {} }, search: [], entities: {} });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const run = vi.fn().mockResolvedValue({
+      response: JSON.stringify({
+        visualDescription: "لوحة نقش عليها صفوف هيروغليفية",
+        confidence: "low",
+        confidenceByField: { inscription: "low", translation: "low" },
+      }),
+    });
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+        {
+          AI: { run },
+          SCANNER_GEMINI_API_KEY: "gemini-test-key",
+          ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+        },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(geminiCalls).toBeGreaterThanOrEqual(2);
+      expect(body.identificationStatus).toBe("unverified");
+      expect(body.visualDescription).toMatchObject({
+        visibleText: "𓇳 𓏏 𓊹",
+        transliteration: "rꜥ t nṯr",
+        translation: "تقديم قربان لأوزيريس",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("falls through Gemini to Groq when hieroglyph text remains unreadable", async () => {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input instanceof Request ? input.url : input);
@@ -2337,6 +2466,7 @@ describe("ATHARA Cloudflare Worker", () => {
             },
           ],
         });
+
       }
       if (url.includes("api.groq.com/openai/v1/chat/completions")) {
         const requestBody = JSON.parse(String(init?.body || "{}"));
