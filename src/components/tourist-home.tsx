@@ -728,7 +728,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 ? `${resultCopy.inscriptionLabel}: ${readingSummary}`
                 : "",
               completeReference ? "" : (
-                specialistFallback
+                readingSummary
+                  ? ""
+                  : specialistFallback
                   ? `${specialistFallback}\n\n${resultCopy.visualOnlyLabel}`
                   : `${resultCopy.visualReadingUnavailable}\n\n${resultCopy.visualOnlyLabel}`
               ),
