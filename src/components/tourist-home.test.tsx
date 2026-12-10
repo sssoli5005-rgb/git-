@@ -280,6 +280,9 @@ describe("TouristHome original homepage layout", () => {
               symbols: ["Gardiner G43 (Bird)", "Gardiner M17 (Water ripple)"],
               visualDescription: "لوحة جدارية مصرية قديمة.",
               identityEvidence: "لا يمكن قراءة النص بالكامل.",
+              visibleText: "𓇳 𓏏 𓊹",
+              transliteration: "rꜥ t nṯr",
+              translation: "تقديم قربان",
             },
             sourceStory: "يوثق النقش مشهد تقديم القرابين.",
             sources: [{
@@ -326,6 +329,9 @@ describe("TouristHome original homepage layout", () => {
     expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
       .toBeInTheDocument();
     expect(screen.queryByText(/Gardiner G43/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/العلامات المقروءة: 𓇳 𓏏 𓊹/))
+      .toBeInTheDocument();
+    expect(await screen.findByText(/الترجمة: تقديم قربان/)).toBeInTheDocument();
     expect(document.querySelector(
       'a[href="https://egymonuments.gov.eg/ar/monuments/example/"]',
     )).toBeInTheDocument();

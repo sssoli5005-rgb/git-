@@ -1869,6 +1869,7 @@ function scannerVisualDescription(observation) {
     printedLabels: observation.printedLabels || "",
     printedTextTranslation: observation.printedTextTranslation || "",
     visibleText: observation.visibleText || "",
+    transliteration: observation.transliteration || "",
     translation: observation.translation || "",
     signAnalysis: observation.signAnalysis || "",
     interpretation: observation.interpretation || "",
@@ -4191,6 +4192,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         mode === "objects" && env.SCANNER_INDEX_URL
           ? searchScannerIndex(env, imageBytes)
           : Promise.resolve(null);
+      let preMatchedOfficialVisualMatch = null;
       const officialFingerprintPromise =
         (mode === "objects" || mode === "hieroglyphs") &&
         body?.originalImage !== undefined &&
@@ -4215,9 +4217,19 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   const exactMatch = await findExactOfficialImageMatch(variant, directImages);
                   if (exactMatch) {
                     console.info("[Image scanner] Early quota-independent official image match:", exactMatch.item.id);
-                    return json(
-                      officialVisualMatchResponse(exactMatch, null, mode, language),
-                    );
+                    if (mode === "objects") {
+                      return json(
+                        officialVisualMatchResponse(exactMatch, null, mode, language),
+                      );
+                    }
+                    preMatchedOfficialVisualMatch = {
+                      item: exactMatch.item,
+                      url: exactMatch.url,
+                      engine: exactMatch.engine,
+                      similarity: exactMatch.similarity,
+                      confirmed: true,
+                    };
+                    return null;
                   }
                 }
               } catch (error) {
@@ -4247,13 +4259,18 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 sourceUrl: best.entry.sourceUrl,
                 localImageUrls: [best.entry.imageUrl],
               };
-              return json(officialVisualMatchResponse({
+              const match = {
                 item,
                 url: best.entry.sourceUrl,
                 engine: "Perceptual official catalog fingerprint",
                 similarity: Math.max(0, 1 - best.distance / 128),
                 confirmed: best.distance <= 12,
-              }, null, mode, language));
+              };
+              if (mode === "objects") {
+                return json(officialVisualMatchResponse(match, null, mode, language));
+              }
+              preMatchedOfficialVisualMatch = match;
+              return null;
             })
         : Promise.resolve(null);
       const scannerIndexResult = await scannerIndexPromise;
@@ -4393,7 +4410,16 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               artifact: directOfficialMatch.item.title,
               source: directOfficialMatch.item.sourceUrl,
             });
-            return json(officialVisualMatchResponse(directOfficialMatch, null, mode, language));
+            if (mode === "objects") {
+              return json(officialVisualMatchResponse(directOfficialMatch, null, mode, language));
+            }
+            preMatchedOfficialVisualMatch = {
+              item: directOfficialMatch.item,
+              url: directOfficialMatch.url,
+              engine: directOfficialMatch.engine,
+              similarity: directOfficialMatch.similarity,
+              confirmed: true,
+            };
           }
         } catch (error) {
           console.warn("[Image scanner] Quota-independent official image fingerprint lookup unavailable:", String(error?.message || error).slice(0, 180));
@@ -4401,7 +4427,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       }
 
       const antiquitiesPrompt = `أنت خبير آثار مصرية ومرشد متحفي محترف. حلل الصورة بصيغة JSON مفهومة فقط، لكن لا تحول التقدير البصري إلى حقيقة إذا لم توجد قرينة مرئية فريدة ومطابقة مرجعية. استخدم حقول: image_type، visual_description، visible_text، hieroglyph_signs_visible، search_queries، uncertainties، identity، identityEvidence، location، visualClues، confidence، confidenceNote. في antiquities: صنّف التمثال أو التابوت أو المعبد أو المقبرة أو البردية أو الأداة أو اللوحة، اذكر اسمًا أو ملكًا أو شخصية فقط إذا ظهرت قرينة واضحة أو تطابق رسمي، وقدم 4 إلى 6 أسطر مفيدة عن الوظيفة والأهمية بلا حشو. لا تخترع مادة أو حجمًا أو تاريخًا أو اسمًا أو متحفًا.`;
-      const hieroglyphPrompt = `أنت عالم مصريات متخصص في الهيروغليفية والنقوش والرسوم الجدارية. حلل الصورة بصيغة JSON مفهومة فقط. استخدم حقول: category، reading_direction، visible_symbols، visible_text، transliteration، translation_or_meaning، royal_names، confidence، confidence_note، uncertainties. صنّف الكتابة ونوع المشهد واتجاه القراءة والرموز والخراطيش الظاهرة، واقرأ حرفيًا فقط ما يبدو واضحًا. إذا كانت العلامات متآكلة أو مقطوعة، اشرح المعنى بصياغة واضحة وبيّن القراءة الجزئية؛ لا تترك النتيجة فارغة ولا تخترع خراطيش أو ترجمة مؤكدة.`;
+      const hieroglyphPrompt = `أنت عالم مصريات متخصص في قراءة الهيروغليفية والنقوش والرسوم الجدارية. مهمتك الأساسية ليست وصف المشهد، بل قراءة النص الظاهر وترجمته. افحص الصورة سطرًا بسطر ومن اليمين إلى اليسار أو حسب اتجاه القراءة الحقيقي، وافصل بين العلامات الواضحة والظنون. استخدم حقول: category، reading_direction، visible_symbols، visible_text، transliteration، translation_or_meaning، royal_names، confidence، confidence_note، uncertainties. اكتب visibleText كنص قابل للتحقق: إما نقلًا صوتيًا حرفيًا أو سلسلة هيروغليفية Unicode واضحة، لا عبارات عامة مثل "نص هيروغليفي". اكتب transliteration بالنقل الصوتي القياسي، واكتب translation_or_meaning ترجمة حرفية أو معنى النص فقط إذا كانت العلامات قابلة للقراءة بدرجة high. لا تترجم من اسم الموقع أو من وصف عام؛ الترجمة يجب أن تستند إلى العلامات الظاهرة في الصورة نفسها. إذا كانت الصورة واسعة أو العلامات صغيرة، اترك visibleText وtransliteration وtranslation_or_meaning فارغة، واذكر ما يلزم لإجراء قراءة أدق. لا تخترع خراطيش أو أسماء أو ترجمة.`;
       const visionPrompt =
         mode === "hieroglyphs"
           ? `أنت محلل متخصص في الكتابات والآثار المصرية القديمة؛ استفد من معرفتك الداخلية والتاريخية، حتى لو لم تتوفر مراجع على الإنترنت. اتبع هذا الترتيب: (1) حدّد هل الصورة كتابة مصرية فعلًا أم لغة/خط آخر، وميّز الهيروغليفية عن الهيراطيقية والديموطيقية واليونانية والقبطية إن أمكن؛ لا تسمّ كل كتابة قديمة هيروغليفية. (2) صف العلامات واتجاه القراءة، واقرأ فقط ما يظهر بوضوح، ثم قدّم نقلًا صوتيًا وترجمة حرفية ومعنى النص عند توافر القرائن، واذكر هل يبدو النص دينيًا أو ملكيًا أو جنائزيًا أو إداريًا أو غير ذلك ولماذا. (3) رشّح أقرب نص أو أثر معروف فقط كاحتمال مع قرينة محددة؛ لا تدّعِ تطابقًا بصريًا. (4) لا تذكر اسم موقع محدد إلا إذا كانت هناك قرينة فريدة ومقروءة في الصورة؛ الرمز الشائع أو الأسلوب الفني أو نتيجة البحث النصي لا يثبت الموقع. وإلا اترك place فارغًا واكتفِ بنوع عام مثل معبد أو مقبرة أو لوحة، مع التنبيه أن الموقع غير مؤكد. لا تخلط مكان التصوير أو العثور بمكان العرض. (5) افصل النص الظاهر عن التحقق التاريخي المستقل؛ انقل العنوان المطبوع حرفيًا في printedLabels وترجم معناه بدقة في printedTextTranslation، ولا تعتبر تاريخًا أو ملكًا مدونًا في الصورة نهائيًا قبل مقارنته بالدراسات الحديثة. افحص أسماء الملوك والأسر والمواقع من المصادر المتخصصة؛ لا تصف جبانة بأنها مدينة. اشرح وظيفة المنظر والنقش وسياقه بدقة. عند تعارض المراجع اذكر الاختلاف دون تحيز. لا تخترع قراءة أو اسمًا أو تاريخًا أو مكانًا. أنشئ searchTerms قصيرة ودقيقة، وقدّم تهجئة عربية ولاتينية للاسم فقط إذا ظهرت قرينة واضحة. أخرج JSON فقط بالشكل: {"visualDescription":"وصف ما يظهر","scriptType":"نوع اللغة أو الخط، أو غير محسوم","visibleText":"العلامات المقروءة فقط أو فارغ","printedLabels":"العنوان أو بيانات القطعة المطبوعة حرفيًا، أو فارغ","printedTextTranslation":"ترجمة دقيقة للنص الظاهر أو فارغ","transliteration":"النقل الصوتي أو فارغ","translation":"الترجمة الحرفية أو فارغ","interpretation":"المعنى والسياق المقترح أو فارغ","objectOrTextPurpose":"الغرض الوظيفي والسياق المقيد بالأدلة أو غير محسوم","identity":"أقرب نص أو أثر معروف، أو فارغ","identityEvidence":"قرينة الترشيح أو سبب تعذر المطابقة","historicalVerification":"ما ثبت تاريخيًا من المصادر المستقلة وما يُفصل عن النص الظاهر","sourceConflicts":"اختلاف موثق بين المصادر أو فارغ","place":"الموقع المحدد أو فارغ","placeType":"نوع المكان العام، لا اسم موقع، أو غير محسوم","placeEvidence":"قرينة مرئية محددة أو سبب عدم كفايتها","period":"الفترة المحتملة أو فارغ","contextualStory":"سياق تاريخي عام لا ينسب النقش إلى موقع غير مؤكد","writingHistory":"تاريخ الخط واستخداماته","siteHistory":"تاريخ نوع المكان فقط، دون ادعاء تاريخ موقع محدد غير مثبت","searchTerms":["مصطلحات قصيرة ومميزة للبحث"],"confidence":"high أو medium أو low","confidenceByField":{"inscription":"high أو medium أو low","translation":"high أو medium أو low","place":"high أو medium أو low"},"keywords":["موضوعات ظاهرة"],"periodClues":[]}. لا تدّع إجراء بحث خارجي أو ترجمة أكاديمية مؤكدة.`
@@ -4431,7 +4457,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           ICONOGRAPHY_RULES +
           "\n\n" +
           finalVisionPrompt +
-          (mode === "objects" ? "\n\nابدأ بوصف السمات المرئية. إذا لم تصل لتطابق مؤكد، اقترح حتى 3 احتمالات بحثية مع قرينة مرئية واضحة لكل احتمال؛ اترك الهوية فارغة ولا تحوّل الاحتمال إلى حقيقة." : "") +
+          (mode === "objects"
+            ? "\n\nابدأ بوصف السمات المرئية. إذا لم تصل لتطابق مؤكد، اقترح حتى 3 احتمالات بحثية مع قرينة مرئية واضحة لكل احتمال؛ اترك الهوية فارغة ولا تحوّل الاحتمال إلى حقيقة."
+            : "\n\nأعطِ القراءة أولًا، قبل وصف المشهد. لا تستبدل النص بعبارة عامة. إذا لم تكن العلامات قابلة للقراءة، اترك النص والترجمة فارغين.") +
           "\nOutput language: " +
           LANGUAGES[language];
         const imageForAnalysis = documentImageBytes || enhancedImageBytes || imageBytes;
@@ -4758,7 +4786,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         }
         const visualObservation = combineVisionObservations(independentObservations);
         const correctedObservation = applyKnownArtifactCorrections(visualObservation);
-        let officialVisualMatch = null;
+        let officialVisualMatch = preMatchedOfficialVisualMatch;
         const observation = mode === "objects"
           ? applyEvidenceGuard(
               correctedObservation,

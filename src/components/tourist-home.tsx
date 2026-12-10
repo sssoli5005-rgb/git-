@@ -49,6 +49,7 @@ type ScanVisualDescription = {
   printedLabels?: string;
   printedTextTranslation?: string;
   visibleText?: string;
+  transliteration?: string;
   translation?: string;
   signAnalysis?: string;
   interpretation?: string;
@@ -114,6 +115,7 @@ function formatVisualDescription(
         labels: "النص المطبوع",
         printedTranslation: "ترجمة النص المطبوع",
         visibleText: "العلامات المقروءة",
+        transliteration: "النقل الصوتي",
         translation: "الترجمة المقترحة",
         signAnalysis: "تحليل العلامات",
         interpretation: "التفسير",
@@ -131,6 +133,7 @@ function formatVisualDescription(
         labels: "Printed text",
         printedTranslation: "Printed text translation",
         visibleText: "Readable signs",
+        transliteration: "Transliteration",
         translation: "Proposed translation",
         signAnalysis: "Sign analysis",
         interpretation: "Interpretation",
@@ -154,11 +157,33 @@ function formatVisualDescription(
     visual.printedLabels ? `${labels.labels}: ${visual.printedLabels}` : "",
     visual.printedTextTranslation ? `${labels.printedTranslation}: ${visual.printedTextTranslation}` : "",
     visual.visibleText ? `${labels.visibleText}: ${visual.visibleText}` : "",
+    visual.transliteration ? `${labels.transliteration}: ${visual.transliteration}` : "",
     visual.translation ? `${labels.translation}: ${visual.translation}` : "",
     visual.signAnalysis ? `${labels.signAnalysis}: ${visual.signAnalysis}` : "",
     visual.interpretation ? `${labels.interpretation}: ${visual.interpretation}` : "",
     visual.identityEvidence ? `${labels.identityEvidence}: ${visual.identityEvidence}` : "",
     visual.objectOrTextPurpose ? `${labels.purpose}: ${visual.objectOrTextPurpose}` : "",
+  ].filter(Boolean).join("\n");
+}
+
+function formatHieroglyphReading(value: unknown, language: string): string {
+  if (!value || typeof value !== "object") return "";
+  const visual = value as ScanVisualDescription;
+  const labels = language === "ar"
+    ? {
+        visibleText: "العلامات المقروءة",
+        transliteration: "النقل الصوتي",
+        translation: "الترجمة",
+      }
+    : {
+        visibleText: "Readable signs",
+        transliteration: "Transliteration",
+        translation: "Translation",
+      };
+  return [
+    visual.visibleText ? `${labels.visibleText}: ${visual.visibleText}` : "",
+    visual.transliteration ? `${labels.transliteration}: ${visual.transliteration}` : "",
+    visual.translation ? `${labels.translation}: ${visual.translation}` : "",
   ].filter(Boolean).join("\n");
 }
 
@@ -298,7 +323,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           if (!enhancedContext) throw new Error("تعذر تحسين تباين الصورة للتحليل.");
           const imageData = context.getImageData(0, 0, width, height);
           const documentImage =
-            scanMode === "hieroglyphs" && isLikelyMonochrome(imageData.data)
+            scanMode === "hieroglyphs"
               ? (() => {
                   const documentCanvas = document.createElement("canvas");
                   documentCanvas.width = width;
@@ -674,6 +699,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   referenceSource?.snippet ||
                   "").trim()
               : "";
+            const readingSummary = referenceIsSupported
+              ? formatHieroglyphReading(data.visualDescription, lang)
+              : "";
             const completeReference = Boolean(
               reference?.name &&
               location &&
@@ -697,6 +725,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 : "",
               completeReference && referenceStory
                 ? `${resultCopy.storyLabel}: ${extractScannerStory(referenceStory) || referenceStory}`
+                : "",
+              readingSummary
+                ? `${resultCopy.inscriptionLabel}: ${readingSummary}`
                 : "",
               completeReference ? "" : (
                 specialistFallback

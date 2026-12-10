@@ -2746,9 +2746,11 @@ describe("ATHARA Cloudflare Worker", () => {
             },
           ],
         });
+
       }
       return new Response("Not found", { status: 404 });
     });
+
     vi.stubGlobal("fetch", fetchMock);
     const assetFetch = vi.fn(async (input: RequestInfo | URL) => {
       const requestUrl = String(input);
@@ -2769,12 +2771,14 @@ describe("ATHARA Cloudflare Worker", () => {
             },
           ],
         });
+
       }
       if (requestUrl.endsWith(localImageUrl)) {
         return new Response(referenceImage, {
           status: 200,
           headers: { "content-type": "image/jpeg" },
         });
+
       }
       return new Response("", { status: 404 });
     });
@@ -2812,6 +2816,57 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.sources).toContainEqual(
         expect.objectContaining({ url: catalogUrl, trusted: true }),
       );
+      expect(body.hieroglyphsNeedCloseup).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("reads and translates a matched official hieroglyph image instead of returning only a description", async () => {
+    stubEmptyHeritageSearch();
+    const entry = visualFingerprintIndex.entries.find((item) =>
+      item.sourceUrl.includes("/collections/funerary-stela/"),
+    );
+    expect(entry).toBeTruthy();
+    const run = vi.fn().mockResolvedValue({
+      response: JSON.stringify({
+        visualDescription: "لوحة جنائزية عليها صفوف هيروغليفية",
+        visibleText: "𓇳 𓏏 𓊹",
+        transliteration: "rꜥ t nṯr",
+        translation: "تقديم قربان لأوزيريس",
+        confidence: "high",
+        confidenceByField: { inscription: "high", translation: "high" },
+        searchTerms: ["funerary stela offering formula"],
+        keywords: ["offering", "Osiris"],
+      }),
+    });
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", {
+          image: png,
+          visualFingerprints: [entry?.fingerprint],
+          language: "ar",
+          mode: "hieroglyphs",
+        }),
+        { AI: { run }, ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) } },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body).toMatchObject({
+        resultType: "reference_match",
+        identificationStatus: "confirmed",
+        matchedArtifact: {
+          name: "لوحة جنائزية",
+          location: "نجع الدير",
+        },
+        visualDescription: expect.objectContaining({
+          visibleText: "𓇳 𓏏 𓊹",
+          transliteration: "rꜥ t nṯr",
+          translation: "تقديم قربان لأوزيريس",
+        }),
+      });
+      expect(body.analysis).toContain("تقديم قربان لأوزيريس");
       expect(body.hieroglyphsNeedCloseup).toBe(false);
     } finally {
       vi.unstubAllGlobals();
