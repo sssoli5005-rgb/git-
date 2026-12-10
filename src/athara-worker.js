@@ -3930,6 +3930,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         typeof body?.language === "string" && LANGUAGES[body.language] ? body.language : "ar";
       const mode = body?.mode === "hieroglyphs" ? "hieroglyphs" : "objects";
       const openRouterConfigured = typeof env.SCANNER_OPENROUTER_API_KEY === "string" && Boolean(env.SCANNER_OPENROUTER_API_KEY.trim());
+      const readingServiceConfigured =
+        (typeof env.SCANNER_READING_SERVICE_URL === "string" && Boolean(env.SCANNER_READING_SERVICE_URL.trim())) ||
+        (typeof env.SCANNER_SERVICE_URL === "string" && Boolean(env.SCANNER_SERVICE_URL.trim()));
       const reverseImageSearchConfigured = geminiConfigured || groqVisionConfigured || openRouterConfigured || Boolean(env.SCANNER_INDEX_URL) || typeof env.AI?.websearch === "function";
       if (
         mode === "hieroglyphs" &&
@@ -3937,7 +3940,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         !localOllama &&
         !geminiConfigured &&
         !groqVisionConfigured &&
-        !openRouterConfigured
+        !openRouterConfigured &&
+        !readingServiceConfigured
       ) {
         return json(
           {
@@ -4037,6 +4041,54 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         }
         if (!comparisonImageBytes.length || comparisonImageBytes.length > MAX_COMPARISON_IMAGE_BYTES) {
           return json({ error: "نسخة المقارنة البصرية يجب ألا تتجاوز 500 كيلوبايت." }, 413);
+        }
+      }
+      let preScanHieroglyphReading = null;
+      if (mode === "hieroglyphs") {
+        const readingServiceUrl =
+          typeof env.SCANNER_READING_SERVICE_URL === "string"
+            ? env.SCANNER_READING_SERVICE_URL.trim()
+            : typeof env.SCANNER_SERVICE_URL === "string"
+              ? env.SCANNER_SERVICE_URL.trim()
+              : "";
+        if (readingServiceUrl) {
+          try {
+            const readingPrompt =
+              "Read the inscription in this image. Return JSON only with visibleText, transliteration, translation, confidence, confidenceByField, reading_direction, and uncertainties. Do not describe the scene or invent signs.";
+            const analysisImage = documentImageBytes || enhancedImageBytes || comparisonImageBytes || imageBytes;
+            const response = await fetch(readingServiceUrl, {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                ...(typeof env.SCANNER_READING_SERVICE_TOKEN === "string" &&
+                  env.SCANNER_READING_SERVICE_TOKEN.trim()
+                  ? { authorization: `Bearer ${env.SCANNER_READING_SERVICE_TOKEN.trim()}` }
+                  : typeof env.SCANNER_SERVICE_TOKEN === "string" &&
+                      env.SCANNER_SERVICE_TOKEN.trim()
+                    ? { authorization: `Bearer ${env.SCANNER_SERVICE_TOKEN.trim()}` }
+                    : {}),
+              },
+              body: JSON.stringify({
+                prompt: readingPrompt,
+                image: `data:${detectImageMimeType(analysisImage)};base64,${bytesToBase64(analysisImage)}`,
+                mode: "hieroglyph-reading",
+                language,
+              }),
+              signal: AbortSignal.timeout(45_000),
+            });
+            const payload = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(payload?.error || `Reading service returned HTTP ${response.status}`);
+            preScanHieroglyphReading = parseVisionObservation(
+              typeof payload?.answer === "string"
+                ? payload.answer
+                : JSON.stringify(payload?.result || payload?.reading || payload || {}),
+            );
+            if (!hasHighHieroglyphReading(preScanHieroglyphReading)) {
+              preScanHieroglyphReading = null;
+            }
+          } catch (error) {
+            console.warn("[Image scanner] Dedicated hieroglyph reading unavailable:", String(error?.message || error).slice(0, 180));
+          }
         }
       }
       const suppliedImages = Array.isArray(body?.images)
@@ -4485,6 +4537,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         const independentObservations = [];
         let visionProviderUsed = "";
         const imageDataUrl = `data:${detectImageMimeType(imageForAnalysis)};base64,${bytesToBase64(imageForAnalysis)}`;
+        if (mode === "hieroglyphs" && preScanHieroglyphReading) {
+          independentObservations.push(preScanHieroglyphReading);
+          visionProviderUsed = "Dedicated hieroglyph reading service";
+        }
 
         // Cloudflare-hosted Moondream is the first, fast vision path. It avoids
         // the Meta Llama license handshake and rejects busy capacity immediately.
@@ -4788,6 +4844,56 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             "\"uncertainties\":[\"specific unreadable or damaged parts\"]}. " +
             "Do not describe the scene. Do not invent signs, names, dates, or translation. " +
             "If the text is unreadable, return empty visibleText/transliteration/translation and low confidence.";
+          const readingServiceUrl =
+            typeof env.SCANNER_READING_SERVICE_URL === "string"
+              ? env.SCANNER_READING_SERVICE_URL.trim()
+              : typeof env.SCANNER_SERVICE_URL === "string"
+                ? env.SCANNER_SERVICE_URL.trim()
+                : "";
+          if (readingServiceUrl) {
+            try {
+              const serviceResponse = await fetch(readingServiceUrl, {
+                method: "POST",
+                headers: {
+                  "content-type": "application/json",
+                  ...(typeof env.SCANNER_READING_SERVICE_TOKEN === "string" &&
+                    env.SCANNER_READING_SERVICE_TOKEN.trim()
+                    ? { authorization: `Bearer ${env.SCANNER_READING_SERVICE_TOKEN.trim()}` }
+                    : typeof env.SCANNER_SERVICE_TOKEN === "string" &&
+                        env.SCANNER_SERVICE_TOKEN.trim()
+                      ? { authorization: `Bearer ${env.SCANNER_SERVICE_TOKEN.trim()}` }
+                      : {}),
+                },
+                body: JSON.stringify({
+                  prompt: readingPrompt,
+                  image: `data:${detectImageMimeType(imageForAnalysis)};base64,${bytesToBase64(imageForAnalysis)}`,
+                  mode: "hieroglyph-reading",
+                  language,
+                }),
+                signal: AbortSignal.timeout(45_000),
+              });
+              const payload = await serviceResponse.json().catch(() => null);
+              if (!serviceResponse.ok) {
+                throw new Error(payload?.error || `Reading service returned HTTP ${serviceResponse.status}`);
+              }
+              const reading = parseVisionObservation(
+                typeof payload?.answer === "string"
+                  ? payload.answer
+                  : JSON.stringify(payload?.result || payload?.reading || payload || {}),
+              );
+              if (hasHighHieroglyphReading(reading)) {
+                independentObservations.push(reading);
+                visionProviderUsed = "Dedicated hieroglyph reading service";
+              } else {
+                throw new Error("Dedicated reading service returned no high-confidence reading.");
+              }
+            } catch (error) {
+              visionAttempts.push({
+                model: "Dedicated hieroglyph reading service",
+                reason: String(error?.message || error).slice(0, 180),
+              });
+            }
+          }
           if (geminiVisionKey) {
             try {
               const response = await fetchVisionWithRetry(

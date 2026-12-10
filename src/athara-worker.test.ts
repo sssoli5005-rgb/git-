@@ -64,6 +64,7 @@ it("runs a dedicated hieroglyph reading pass when general vision only describes 
             confidence: "high",
             confidenceByField: { inscription: "high", translation: "high" },
           });
+
       return Response.json({
         candidates: [{ content: { parts: [{ text }] } }],
       });
@@ -109,6 +110,82 @@ it("runs a dedicated hieroglyph reading pass when general vision only describes 
     expect(body.confidenceByField).toMatchObject({
       inscription: "high",
       translation: "high",
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("matches Amenhotep III and Ti from the cached official statue image", async () => {
+  const entry = visualFingerprintIndex.entries.find((item) =>
+    item.titleAr === "تمثال أمنحتب الثالث والملكة تي",
+  );
+  expect(entry).toBeTruthy();
+  const aiRun = vi.fn();
+  const response = await worker.fetch(
+    post("/api/scan", {
+      image: png,
+      visualFingerprints: [entry?.fingerprint],
+      language: "ar",
+      mode: "objects",
+    }),
+    {
+      AI: { run: aiRun },
+      ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+    },
+  );
+  const body = await response.json();
+
+  expect(response.status).toBe(200);
+  expect(body).toMatchObject({
+    resultType: "reference_match",
+    identificationStatus: "confirmed",
+    matchedArtifact: {
+      name: "تمثال أمنحتب الثالث والملكة تي",
+      location: "الأقصر",
+    },
+  });
+  expect(aiRun).not.toHaveBeenCalled();
+});
+
+it("uses a dedicated hieroglyph reading service independently of Gemini and Groq quotas", async () => {
+  stubEmptyHeritageSearch();
+  const serviceFetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url === "https://reading.example/api/read") {
+      expect(new Headers(init?.headers).get("authorization")).toBe("Bearer reading-secret");
+      return Response.json({
+        answer: JSON.stringify({
+          visibleText: "𓇳 𓏏 𓊹",
+          transliteration: "rꜥ t nṯr",
+          translation: "تقديم قربان لأوزيريس",
+          confidence: "high",
+          confidenceByField: { inscription: "high", translation: "high" },
+        }),
+      });
+    }
+    return Response.json({ query: { pages: {} }, search: [], entities: {} });
+  });
+  vi.stubGlobal("fetch", serviceFetch);
+  try {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+      {
+        SCANNER_READING_SERVICE_URL: "https://reading.example/api/read",
+        SCANNER_READING_SERVICE_TOKEN: "reading-secret",
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(serviceFetch.mock.calls.some(([input]) =>
+      String(input instanceof Request ? input.url : input) === "https://reading.example/api/read",
+    )).toBe(true);
+    expect(body.visualDescription).toMatchObject({
+      visibleText: "𓇳 𓏏 𓊹",
+      transliteration: "rꜥ t nṯr",
+      translation: "تقديم قربان لأوزيريس",
     });
   } finally {
     vi.unstubAllGlobals();
