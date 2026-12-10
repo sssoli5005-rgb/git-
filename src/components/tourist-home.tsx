@@ -422,6 +422,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             reverseImageSearchStatus?: "unavailable" | "no_match" | "failed" | "match";
             visualDescription?: ScanVisualDescription;
             visualHypotheses?: string[];
+            visualMatchMethod?: string;
             matchedArtifact?: ScanArtifactCandidate | null;
             matchedArtifacts?: ScanArtifactCandidate[];
             candidates?: ScanArtifactCandidate[];
@@ -588,8 +589,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   item.name !== artifact.name,
                 )
                 .slice(0, 2);
+              const confirmedByVisualFingerprint =
+                data.visualMatchMethod?.includes("Perceptual official catalog fingerprint") === true;
               analysis = completeIdentification ? [
-                data.identificationStatus === "probable"
+                data.identificationStatus === "probable" && !confirmedByVisualFingerprint
                   ? resultCopy.probableStatus
                   : resultCopy.confirmedStatus,
                 `${resultCopy.nameLabel}: ${artifact.name}`,

@@ -92,6 +92,7 @@ describe("TouristHome original homepage layout", () => {
         },
         sourceStory: "English museum description.",
         localizedDescription: "تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.",
+        visualMatchMethod: "Perceptual official catalog fingerprint",
         sources: [{
           title: "Ministry of Tourism and Antiquities, Egypt",
           source: "Ministry of Tourism and Antiquities, Egypt",
@@ -140,6 +141,7 @@ describe("TouristHome original homepage layout", () => {
     expect(requestBody.originalImage).toBe("data:image/jpeg;base64,YXJ0aWZhY3QuanBn");
     expect(requestBody.images).toHaveLength(2);
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
+    expect(screen.queryByText(/الاسم مرجّح؛ يحتاج المطابقة/)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/guide")).toBe(false);
     expect(screen.queryByRole("link", { name: "Wikipedia" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "المصادر" })).toBeInTheDocument();
