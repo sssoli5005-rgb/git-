@@ -224,7 +224,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 30000);
+    }, 60000);
     setScanResult(null);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
