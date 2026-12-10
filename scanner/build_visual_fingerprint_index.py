@@ -62,6 +62,10 @@ def main() -> None:
         for local_url in record.get("localImageUrls", []):
             if isinstance(local_url, str):
                 records_by_image.setdefault(local_url, record)
+    for record in curated_catalog.get("records", []):
+        for local_url in record.get("localImageUrls", []):
+            if isinstance(local_url, str):
+                records_by_image.setdefault(local_url, record)
 
     entries = []
     for image_path in sorted(IMAGES_DIR.glob("*")):
