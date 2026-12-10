@@ -2543,7 +2543,7 @@ describe("ATHARA Cloudflare Worker", () => {
       {
         candidates: [{ content: { parts: [{ text: JSON.stringify({
           matchId: "R1",
-          similarity: 0.92,
+          similarity: 0.87,
           visualEvidence: ["four seated colossal figures", "matching rock-cut facade layout"],
         }) }] } }],
       },
@@ -2604,7 +2604,7 @@ describe("ATHARA Cloudflare Worker", () => {
         name: "أبو سمبل",
         location: "أبو سمبل",
         museum: "",
-        similarity: 0.92,
+        similarity: 0.87,
       });
       expect(body.sourceStory).toBe(
         "معبد أبو سمبل الكبير المنحوت في الصخر، وتزين واجهته أربعة تماثيل ضخمة جالسة.",

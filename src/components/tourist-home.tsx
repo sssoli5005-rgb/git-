@@ -22,6 +22,7 @@ import {
   createDocumentImageVariant,
   enhanceImageContrast,
   isLikelyMonochrome,
+  sharpenImage,
 } from "@/lib/image-enhancement";
 import {
   extractScannerStory,
@@ -288,7 +289,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   return documentCanvas.toDataURL("image/png");
                 })()
               : undefined;
-          imageData.data.set(enhanceImageContrast(imageData.data));
+          imageData.data.set(
+            sharpenImage(enhanceImageContrast(imageData.data), width, height),
+          );
           enhancedContext.putImageData(imageData, 0, 0);
           const enhancedImage = enhancedCanvas.toDataURL("image/jpeg", 0.88);
           const searchCanvas = document.createElement("canvas");

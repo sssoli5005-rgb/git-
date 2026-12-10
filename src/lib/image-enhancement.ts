@@ -42,6 +42,40 @@ export function enhanceImageContrast(pixels: Uint8ClampedArray): Uint8ClampedArr
   return enhanced;
 }
 
+export function sharpenImage(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  strength = 0.28,
+): Uint8ClampedArray {
+  const pixelCount = width * height;
+  if (!width || !height || pixels.length < pixelCount * 4)
+    throw new Error("Image dimensions do not match the pixel buffer.");
+
+  const sharpened = new Uint8ClampedArray(pixels);
+  const boundedStrength = Math.max(0, Math.min(0.5, strength));
+  for (let y = 1; y < height - 1; y += 1) {
+    for (let x = 1; x < width - 1; x += 1) {
+      const offset = (y * width + x) * 4;
+      for (let channel = 0; channel < 3; channel += 1) {
+        const center = pixels[offset + channel];
+        const blurred =
+          (pixels[((y - 1) * width + x) * 4 + channel] +
+            pixels[((y + 1) * width + x) * 4 + channel] +
+            pixels[(y * width + x - 1) * 4 + channel] +
+            pixels[(y * width + x + 1) * 4 + channel]) /
+          4;
+        sharpened[offset + channel] = Math.max(
+          0,
+          Math.min(255, Math.round(center + (center - blurred) * boundedStrength)),
+        );
+      }
+    }
+  }
+
+  return sharpened;
+}
+
 export function isLikelyMonochrome(pixels: Uint8ClampedArray): boolean {
   const pixelCount = Math.floor(pixels.length / 4);
   if (!pixelCount) return false;

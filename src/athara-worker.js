@@ -22,7 +22,7 @@ const OPENROUTER_VISION_MODELS = [
 ];
 const MAX_IMAGE_CHARS = 8_500_000;
 const MAX_COMPARISON_IMAGE_BYTES = 500_000;
-const DEFAULT_SCANNER_MATCH_THRESHOLD = 0.92;
+const DEFAULT_SCANNER_MATCH_THRESHOLD = 0.86;
 const SCANNER_IMAGE_HOSTS = new Set([
   "images.metmuseum.org",
   "openaccess-cdn.clevelandart.org",

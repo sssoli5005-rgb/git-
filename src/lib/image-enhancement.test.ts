@@ -4,6 +4,7 @@ import {
   createDocumentImageVariant,
   enhanceImageContrast,
   isLikelyMonochrome,
+  sharpenImage,
 } from "./image-enhancement";
 
 describe("enhanceImageContrast", () => {
@@ -63,5 +64,25 @@ describe("enhanceImageContrast", () => {
     const pixels = new Uint8ClampedArray([80, 80, 80, 255, 80, 80, 80, 255]);
 
     expect(enhanceImageContrast(pixels)).toEqual(pixels);
+  });
+
+  it("sharpens low-detail edges without changing the source pixels", () => {
+    const pixels = new Uint8ClampedArray([
+      80, 80, 80, 255, 80, 80, 80, 255, 80, 80, 80, 255,
+      80, 80, 80, 255, 200, 200, 200, 255, 80, 80, 80, 255,
+      80, 80, 80, 255, 80, 80, 80, 255, 80, 80, 80, 255,
+    ]);
+
+    const sharpened = sharpenImage(pixels, 3, 3);
+
+    expect(sharpened[16]).toBeGreaterThan(pixels[16]);
+    expect(pixels[16]).toBe(200);
+    expect(sharpened[3]).toBe(255);
+  });
+
+  it("rejects sharpening when dimensions do not match the pixel buffer", () => {
+    expect(() => sharpenImage(new Uint8ClampedArray(4), 2, 2)).toThrow(
+      "Image dimensions do not match the pixel buffer.",
+    );
   });
 });
