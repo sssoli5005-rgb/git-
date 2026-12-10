@@ -71,6 +71,39 @@
       ]
     },
     {
+      "id": "mota-tutankhamun-mask",
+      "title": "Gold Mask of Tutankhamun",
+      "titleAr": "قناع توت عنخ آمون الذهبي",
+      "mode": "objects",
+      "keywords": [
+        "Tutankhamun",
+        "Tutankhamen",
+        "King Tut",
+        "توت عنخ آمون",
+        "قناع توت",
+        "gold mask",
+        "funerary mask",
+        "Egyptian Museum",
+        "Cairo",
+        "Valley of the Kings",
+        "KV62"
+      ],
+      "description": "The gold funerary mask of Tutankhamun is one of the best-known masterpieces of ancient Egyptian royal funerary art. It is associated with the burial of King Tutankhamun from the 18th Dynasty.",
+      "descriptionAr": "قناع توت عنخ آمون الذهبي من أشهر روائع فن الدفن الملكي المصري القديم. يرتبط المقنع بمومياء الملك توت عنخ آمون من الأسرة الثامنة عشرة، ويُعرض في المتحف المصري بالقاهرة.",
+      "location": "Egyptian Museum, Cairo",
+      "locationAr": "المتحف المصري بالتحرير، القاهرة",
+      "museum": "Egyptian Museum",
+      "sourceTitle": "Wikimedia Commons",
+      "sourceTitleAr": "ويكيميديا كومنز",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tutankhamun_Mask.jpg",
+      "imageUrls": [
+        "https://upload.wikimedia.org/wikipedia/commons/thumb/6/65/CairoEgMuseumTeti%29.jpg"
+      ],
+      "localImageUrls": [
+        "/egypt-monuments-images/tutankhamun-mask-attached.webp"
+      ]
+    },
+    {
       "id": "mota-osiris-statuette",
       "title": "Osiris Statuette",
       "titleAr": "تمثال أوزير",

@@ -116,6 +116,34 @@ it("runs a dedicated hieroglyph reading pass when general vision only describes 
   }
 });
 
+it("matches the attached Montuhotep and Tut mask reference images", async () => {
+  for (const titleAr of ["تمثال الملك منتوحتب نب حبت رع", "قناع توت عنخ آمون الذهبي"]) {
+    const entry = visualFingerprintIndex.entries.find((item) => item.titleAr === titleAr);
+    expect(entry).toBeTruthy();
+    const aiRun = vi.fn();
+    const response = await worker.fetch(
+      post("/api/scan", {
+        image: png,
+        visualFingerprints: [entry?.fingerprint],
+        language: "ar",
+        mode: "objects",
+      }),
+      {
+        AI: { run: aiRun },
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body).toMatchObject({
+      identificationStatus: "confirmed",
+      matchedArtifact: {
+        name: titleAr,
+      },
+    });
+  }
+});
+
 it("matches Amenhotep III and Ti from the cached official statue image", async () => {
   const entry = visualFingerprintIndex.entries.find((item) =>
     item.titleAr === "تمثال أمنحتب الثالث والملكة تي",
@@ -2878,7 +2906,7 @@ describe("ATHARA Cloudflare Worker", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(assetFetch).toHaveBeenCalledTimes(4);
+      expect(assetFetch).toHaveBeenCalledTimes(5);
       expect(fetchMock.mock.calls.filter(([input]) =>
         String(input instanceof Request ? input.url : input).includes("generativelanguage.googleapis.com"),
       )).toHaveLength(2);
