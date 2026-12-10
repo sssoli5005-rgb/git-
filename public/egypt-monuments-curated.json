@@ -42,6 +42,7 @@
     {
       "id": "mota-osiris-statuette",
       "title": "Osiris Statuette",
+      "titleAr": "تمثال أوزير",
       "mode": "objects",
       "keywords": [
         "Osiris",
@@ -58,7 +59,9 @@
         "mummification"
       ],
       "description": "Osiris was the god of vegetation and the underworld and was associated with the weighing of the heart. Statuettes of Osiris were made to be placed in tombs. His death, mummification and transition to the afterlife were central to funerary beliefs.",
+      "descriptionAr": "أوزير إله الخصب والعالم السفلي، ويرتبط بميزان القلب في المعتقدات الجنائزية. كانت تماثيله تُصنع لتوضع في المقابر، وكان موتُه وتحنيطه وانتقاله إلى العالم الآخر محورًا مهمًا في تلك المعتقدات.",
       "location": "Mummification Museum, Luxor",
+      "locationAr": "متحف المومياوات، الأقصر",
       "museum": "Mummification Museum",
       "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
       "sourceUrl": "https://egymonuments.gov.eg/en/collections/statue-of-osiris-6/",
@@ -69,6 +72,7 @@
     {
       "id": "mota-funerary-boat-model",
       "title": "A wooden model of a Funerary boat",
+      "titleAr": "نموذج مركب جنائزي خشبي",
       "mode": "objects",
       "keywords": [
         "funerary boat",
@@ -87,7 +91,9 @@
         "نفتيس"
       ],
       "description": "Boats were used to transport the mummy to the cemetery on the western bank of the Nile. The coffin was accompanied by relatives and funerary priests, including two women representing Isis and Nephthys.",
+      "descriptionAr": "كانت المركب تُستخدم لنقل المومياء إلى الجبانة في الضفة الغربية للنيل. وكان التابوت يرافقه الأقارب وكهنة الجنائز، من بينهم امرأتان تمثلان إيزيس ونفتيس.",
       "location": "Mummification Museum, Luxor",
+      "locationAr": "متحف المومياوات، الأقصر",
       "museum": "Mummification Museum",
       "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
       "sourceUrl": "https://egymonuments.gov.eg/en/collections/a-wooden-model-of-a-funerary-boat-4/",
@@ -98,6 +104,7 @@
     {
       "id": "mota-mummy-masaharti",
       "title": "The Mummy of Masaharti",
+      "titleAr": "مومياء ماساهرتي",
       "mode": "objects",
       "keywords": [
         "Masaharti",
@@ -116,7 +123,9 @@
         "mummification"
       ],
       "description": "Masaharti was a general of the army and high priest of Amun at Thebes, and son of King Pinedjem I. His mummy was found in the royal cache at Deir el-Bahri in 1881. It dates to the 21st Dynasty; the face was painted with red ochre and a gold finger cap remains on the middle finger of the right hand.",
+      "descriptionAr": "كان ماساهرتي قائدًا في الجيش وكبير كهنة آمون في طيبة، وابن الملك بينجم الأول. عُثر على موميائه في المخزن الملكي بدير البحري عام 1881. تعود المومياء إلى الأسرة الحادية والعشرين، وقد رُسم وجهها بالمغرة الحمراء، وما زال غطاء ذهبي على الإصبع الأوسط من اليد اليمنى.",
       "location": "Mummification Museum, Luxor",
+      "locationAr": "متحف المومياوات، الأقصر",
       "museum": "Mummification Museum",
       "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
       "sourceUrl": "https://egymonuments.gov.eg/collections/the-mummy-of-masaharti-7/",
@@ -127,6 +136,7 @@
     {
       "id": "mota-cat-statue-mummy",
       "title": "Statue and mummy of a cat",
+      "titleAr": "تمثال ومومياء قطة",
       "mode": "objects",
       "keywords": [
         "cat mummy",
@@ -144,7 +154,9 @@
         "Gurna"
       ],
       "description": "The object combines a statue and mummy of a cat, a sacred animal of the goddess Bastet. The Ministry catalogue notes the importance of Bastet's cult in the Late Period, especially at Tell Basta (Zagazig), and identifies the statue wood as sycamore.",
+      "descriptionAr": "يجمع هذا القطعة بين تمثال ومومياء قطة. كانت القطط حيوانات مقدسة مرتبطة بالإلهة باستت، ويؤكد سجل الوزارة أهمية عبادة باستت في العصر المتأخر، خصوصًا في تل بسطة، ويحدد خشب التمثال بأنه جميز.",
       "location": "Mummification Museum, Luxor",
+      "locationAr": "متحف المومياوات، الأقصر",
       "museum": "Mummification Museum",
       "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
       "sourceUrl": "https://egymonuments.gov.eg/en/collections/statue-and-mummy-of-a-cat-7/",

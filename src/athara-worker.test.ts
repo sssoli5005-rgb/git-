@@ -641,9 +641,11 @@ describe("ATHARA Cloudflare Worker", () => {
   it.each([
     {
       title: "Osiris Statuette",
+      titleAr: "تمثال أوزير",
       identity: "Osiris statuette",
       terms: ["Osiris", "statuette", "underworld"],
       location: "Mummification Museum, Luxor",
+      locationAr: "متحف المومياوات، الأقصر",
       sourceUrl: "https://egymonuments.gov.eg/en/collections/statue-of-osiris-6/",
       imageUrl: "https://egymonuments.gov.eg/media/4636/59.jpg",
       description: "Osiris was the god of vegetation and the underworld. Statuettes such as this one were placed in tombs.",
@@ -651,9 +653,11 @@ describe("ATHARA Cloudflare Worker", () => {
     },
     {
       title: "A wooden model of a Funerary boat",
+      titleAr: "نموذج مركب جنائزي خشبي",
       identity: "funerary boat model",
       terms: ["funerary boat", "wooden boat", "mummy transport"],
       location: "Mummification Museum, Luxor",
+      locationAr: "متحف المومياوات، الأقصر",
       sourceUrl: "https://egymonuments.gov.eg/en/collections/a-wooden-model-of-a-funerary-boat-4/",
       imageUrl: "https://egymonuments.gov.eg/media/1511/80.jpg",
       description: "Boats were used to transport the mummy to the cemetery on the western bank of the Nile.",
@@ -661,9 +665,11 @@ describe("ATHARA Cloudflare Worker", () => {
     },
     {
       title: "The Mummy of Masaharti",
+      titleAr: "مومياء ماساهرتي",
       identity: "Masaharti mummy",
       terms: ["Masaharti", "mummy", "Deir el-Bahri"],
       location: "Mummification Museum, Luxor",
+      locationAr: "متحف المومياوات، الأقصر",
       sourceUrl: "https://egymonuments.gov.eg/collections/the-mummy-of-masaharti-7/",
       imageUrl: "https://egymonuments.gov.eg/media/1480/1.jpg",
       description: "Masaharti was a general and high priest of Amun. His mummy was found in the royal cache at Deir el-Bahri in 1881.",
@@ -671,9 +677,11 @@ describe("ATHARA Cloudflare Worker", () => {
     },
     {
       title: "Statue and mummy of a cat",
+      titleAr: "تمثال ومومياء قطة",
       identity: "cat mummy statue of Bastet",
       terms: ["cat mummy", "Bastet", "animal mummy"],
       location: "Mummification Museum, Luxor",
+      locationAr: "متحف المومياوات، الأقصر",
       sourceUrl: "https://egymonuments.gov.eg/en/collections/statue-and-mummy-of-a-cat-7/",
       imageUrl: "https://egymonuments.gov.eg/media/1526/4.jpg",
       description: "The object combines a statue and mummy of a cat, a sacred animal of the goddess Bastet.",
@@ -695,10 +703,12 @@ describe("ATHARA Cloudflare Worker", () => {
     const record = {
       id: "curated-" + testCase.title.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       title: testCase.title,
+      titleAr: testCase.titleAr,
       mode: "objects",
       keywords: testCase.keywords,
       description: testCase.description,
       location: testCase.location,
+      locationAr: testCase.locationAr,
       museum: testCase.location.split(",")[0],
       sourceTitle: "Ministry of Tourism and Antiquities, Egypt",
       sourceUrl: catalogueUrl,
@@ -742,8 +752,8 @@ describe("ATHARA Cloudflare Worker", () => {
         identificationStatus: "confirmed",
         reverseImageSearchStatus: "match",
         matchedArtifact: {
-          name: testCase.title,
-          location: testCase.location,
+          name: testCase.titleAr ?? testCase.title,
+          location: testCase.locationAr ?? testCase.location,
           similarity: 1,
         },
       });
