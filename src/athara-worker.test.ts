@@ -144,6 +144,48 @@ it("matches the attached Montuhotep and Tut mask reference images", async () => 
   }
 });
 
+it("returns reading fields even without an artifact identity match", async () => {
+  stubEmptyHeritageSearch();
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    if (url.includes("generativelanguage.googleapis.com/v1beta/models/")) {
+      return Response.json({
+        candidates: [{
+          content: { parts: [{ text: JSON.stringify({
+            visibleText: "𓇳 𓏏 𓊹",
+            transliteration: "rꜥ t nṯr",
+            translation: "تقديم قربان",
+            confidence: "high",
+            confidenceByField: { inscription: "high", translation: "high" },
+          }) }] },
+        }],
+      });
+    }
+    return Response.json({ query: { pages: {} }, search: [], entities: {} });
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+      {
+        SCANNER_GEMINI_API_KEY: "gemini-test-key",
+        ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+      },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.identificationStatus).toBe("unverified");
+    expect(body.visualDescription).toMatchObject({
+      visibleText: "𓇳 𓏏 𓊹",
+      transliteration: "rꜥ t nṯr",
+      translation: "تقديم قربان",
+    });
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("matches Amenhotep III and Ti from the cached official statue image", async () => {
   const entry = visualFingerprintIndex.entries.find((item) =>
     item.titleAr === "تمثال أمنحتب الثالث والملكة تي",

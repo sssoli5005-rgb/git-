@@ -709,6 +709,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               (!needsOfficialArtifactTranslation(referenceSource.url, lang) ||
                 Boolean(localizedOfficialGuide)),
             );
+            const providerUnavailable =
+              /تعذر تحليلها الآن|تعذر تحليلها|daily quota|quota exhausted|الحصص اليومية|No vision engine completed/i.test(
+                sourceAnalysis,
+              );
             analysis = [
               completeReference ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
               completeReference &&
@@ -728,7 +732,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 ? `${resultCopy.inscriptionLabel}: ${readingSummary}`
                 : "",
               completeReference ? "" : (
-                readingSummary
+                providerUnavailable
+                  ? sourceAnalysis
+                  : readingSummary
                   ? ""
                   : specialistFallback
                   ? `${specialistFallback}\n\n${resultCopy.visualOnlyLabel}`
