@@ -94,7 +94,11 @@ async function blobToBase64DataUrl(blob: Blob, fallbackMime = "image/jpeg"): Pro
   return `data:${mime};base64,${btoa(binary)}`;
 }
 
-function formatVisualDescription(value: unknown, language: string): string {
+function formatVisualDescription(
+  value: unknown,
+  language: string,
+  allowExactSignLabels = true,
+): string {
   if (typeof value === "string") return value.trim();
   if (!value || typeof value !== "object") return "";
   const visual = value as ScanVisualDescription;
@@ -136,7 +140,7 @@ function formatVisualDescription(value: unknown, language: string): string {
   return [
     visual.object_type ? `${labels.type}: ${visual.object_type}` : "",
     visual.material ? `${labels.material}: ${visual.material}` : "",
-    Array.isArray(visual.symbols) && visual.symbols.length
+    allowExactSignLabels && Array.isArray(visual.symbols) && visual.symbols.length
       ? `${labels.symbols}: ${visual.symbols.join("، ")}`
       : "",
     visual.style ? `${labels.style}: ${visual.style}` : "",
@@ -423,7 +427,13 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           }
           const sourceAnalysis = data.analysis || "";
           const specialistFallback = [
-            formatVisualDescription(data.visualDescription, lang),
+            formatVisualDescription(
+              data.visualDescription,
+              lang,
+              scanMode !== "hieroglyphs" ||
+                data.identificationStatus === "confirmed" ||
+                data.identificationStatus === "probable",
+            ),
             ...(typeof data.visualDescription === "object"
               ? []
               : sourceAnalysis

@@ -269,6 +269,12 @@ describe("TouristHome original homepage layout", () => {
               location: "موقع أثري موثق",
               url: "https://egymonuments.gov.eg/ar/monuments/example/",
             },
+            visualDescription: {
+              object_type: "relief_or_inscription",
+              symbols: ["Gardiner G43 (Bird)", "Gardiner M17 (Water ripple)"],
+              visualDescription: "لوحة جدارية مصرية قديمة.",
+              identityEvidence: "لا يمكن قراءة النص بالكامل.",
+            },
             sourceStory: "يوثق النقش مشهد تقديم القرابين.",
             sources: [{
               title: "Official monuments archive",
@@ -313,6 +319,7 @@ describe("TouristHome original homepage layout", () => {
     expect(screen.queryByText("علامات واضحة في أعلى الجدار.")).not.toBeInTheDocument();
     expect(await screen.findByText(/لترجمة أدق، ارفع صورة قريبة ومستقيمة وواضحة/))
       .toBeInTheDocument();
+    expect(screen.queryByText(/Gardiner G43/)).not.toBeInTheDocument();
     expect(document.querySelector(
       'a[href="https://egymonuments.gov.eg/ar/monuments/example/"]',
     )).toBeInTheDocument();
