@@ -120,11 +120,14 @@ describe("TouristHome original homepage layout", () => {
     fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
     const cameraCaptureInput = screen.getByLabelText("افتح الكاميرا");
     const uploadedFile = new File(["photo"], "artifact.jpg", { type: "image/jpeg" });
-    Object.defineProperty(uploadedFile, "arrayBuffer", {
-      value: async () => new TextEncoder().encode("photo").buffer,
-    });
+    const secondUploadedFile = new File(["second"], "artifact-two.jpg", { type: "image/jpeg" });
+    for (const file of [uploadedFile, secondUploadedFile]) {
+      Object.defineProperty(file, "arrayBuffer", {
+        value: async () => new TextEncoder().encode(file.name).buffer,
+      });
+    }
     fireEvent.change(cameraCaptureInput, {
-      target: { files: [uploadedFile] },
+      target: { files: [uploadedFile, secondUploadedFile] },
     });
 
     expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();
@@ -134,7 +137,8 @@ describe("TouristHome original homepage layout", () => {
     expect(await screen.findByText("متحف المومياوات، الأقصر")).toBeInTheDocument();
     expect(await screen.findByText("العصر البطلمي")).toBeInTheDocument();
     const requestBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
-    expect(requestBody.originalImage).toBe("data:image/jpeg;base64,cGhvdG8=");
+    expect(requestBody.originalImage).toBe("data:image/jpeg;base64,YXJ0aWZhY3QuanBn");
+    expect(requestBody.images).toHaveLength(2);
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/guide")).toBe(false);
     expect(screen.queryByRole("link", { name: "Wikipedia" })).not.toBeInTheDocument();

@@ -43,6 +43,7 @@ const SCANNER_IMAGE_HOSTS = new Set([
 const SCANNER_ALLOWED_SOURCE_DOMAINS = [
   "metmuseum.org",
   "clevelandart.org", "britishmuseum.org", "louvre.fr", "egymonuments.gov.eg",
+  "commons.wikimedia.org",
   "thebanmappingproject.com", "giza.fas.harvard.edu", "whc.unesco.org",
   "si.edu", "europeana.eu", "artic.edu", "penn.museum", "brooklynmuseum.org", "mfa.org",
 ];
@@ -1223,14 +1224,15 @@ function cleanScannerArtifactName(value) {
     .trim();
 }
 
-function hasCompleteArtifactIdentification(artifact, source, story) {
+function hasCompleteArtifactIdentification(artifact, source, story, allowPublicReference = false) {
   return Boolean(
     meaningfulVisionText(artifact?.name) &&
     meaningfulVisionText(artifact?.location) &&
     meaningfulVisionText(story) &&
     source?.trusted === true &&
     typeof source?.url === "string" &&
-    scannerInstitutionalSourceUrlAllowed(source.url) &&
+    (scannerInstitutionalSourceUrlAllowed(source.url) ||
+      (allowPublicReference && /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/i.test(source.url))) &&
     meaningfulVisionText(source?.title || source?.source),
   );
 }
@@ -1356,8 +1358,14 @@ function scannerSourceBackedArtifact(source, observation, candidates, officialTe
 async function findCachedOfficialImages(record, maxImages = 3) {
   const imageUrls = Array.isArray(record.imageUrls) ? record.imageUrls : [];
   const officialImageUrls = imageUrls.filter((imageUrl) => {
-    const canonicalUrl = canonicalOfficialArchiveUrl(imageUrl);
-    return canonicalUrl && new URL(canonicalUrl).pathname.startsWith("/media/");
+    try {
+      const url = new URL(imageUrl);
+      return url.protocol === "https:" &&
+        SCANNER_IMAGE_HOSTS.has(url.hostname) &&
+        /\.(?:jpe?g|png|webp)$/i.test(url.pathname);
+    } catch {
+      return false;
+    }
   });
   const localImageUrls = Array.isArray(record.localImageUrls) ? record.localImageUrls : [];
   const references = [];
@@ -1482,6 +1490,7 @@ function officialVisualMatchResponse(
     { name: matchedName, location: matchedLocation, description: localizedDescription || sourceStory },
     source,
     localizedDescription || sourceStory,
+    true,
   );
   const sources = [source];
   const exactOfficialFingerprint = officialVisualMatch.engine === "Exact official Ministry image fingerprint";
@@ -2671,13 +2680,14 @@ function cosineSimilarity(left, right) {
 }
 
 async function rankScannerCandidateImagesWithEmbeddings(ai, imageBytes, candidates) {
+  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
   const selected = candidates.filter((candidate) => candidate?.imageBytes?.length).slice(0, 5);
   if (!ai || typeof ai.run !== "function" || !selected.length) {
     return { ranked: [], model: "", available: false };
   }
   const toImageUri = (bytes) => `data:${detectImageMimeType(bytes)};base64,${bytesToBase64(bytes)}`;
   const imageMessages = [
-    imageBytes,
+    ...inputImages,
     ...selected.map((candidate) => candidate.imageBytes),
   ].map((bytes) => [{
     role: "user",
@@ -2697,12 +2707,15 @@ async function rankScannerCandidateImagesWithEmbeddings(ai, imageBytes, candidat
   const vectors = Array.isArray(response?.data)
     ? response.data.map((entry) => entry?.embedding)
     : [];
-  if (vectors.length !== selected.length + 1 || !Array.isArray(vectors[0])) {
+  if (vectors.length !== selected.length + inputImages.length ||
+      vectors.slice(0, inputImages.length).some((vector) => !Array.isArray(vector))) {
     throw new Error("EmbeddingGemma returned an incomplete image-vector batch.");
   }
   const ranked = selected.map((candidate, index) => ({
     ...candidate,
-    similarity: cosineSimilarity(vectors[0], vectors[index + 1]),
+    similarity: Math.max(...inputImages.map((_, imageIndex) =>
+      cosineSimilarity(vectors[imageIndex], vectors[inputImages.length + index]),
+    )),
   }))
     .filter((candidate) => Number.isFinite(candidate.similarity) && candidate.similarity >= -1)
     .sort((left, right) => right.similarity - left.similarity);
@@ -2849,15 +2862,22 @@ async function searchMuseumImagesWithoutVision(env, imageBytes, language, vision
 }
 
 async function compareImageCandidatesWithGroq(imageBytes, candidates, apiKey, model, threshold) {
+  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
   const selected = candidates.slice(0, 6);
-  if (!apiKey || !selected.length || imageBytes.length > 2_000_000) return { ranked: [], match: null };
+  if (!apiKey || !selected.length ||
+      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+    return { ranked: [], match: null };
+  }
 
   const content = [
     {
       type: "text",
-      text: `قارن الصورة الأولى (صورة الزائر) بكل صورة مرجعية تليها. استخدم التشابه البصري الفعلي فقط، ولا تعتمد على أسماء المرشحين أو معرفتك التاريخية. أعد JSON فقط بالشكل {"rankedMatches":[{"candidateId":"C1","similarity":0.0,"visualEvidence":["علامة مرئية مميزة أولى","علامة مرئية مميزة ثانية"]}]}. similarity تقدير بصري من 0 إلى 1؛ لا تمنح ${threshold} أو أعلى إلا عند تطابق علامتين واضحتين على الأقل. لا تعتبر كون الصورتين لآثار مصرية تطابقًا.`,
+      text: `قارن كل صورة من صور الزائر بكل صورة مرجعية تليها. استخدم التشابه البصري الفعلي فقط، ولا تعتمد على أسماء المرشحين أو معرفتك التاريخية. أعد JSON فقط بالشكل {"rankedMatches":[{"candidateId":"C1","similarity":0.0,"visualEvidence":["علامة مرئية مميزة أولى","علامة مرئية مميزة ثانية"]}]}. similarity تقدير بصري من 0 إلى 1؛ لا تمنح ${threshold} أو أعلى إلا عند تطابق علامتين واضحتين على الأقل. لا تعتبر كون الصورتين لآثار مصرية تطابقًا.`,
     },
-    { type: "image_url", image_url: { url: `data:${detectImageMimeType(imageBytes)};base64,${bytesToBase64(imageBytes)}` } },
+    ...inputImages.flatMap((bytes, index) => [
+      { type: "text", text: `صورة الزائر ${index + 1}:` },
+      { type: "image_url", image_url: { url: `data:${detectImageMimeType(bytes)};base64,${bytesToBase64(bytes)}` } },
+    ]),
   ];
   for (const [index, candidate] of selected.entries()) {
     const candidateId = candidate.id || candidate.label || `C${index + 1}`;
@@ -2925,8 +2945,10 @@ async function compareOpenScannerCandidatesWithGroq(imageBytes, candidates, apiK
 }
 
 async function compareOpenScannerCandidatesWithWorkersAI(ai, imageBytes, candidates, threshold) {
+  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
   const selected = candidates.filter((candidate) => candidate?.imageBytes?.length).slice(0, 5);
-  if (!ai || typeof ai.run !== "function" || !selected.length || imageBytes.length > 2_000_000) {
+  if (!ai || typeof ai.run !== "function" || !selected.length ||
+      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
     return { ranked: [], match: null };
   }
   const imageUrl = (bytes) => `data:${detectImageMimeType(bytes)};base64,${bytesToBase64(bytes)}`;
@@ -2935,7 +2957,10 @@ async function compareOpenScannerCandidatesWithWorkersAI(ai, imageBytes, candida
       type: "text",
       text: `قارن صورة الزائر الأولى بكل صورة مرجعية بعدها. اعتمد على تطابق التفاصيل المرئية الفعلية، وليس اسم المرشح أو كون الصورتين مصريتين. أعد JSON فقط: {"rankedMatches":[{"candidateId":"C1","similarity":0.0,"visualEvidence":["تفصيل مميز أول","تفصيل مميز ثان"]}]}. similarity تقدير بصري من 0 إلى 1 وليس قياسًا رياضيًا؛ لا تمنح ${threshold} أو أعلى إلا عند تطابق علامتين بصريتين مميزتين على الأقل. إذا لم يوجد تطابق أعد rankedMatches فارغة.`,
     },
-    { type: "image_url", image_url: { url: imageUrl(imageBytes) } },
+    ...inputImages.map((bytes) => ({
+      type: "image_url",
+      image_url: { url: imageUrl(bytes) },
+    })),
   ];
   for (const [index, candidate] of selected.entries()) {
     content.push({ type: "text", text: `الصورة المرجعية C${index + 1}: ${candidate.name}` });
@@ -2998,17 +3023,24 @@ async function compareOfficialCatalogPhotosWithGroq(imageBytes, candidates, apiK
 }
 
 async function compareImageCandidatesWithOpenRouterOnce(imageBytes, candidates, apiKey, model, threshold) {
+  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
   const selected = candidates.slice(0, 6);
-  if (!apiKey || !selected.length || imageBytes.length > 2_000_000) return { ranked: [], match: null };
+  if (!apiKey || !selected.length ||
+      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+    return { ranked: [], match: null };
+  }
   const content = [
     {
       type: "text",
-      text: `قارن الصورة الأولى (صورة الزائر) بالصور المرجعية التالية. لا تعتمد على اسم المرشح أو معلوماتك التاريخية؛ اعتمد على التطابق البصري الفعلي فقط. أعد JSON فقط بالشكل {"rankedMatches":[{"candidateId":"R1","similarity":0.0,"visualEvidence":["علامة بصرية مميزة أولى","علامة بصرية مميزة ثانية"]}]}. لا تمنح 0.80 أو أعلى إلا عند تطابق علامتين بصريتين مميزتين على الأقل؛ تشابه كون الصورتين أثريتين لا يكفي. إذا لم تتطابق الصور أعد rankedMatches فارغة.`,
+      text: `قارن كل صورة من صور الزائر بالصور المرجعية التالية. لا تعتمد على اسم المرشح أو معلوماتك التاريخية؛ اعتمد على التطابق البصري الفعلي فقط. أعد JSON فقط بالشكل {"rankedMatches":[{"candidateId":"R1","similarity":0.0,"visualEvidence":["علامة بصرية مميزة أولى","علامة بصرية مميزة ثانية"]}]}. لا تمنح 0.80 أو أعلى إلا عند تطابق علامتين بصريتين مميزتين على الأقل؛ تشابه كون الصورتين أثريتين لا يكفي. إذا لم تتطابق الصور أعد rankedMatches فارغة.`,
     },
-    {
-      type: "image_url",
-      image_url: { url: `data:${detectImageMimeType(imageBytes)};base64,${bytesToBase64(imageBytes)}` },
-    },
+    ...inputImages.flatMap((bytes, index) => [
+      { type: "text", text: `صورة الزائر ${index + 1}:` },
+      {
+        type: "image_url",
+        image_url: { url: `data:${detectImageMimeType(bytes)};base64,${bytesToBase64(bytes)}` },
+      },
+    ]),
   ];
   for (const [index, candidate] of selected.entries()) {
     const candidateId = candidate.id || candidate.label || `R${index + 1}`;
@@ -3120,12 +3152,17 @@ async function compareOfficialCatalogPhotosWithOpenRouter(imageBytes, candidates
 }
 
 async function compareOpenScannerCandidates(imageBytes, candidates, apiKey, model, threshold) {
-  if (!apiKey || !candidates.length || imageBytes.length > 2_000_000) return { ranked: [], match: null };
+  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
+  if (!apiKey || !candidates.length ||
+      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+    return { ranked: [], match: null };
+  }
   const parts = [{
-    text: `قارن صورة المستخدم بالصورة المرجعية المرفقة لكل مرشح. لا تستخدم معرفة الأسماء أو التاريخ. أعد JSON فقط بالشكل {"rankedMatches":[{"candidateId":"C1","similarity":0.0,"visualEvidence":["تفصيل مرئي مميز"]}]}. similarity تقدير بصري من 0 إلى 1 وليس CLIP أو قياسًا رياضيًا؛ امنح 0.8 أو أعلى فقط عند تطابق واضح لعلامتين بصريتين مميزتين على الأقل، لا للتشابه العام. أدرج أفضل ثلاثة مرشحين فقط ولا تختلق أدلة.`,
-  }, {
-    inlineData: { mimeType: detectImageMimeType(imageBytes), data: bytesToBase64(imageBytes) },
-  }];
+    text: `قارن كل صورة من صور المستخدم بالصورة المرجعية المرفقة لكل مرشح. لا تستخدم معرفة الأسماء أو التاريخ. أعد JSON فقط بالشكل {"rankedMatches":[{"candidateId":"C1","similarity":0.0,"visualEvidence":["تفصيل مرئي مميز"]}]}. similarity تقدير بصري من 0 إلى 1 وليس CLIP أو قياسًا رياضيًا؛ امنح 0.8 أو أعلى فقط عند تطابق واضح لعلامتين بصريتين مميزتين على الأقل، لا للتشابه العام. أدرج أفضل ثلاثة مرشحين فقط ولا تختلق أدلة.`,
+  }, ...inputImages.flatMap((bytes, index) => [
+    { text: `صورة المستخدم ${index + 1}:` },
+    { inlineData: { mimeType: detectImageMimeType(bytes), data: bytesToBase64(bytes) } },
+  ])];
   for (const candidate of candidates) {
     parts.push({ text: `الصورة المرجعية ${candidate.id}: ${candidate.name}` });
     parts.push({
@@ -3950,6 +3987,43 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           return json({ error: "نسخة المقارنة البصرية يجب ألا تتجاوز 500 كيلوبايت." }, 413);
         }
       }
+      const suppliedImages = Array.isArray(body?.images)
+        ? body.images.slice(0, 4)
+        : [];
+      const additionalComparisonImages = [];
+      for (const suppliedImage of suppliedImages) {
+        if (typeof suppliedImage !== "string" || suppliedImage.length > MAX_IMAGE_CHARS) {
+          return json({ error: "إحدى صور المقارنة غير صالحة أو حجمها كبير." }, 400);
+        }
+        const suppliedImageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(
+          suppliedImage,
+        );
+        if (!suppliedImageMatch) {
+          return json({ error: "إحدى صور المقارنة بصيغة غير مدعومة." }, 400);
+        }
+        let suppliedImageBytes;
+        try {
+          suppliedImageBytes = Array.from(atob(suppliedImageMatch[2]), (character) =>
+            character.charCodeAt(0),
+          );
+        } catch {
+          return json({ error: "إحدى صور المقارنة تالفة أو غير صالحة." }, 400);
+        }
+        if (!suppliedImageBytes.length || suppliedImageBytes.length > MAX_COMPARISON_IMAGE_BYTES) {
+          return json({ error: "كل صورة مقارنة يجب ألا تتجاوز 500 كيلوبايت." }, 413);
+        }
+        if (!additionalComparisonImages.some((existing) =>
+          existing.length === suppliedImageBytes.length &&
+          existing.every((value, index) => value === suppliedImageBytes[index]),
+        )) {
+          additionalComparisonImages.push(suppliedImageBytes);
+        }
+      }
+      const comparisonImages = [...new Map(
+        [comparisonImageBytes, ...additionalComparisonImages]
+          .filter(Array.isArray)
+          .map((bytes) => [bytes.join(","), bytes]),
+      ).values()];
       if (body?.preview === true) {
         try {
           const previewImage = enhancedImageBytes || imageBytes;
@@ -4088,7 +4162,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   directRecords.map((record) => ({ record, curatedFallback: true })),
                   env.ASSETS,
                 );
-                const variants = [exactMatchImageBytes, imageBytes, comparisonImageBytes]
+                const variants = [exactMatchImageBytes, imageBytes, ...comparisonImages]
                   .filter((bytes, index, all) =>
                     Array.isArray(bytes) && bytes.length > 0 &&
                     all.findIndex((candidate) => candidate === bytes) === index,
@@ -4656,15 +4730,16 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             .map(({ record }) => ({ record, curatedFallback: false }));
           const candidateImages = await loadOfficialCandidateImages(candidates, env.ASSETS);
           if (candidateImages.length) {
-            const referenceImage = comparisonImageBytes || imageBytes;
+            const referenceImage = comparisonImages[0] || imageBytes;
             // First compare the untouched upload. Browser canvas rendering and JPEG
             // recompression alter bytes even when the photographed object is identical.
             officialVisualMatch = await findExactOfficialImageMatch(exactMatchImageBytes, candidateImages);
-            if (!officialVisualMatch && imageBytes !== exactMatchImageBytes) {
-              officialVisualMatch = await findExactOfficialImageMatch(imageBytes, candidateImages);
-            }
-            if (!officialVisualMatch && referenceImage !== imageBytes && referenceImage !== exactMatchImageBytes) {
-              officialVisualMatch = await findExactOfficialImageMatch(referenceImage, candidateImages);
+            if (!officialVisualMatch) {
+              for (const imageVariant of comparisonImages) {
+                if (imageVariant === exactMatchImageBytes) continue;
+                officialVisualMatch = await findExactOfficialImageMatch(imageVariant, candidateImages);
+                if (officialVisualMatch) break;
+              }
             }
             if (!officialVisualMatch && geminiConfigured) {
               try {
@@ -4777,7 +4852,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 }
               : observation;
             const [imageSearch, textSearch, groundedSearch] = await Promise.all([
-              searchClevelandByImage(comparisonImageBytes || imageBytes),
+              Promise.all(comparisonImages.map((comparisonImage) => searchClevelandByImage(comparisonImage)))
+                .then((results) => ({
+                  candidates: [...new Map(results.flatMap((result) => result.candidates)
+                    .map((candidate) => [candidate.url, candidate])).values()],
+                  available: results.some((result) => result.available),
+                })),
               searchOpenScannerCandidates(searchObservation, language),
               searchArtifactGroundedSources(env, searchObservation, language),
             ]);
@@ -4801,7 +4881,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               try {
                 const embeddingResult = await rankScannerCandidateImagesWithEmbeddings(
                   env.AI,
-                  comparisonImageBytes || imageBytes,
+                  comparisonImages,
                   candidateImages,
                 );
                 embeddingRankedCandidates = embeddingResult.ranked;
@@ -4841,7 +4921,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               if (geminiConfigured) {
                 try {
                   comparison = await compareOpenScannerCandidates(
-                    comparisonImageBytes || imageBytes,
+                    comparisonImages,
                     candidateImages.slice(0, 5),
                     env.SCANNER_GEMINI_API_KEY.trim(),
                     geminiVisionModels[0],
@@ -4859,7 +4939,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               if (!comparison?.match && groqVisionConfigured) {
                 try {
                   const groqComparison = await compareOpenScannerCandidatesWithGroq(
-                    comparisonImageBytes || imageBytes,
+                    comparisonImages,
                     candidateImages.slice(0, 5),
                     env.SCANNER_GROQ_API_KEY.trim(),
                     typeof env.SCANNER_GROQ_VISION_MODEL === "string" && env.SCANNER_GROQ_VISION_MODEL.trim()
@@ -4889,7 +4969,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               if (!comparison?.match && openRouterConfigured) {
                 try {
                   const openRouterComparison = await compareImageCandidatesWithOpenRouter(
-                    comparisonImageBytes || imageBytes,
+                    comparisonImages,
                     candidateImages.slice(0, 5),
                     env.SCANNER_OPENROUTER_API_KEY.trim(),
                     OPENROUTER_VISION_MODELS[0],
@@ -4972,12 +5052,42 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   source: candidate.source,
                   trusted: true,
                 };
+                const matchedArtifacts = comparison.ranked
+                  .filter((ranked) =>
+                    typeof ranked.similarity === "number" &&
+                    ranked.similarity >= matchThreshold,
+                  )
+                  .slice(0, 3)
+                  .map((ranked) => {
+                    const rankedCandidate = candidateImages.find((item) =>
+                      item.url === ranked.url,
+                    );
+                    return {
+                      name: ranked.name || rankedCandidate?.name || "",
+                      museum: ranked.museum || rankedCandidate?.museum || "",
+                      location: rankedCandidate?.currentLocation || rankedCandidate?.museum || "",
+                      objectNumber: ranked.objectNumber || rankedCandidate?.objectNumber || "",
+                      url: ranked.url || rankedCandidate?.url || "",
+                      similarity: ranked.similarity,
+                    };
+                  })
+                  .filter((artifact) => artifact.name && artifact.url);
+                const matchedSources = matchedArtifacts.map((artifact) => {
+                  const rankedCandidate = candidateImages.find((item) => item.url === artifact.url);
+                  return {
+                    title: artifact.name,
+                    url: artifact.url,
+                    snippet: rankedCandidate?.sourceText || "",
+                    source: rankedCandidate?.source || artifact.museum || "",
+                    trusted: true,
+                  };
+                });
                 if (hasCompleteArtifactIdentification(matchedArtifact, source, artifactStory)) {
                   return json({
                     ok: true,
                     analysis: artifactStory,
                     sourceStory: artifactStory,
-                    sources: [source],
+                    sources: matchedSources.length ? matchedSources : [source],
                     trustedSourcesAvailable: true,
                     wikipediaAvailable: null,
                     resultType: "probable",
@@ -4991,6 +5101,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                     },
                     visualDescription: scannerVisualDescription(observation),
                     matchedArtifact,
+                    matchedArtifacts,
                     candidates: [],
                     completeIdentification: true,
                     visualMatchMethod: groqCatalogComparisonSucceeded

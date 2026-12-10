@@ -136,7 +136,11 @@ describe("ATHARA Cloudflare Worker", () => {
         ],
       };
       const response = await worker.fetch(
-        post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+        post("/api/scan", {
+          image: png,
+          language: "ar",
+          mode: "objects",
+        }),
         {
           AI: { run: aiRun },
           ASSETS: { fetch: vi.fn(async (input: RequestInfo | URL) =>
@@ -185,7 +189,11 @@ describe("ATHARA Cloudflare Worker", () => {
     const fetchMock = stubEmptyHeritageSearch();
     try {
       const response = await worker.fetch(
-        post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+        post("/api/scan", {
+          image: png,
+          language: "ar",
+          mode: "objects",
+        }),
         {
           AI: { run: aiRun },
           ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
@@ -698,6 +706,19 @@ describe("ATHARA Cloudflare Worker", () => {
       description: "The Narmer Palette depicts the unification of Upper and Lower Egypt and contains early hieroglyphic inscriptions.",
       keywords: ["Narmer", "Narmer Palette", "صلاية نعرمر", "hieroglyphic inscription", "green schist"],
     },
+    {
+      title: "Bust of Queen Nefertiti",
+      titleAr: "تمثال الملكة نفرتيتي",
+      identity: "Nefertiti bust",
+      terms: ["Nefertiti", "bust", "Neues Museum", "Berlin"],
+      location: "Neues Museum, Berlin",
+      locationAr: "المتحف الجديد، برلين",
+      sourceTitleAr: "ويكيميديا كومنز",
+      sourceUrl: "https://commons.wikimedia.org/wiki/File:Nefertiti_30-01-2006.jpg",
+      imageUrl: "https://upload.wikimedia.org/wikipedia/commons/4/46/Nefertiti_30-01-2006.jpg",
+      description: "The bust depicts Queen Nefertiti and is displayed in the Neues Museum in Berlin.",
+      keywords: ["Nefertiti", "نفرتيتي", "bust", "Neues Museum", "Berlin", "Amarna"],
+    },
   ])("recognizes official catalogue reference for $title without external AI quotas", async (testCase) => {
     const imageBytes = Buffer.from(png.split(",")[1], "base64");
     const catalogueUrl = testCase.sourceUrl;
@@ -744,7 +765,12 @@ describe("ATHARA Cloudflare Worker", () => {
     });
     try {
       const response = await worker.fetch(
-        post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+        post("/api/scan", {
+          image: png,
+          originalImage: png,
+          language: "ar",
+          mode: "objects",
+        }),
         { AI: { run: aiRun }, SCANNER_OPENROUTER_API_KEY: "test-openrouter-key", ASSETS: { fetch: assetsFetch } },
       );
       const body = await response.json();
@@ -761,7 +787,7 @@ describe("ATHARA Cloudflare Worker", () => {
       });
       expect(body.sources).toContainEqual(expect.objectContaining({ url: catalogueUrl, trusted: true }));
       expect(body.sources).toContainEqual(expect.objectContaining({
-        title: "وزارة السياحة والآثار المصرية",
+        title: testCase.sourceTitleAr ?? "وزارة السياحة والآثار المصرية",
         trusted: true,
       }));
     } finally {

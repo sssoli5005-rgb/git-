@@ -197,6 +197,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [artifactChoiceOpen, setArtifactChoiceOpen] = useState(false);
   const [scanMode, setScanMode] = useState<"objects" | "hieroglyphs">("objects");
   const [captured, setCaptured] = useState<string | null>(null);
+  const [capturedImages, setCapturedImages] = useState<string[]>([]);
   const [scanResult, setScanResult] = useState<string | null>(null);
   const [scanPreview, setScanPreview] = useState<string | null>(null);
   const [scanPreviewUnavailable, setScanPreviewUnavailable] = useState(false);
@@ -217,7 +218,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const scanFeedbackRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!scannerOpen || !captured) {
+    if (!scannerOpen || !capturedImages.length) {
       setIsAnalyzing(false);
       return;
     }
@@ -322,6 +323,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             : undefined;
           const scanRequestBody = {
             image,
+            images: capturedImages,
             ...(originalImage ? { originalImage } : {}),
             ...(searchImage ? { searchImage } : {}),
             enhancedImage,
@@ -402,6 +404,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             visualDescription?: ScanVisualDescription;
             visualHypotheses?: string[];
             matchedArtifact?: ScanArtifactCandidate | null;
+            matchedArtifacts?: ScanArtifactCandidate[];
             candidates?: ScanArtifactCandidate[];
             identificationStatus?: "confirmed" | "probable" | "unverified";
             sourceStory?: string;
@@ -559,6 +562,13 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               );
               const placeConfidence = data.confidenceByField?.["place"];
               const periodConfidence = data.confidenceByField?.["period"];
+              const additionalArtifacts = (data.matchedArtifacts || [])
+                .filter((item) =>
+                  item.name &&
+                  item.url &&
+                  item.name !== artifact.name,
+                )
+                .slice(0, 2);
               analysis = completeIdentification ? [
                 data.identificationStatus === "probable"
                   ? resultCopy.probableStatus
@@ -571,6 +581,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   ? `${resultCopy.periodLabel}: ${artifact.period}`
                   : "",
                 story ? `${resultCopy.storyLabel}: ${story}` : extractScannerStory(sourceAnalysis),
+                additionalArtifacts.length
+                  ? `${resultCopy.visualCandidates}: ${additionalArtifacts
+                      .map((item) => `${item.name}${item.location ? ` — ${item.location}` : ""}`)
+                      .join("؛ ")}`
+                  : "",
               ].filter(Boolean).join("\n\n") : [
                 specialistFallback,
                 resultCopy.visualOnlyLabel,
@@ -732,7 +747,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       controller.abort();
       previewController.abort();
     };
-  }, [scannerOpen, captured, scanMode, lang, scanAttempt, resultCopy, scanCopy]);
+  }, [scannerOpen, captured, capturedImages, scanMode, lang, scanAttempt, resultCopy, scanCopy]);
 
   useEffect(() => {
     if (!scannerOpen || (!scanResult && !scanError && !isAnalyzing)) return;
@@ -776,15 +791,16 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
   };
 
-  const handleImageFile = async (selectedFile: File | undefined, input?: HTMLInputElement) => {
+  const handleImageFiles = async (selectedFiles: FileList | null, input?: HTMLInputElement) => {
     const resetInput = () => {
       if (input) input.value = "";
     };
-    if (!selectedFile) {
+    const files = Array.from(selectedFiles || []).slice(0, 4);
+    if (!files.length) {
       resetInput();
       return;
     }
-    if (selectedFile.type && !selectedFile.type.startsWith("image/")) {
+    if (files.some((file) => file.type && !file.type.startsWith("image/"))) {
       resetInput();
       setScanError(
         lang === "ar"
@@ -793,7 +809,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       );
       return;
     }
-    if (selectedFile.size > 20 * 1024 * 1024) {
+    if (files.some((file) => file.size > 20 * 1024 * 1024)) {
       resetInput();
       setScanError(
         lang === "ar"
@@ -803,6 +819,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       return;
     }
     setCaptured(null);
+    setCapturedImages([]);
     setScanResult(null);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
@@ -810,38 +827,49 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setScanError(null);
     setIsAnalyzing(false);
     try {
-      if (/^image\/(jpeg|png|webp)$/i.test(selectedFile.type)) {
-        const dataUrl = await blobToBase64DataUrl(selectedFile);
-        resetInput();
-        setCaptured(dataUrl);
-        return;
-      }
-      if (
-        typeof createImageBitmap === "function" &&
-        /(?:heic|heif|avif)$/i.test(selectedFile.type || selectedFile.name)
-      ) {
-        try {
-          const bitmap = await createImageBitmap(selectedFile);
-          const canvas = document.createElement("canvas");
-          const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
-          canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-          canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("تعذر تجهيز صورة الهاتف للتحليل.");
-          context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-          bitmap.close();
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
-          resetInput();
-          setCaptured(dataUrl);
-          return;
-        } catch {
-          // Safari/Chrome may not expose a decodable HEIC bitmap. Fall through
-          // to the browser Image/canvas path below before reporting an error.
+      const dataUrls = await Promise.all(files.map(async (selectedFile) => {
+        if (/^image\/(jpeg|png|webp)$/i.test(selectedFile.type)) {
+          return blobToBase64DataUrl(selectedFile);
         }
-      }
-      const imageUrl = URL.createObjectURL(selectedFile);
+        if (
+          typeof createImageBitmap === "function" &&
+          /(?:heic|heif|avif)$/i.test(selectedFile.type || selectedFile.name)
+        ) {
+          try {
+            const bitmap = await createImageBitmap(selectedFile);
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, 1800 / Math.max(bitmap.width, bitmap.height));
+            canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+            canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("تعذر تجهيز صورة الهاتف للتحليل.");
+            context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+            bitmap.close();
+            return canvas.toDataURL("image/jpeg", 0.92);
+          } catch {
+            // Safari/Chrome may not expose a decodable HEIC bitmap. Fall through
+            // to the browser Image/canvas path below before reporting an error.
+          }
+        }
+        const imageUrl = URL.createObjectURL(selectedFile);
+        const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const loadedImage = new Image();
+          loadedImage.onload = () => resolve(loadedImage);
+          loadedImage.onerror = () => reject(new Error("تعذر فتح الصورة."));
+          loadedImage.src = imageUrl;
+        });
+        URL.revokeObjectURL(imageUrl);
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذر تجهيز الصورة للتحليل.");
+        context.drawImage(image, 0, 0);
+        return canvas.toDataURL("image/jpeg", 0.92);
+      }));
       resetInput();
-      setCaptured(imageUrl);
+      setCaptured(dataUrls[0] || null);
+      setCapturedImages(dataUrls);
     } catch (error) {
       resetInput();
       setScanError(error instanceof Error ? error.message : scanCopy.analysisRequestFailed);
@@ -856,6 +884,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const closeScanner = () => {
     setScannerOpen(false);
     setCaptured(null);
+    setCapturedImages([]);
     setScanPreview(null);
     setScanPreviewUnavailable(false);
   };
@@ -1072,6 +1101,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 onClick={() => {
                   setArtifactChoiceOpen(false);
                   setCaptured(null);
+                  setCapturedImages([]);
                   setScanResult(null);
                   setScanPreview(null);
                   setScanPreviewUnavailable(false);
@@ -1287,9 +1317,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             <div className="egypt-modal-actions">
               <label className="egypt-outline-button" htmlFor="athara-gallery-upload">
                 <ImageIcon size={17} />
-                {lang === "ar"
-                  ? "ارفع صورة من الموبايل أو كتاب أو صورة فوتوغرافية"
-                  : "Upload a phone, book, or photograph image"}
+                {scanCopy.galleryUploadLabel}
               </label>
               <input
                 ref={cameraCaptureInputRef}
@@ -1301,7 +1329,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 aria-label={c.openCamera}
                 onChange={(event) => {
                   const input = event.currentTarget;
-                  handleImageFile(input.files?.[0], input);
+                  handleImageFiles(input.files, input);
                 }}
               />
               <input
@@ -1309,9 +1337,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 className="sr-only"
                 type="file"
                 accept="image/*"
+                multiple
                 onChange={(event) => {
                   const input = event.currentTarget;
-                  handleImageFile(input.files?.[0], input);
+                  handleImageFiles(input.files, input);
                 }}
               />
               {captured && (
@@ -1319,6 +1348,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   className="egypt-outline-button"
                   onClick={() => {
                     setCaptured(null);
+                    setCapturedImages([]);
                     setScanResult(null);
                     setScanPreview(null);
                     setScanPreviewUnavailable(false);
