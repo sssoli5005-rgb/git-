@@ -567,17 +567,39 @@ function isRetryableVisionNetworkError(error) {
     /timeout|timed out|network|connection reset|socket/i.test(String(error?.message || error));
 }
 
+function getShortRetryAfterMs(response) {
+  const retryAfter = response.headers.get("retry-after");
+  if (!retryAfter) return null;
+  const seconds = Number(retryAfter);
+  const delayMs = Number.isFinite(seconds)
+    ? seconds * 1_000
+    : Date.parse(retryAfter) - Date.now();
+  return Number.isFinite(delayMs) && delayMs >= 0 && delayMs <= 1_000
+    ? Math.ceil(delayMs)
+    : null;
+}
+
 async function fetchVisionWithRetry(url, init, { provider, timeoutMs, retries = VISION_PROVIDER_RETRIES } = {}) {
   let lastError;
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     try {
       const response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      if (response.status === 429) {
+        const retryAfterMs = attempt < retries ? getShortRetryAfterMs(response) : null;
+        if (retryAfterMs === null) return response;
+        try { await response.body?.cancel(); } catch { /* Continue with the retry. */ }
+        console.warn("[Image scanner] " + provider + " returned HTTP 429; retrying after " + retryAfterMs + "ms.");
+        await new Promise((resolve) => setTimeout(resolve, retryAfterMs));
+        continue;
+      }
       if (!TRANSIENT_VISION_HTTP_STATUSES.has(response.status) || attempt === retries) return response;
       try { await response.body?.cancel(); } catch { /* Continue with the retry. */ }
       console.warn("[Image scanner] " + provider + " returned HTTP " + response.status + "; retrying attempt " + (attempt + 2) + "/" + (retries + 1) + ".");
     } catch (error) {
       lastError = error;
-      if (!isRetryableVisionNetworkError(error) || attempt === retries) throw error;
+      const timedOut = error?.name === "TimeoutError" ||
+        /timeout|timed out/i.test(String(error?.message || error));
+      if (!isRetryableVisionNetworkError(error) || timedOut || attempt === retries) throw error;
       console.warn("[Image scanner] " + provider + " failed transiently; retrying attempt " + (attempt + 2) + "/" + (retries + 1) + ": " + String(error?.message || error).slice(0, 160));
     }
     await new Promise((resolve) => setTimeout(resolve, Math.min(1_000, 350 * (2 ** attempt))));

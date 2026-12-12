@@ -1775,7 +1775,7 @@ describe("ATHARA Cloudflare Worker", () => {
       if (url.startsWith("https://generativelanguage.googleapis.com/")) {
         return new Response(JSON.stringify({ error: { message: "429 Resource exhausted" } }), {
           status: 429,
-          headers: { "content-type": "application/json" },
+          headers: { "content-type": "application/json", "retry-after": "60" },
         });
       }
       if (url === "https://api.groq.com/openai/v1/chat/completions") {
@@ -1810,6 +1810,122 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.analysis).toContain("تمثال حجري");
       expect(fetchMock.mock.calls.some(([input]) => String(input).startsWith("https://generativelanguage.googleapis.com/"))).toBe(true);
       expect(fetchMock.mock.calls.some(([input]) => String(input) === "https://api.groq.com/openai/v1/chat/completions")).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("falls back to the next vision provider immediately after a timeout for hieroglyph scans", async () => {
+    let geminiCalls = 0;
+    let groqCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.startsWith("https://generativelanguage.googleapis.com/v1beta/models/")) {
+        geminiCalls += 1;
+        throw new DOMException("The operation timed out", "TimeoutError");
+      }
+      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        const hasImage = requestBody.messages?.some((message: { content?: unknown }) =>
+          Array.isArray(message.content) &&
+          message.content.some((part: { type?: string }) => part.type === "image_url"),
+        );
+        if (!hasImage) return Response.json({ choices: [{ message: { content: "" } }] });
+        groqCalls += 1;
+        return Response.json({
+          choices: [{
+            message: {
+              content: JSON.stringify({
+                visibleText: "𓋹",
+                transliteration: "ankh",
+                translation: "الحياة",
+                interpretation: "الحياة",
+                signAnalysis: "علامة عنخ واضحة",
+                confidence: "high",
+                confidenceByField: { inscription: "high", translation: "high" },
+              }),
+            },
+          }],
+        });
+      }
+      return Response.json({ query: { pages: {} }, search: [], entities: {} });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+        {
+          SCANNER_GEMINI_API_KEY: "gemini-key",
+          SCANNER_GROQ_API_KEY: "groq-key",
+          ASSETS: { fetch: vi.fn() },
+        },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(geminiCalls).toBe(1);
+      expect(groqCalls).toBe(1);
+      expect(body.analysis).toContain("الحياة");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("retries a rate-limited provider only when Retry-After is within one second", async () => {
+    let geminiCalls = 0;
+    let groqCalls = 0;
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.startsWith("https://generativelanguage.googleapis.com/v1beta/models/")) {
+        geminiCalls += 1;
+        if (geminiCalls === 1) {
+          return Response.json(
+            { error: { message: "Temporarily rate limited" } },
+            { status: 429, headers: { "retry-after": "0" } },
+          );
+        }
+        return Response.json({
+          candidates: [{
+            content: {
+              parts: [{
+                text: JSON.stringify({
+                  visualDescription: "تمثال لنيفتيس",
+                  identity: "Nephthys",
+                  identityEvidence: "Distinctive headdress and pose",
+                  objectType: "statue",
+                  confidence: "high",
+                  confidenceByField: { identity: "high" },
+                }),
+              }],
+            },
+          }],
+        });
+      }
+      if (url === "https://api.groq.com/openai/v1/chat/completions") {
+        const requestBody = JSON.parse(String(init?.body || "{}"));
+        if (requestBody.messages?.some((message: { content?: unknown }) =>
+          Array.isArray(message.content) &&
+          message.content.some((part: { type?: string }) => part.type === "image_url"),
+        )) groqCalls += 1;
+      }
+      return Response.json({ query: { pages: {} }, search: [], entities: {} });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+        {
+          SCANNER_GEMINI_API_KEY: "gemini-key",
+          SCANNER_GROQ_API_KEY: "groq-key",
+          ASSETS: { fetch: vi.fn() },
+        },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(geminiCalls).toBe(2);
+      expect(groqCalls).toBe(0);
+      expect(body.analysis).toContain("تمثال لنيفتيس");
     } finally {
       vi.unstubAllGlobals();
     }
