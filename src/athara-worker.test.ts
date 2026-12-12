@@ -1559,8 +1559,9 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.identificationStatus).toBe("unverified");
       expect(body.resultType).toBe("unverified");
       expect(body.matchedArtifact).toBeUndefined();
-      expect(prompt).toContain("القطع الأثرية المادية فقط");
-      expect(prompt).toContain("لا تحلل الكتابة الهيروغليفية");
+      expect(prompt).toContain("خبير شامل في الآثار المصرية القديمة");
+      expect(prompt).toContain("القائمة الشاملة لأنواع القطع الأثرية");
+      expect(prompt).toContain("الأدوات والأسلحة");
       expect(prompt).toContain("أمثلة للقطع الأثرية");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
       expect(prompt).toContain("حجر رشيد");
@@ -3322,9 +3323,9 @@ describe("ATHARA Cloudflare Worker", () => {
           if (geminiCall === 1) {
             expect(promptParts.some((part: { inlineData?: unknown }) => part.inlineData)).toBe(true);
             const systemPrompt = requestBody.systemInstruction.parts[0].text;
-            expect(systemPrompt).toContain("القطع الأثرية المادية فقط");
+            expect(systemPrompt).toContain("خبير شامل في الآثار المصرية القديمة");
+            expect(systemPrompt).toContain("القائمة الشاملة لأنواع القطع الأثرية");
             expect(systemPrompt).toContain("identityEvidence");
-            expect(systemPrompt).toContain("لا تحلل الكتابة الهيروغليفية");
             return Response.json({
               candidates: [{ content: { parts: [{ text: JSON.stringify({
                 visualDescription: "Small seated bronze figure",
@@ -3847,8 +3848,8 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.sources).toEqual([]);
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(urls.every((url) => !/vision\.googleapis\.com|serpapi\.com/.test(url))).toBe(true);
-    expect(run.mock.calls[0][1].question).toContain("القطع الأثرية المادية فقط");
-    expect(run.mock.calls[0][1].question).toContain("لا تحلل الكتابة الهيروغليفية");
+    expect(run.mock.calls[0][1].question).toContain("خبير شامل في الآثار المصرية القديمة");
+    expect(run.mock.calls[0][1].question).toContain("القائمة الشاملة لأنواع القطع الأثرية");
     expect(run.mock.calls[0][1].question).not.toContain("الهيراطيقية والديموطيقية");
     vi.unstubAllGlobals();
   });
