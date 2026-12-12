@@ -44,6 +44,29 @@ it("uses embeddings for preview before vision providers", async () => {
   }
 });
 
+it("does not query the physical-artifact index for hieroglyph previews", async () => {
+  const fetchMock = vi.fn();
+  const run = vi.fn().mockResolvedValue({
+    response: JSON.stringify({ visualDescription: "نقش هيروغليفي واضح على جدار" }),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, preview: true, language: "ar", mode: "hieroglyphs" }),
+      { SCANNER_INDEX_URL: "https://scanner.test", AI: { run } },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.visualDescription).toBe("نقش هيروغليفي واضح على جدار");
+    expect(run).toHaveBeenCalledOnce();
+    expect(run.mock.calls[0][1].question).toContain("Analyze only the visible writing");
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("runs a dedicated hieroglyph reading pass when general vision only describes the scene", async () => {
   stubEmptyHeritageSearch();
   let geminiCalls = 0;
@@ -1536,7 +1559,8 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.identificationStatus).toBe("unverified");
       expect(body.resultType).toBe("unverified");
       expect(body.matchedArtifact).toBeUndefined();
-      expect(prompt).toContain("ابدأ بوصف السمات المرئية");
+      expect(prompt).toContain("القطع الأثرية المادية فقط");
+      expect(prompt).toContain("لا تحلل الكتابة الهيروغليفية");
       expect(prompt).toContain("identityEvidence");
       expect(prompt).toContain("Tutankhamun funerary mask");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
@@ -2032,7 +2056,7 @@ describe("ATHARA Cloudflare Worker", () => {
     });
   });
 
-  it("requests a closest-match reading and search terms in the first image analysis", async () => {
+  it("keeps image-context analysis focused on hieroglyphs, not artifact identity", async () => {
     const fetchMock = stubEmptyHeritageSearch();
     const run = vi.fn().mockResolvedValue({
       response: JSON.stringify({
@@ -2065,19 +2089,9 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
-    expect(run.mock.calls[0][1].question).toContain("استفد من معرفتك الداخلية");
-    expect(run.mock.calls[0][1].question).toContain("العنخ");
-    expect(run.mock.calls[0][1].question).toContain("افحص كل شخصية على حدة");
-    expect(run.mock.calls[0][1].question).toContain("خطمِه الطويل العريض");
-    expect(run.mock.calls[0][1].question).toContain("سوبك كهوية محتملة فقط");
-    expect(run.mock.calls[0][1].question).toContain("HOREMHEB-OSIRIS SCENE");
-    expect(run.mock.calls[0][1].question).toContain("لا توجد في هذه الخدمة قاعدة صور متجهية");
-    expect(fetchMock.mock.calls.length).toBeGreaterThanOrEqual(4);
-    expect(
-      fetchMock.mock.calls.some(([input]) =>
-        String(input).includes(encodeURIComponent("ancient Egyptian offering scene")),
-      ),
-    ).toBe(true);
+    expect(run.mock.calls[0][1].question).toContain("تخصصك هو النص والعلامات والمعنى والسياق الظاهر");
+    expect(run.mock.calls[0][1].question).toContain("لا تحدد اسم القطعة أو الموقع أو المتحف");
+    expect(run.mock.calls[0][1].question).not.toContain("HOREMHEB-OSIRIS SCENE");
     expect(fetchMock.mock.calls.some(([url]) =>
       /wikipedia\.org|wikidata\.org/i.test(String(url)),
     )).toBe(false);
@@ -3046,7 +3060,7 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
-  it("compares hieroglyph scans with official tomb images without claiming to translate from the match", async () => {
+  it("keeps hieroglyph reading independent from physical tomb identification", async () => {
     const catalogUrl = "https://egymonuments.gov.eg/ar/monuments/tomb-of-ramesses-vi-kv9/";
     const localImageUrl = "/egypt-monuments-images/tomb-of-ramesses-vi-kv9.jpg";
     const referenceImage = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
@@ -3156,20 +3170,19 @@ describe("ATHARA Cloudflare Worker", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(body.identificationStatus).toBe("probable");
-      expect(body.matchedArtifact.name).toBe("Tomb of Ramesses VI KV9");
-      expect(body.analysis).toContain("Tomb of Ramesses VI KV9");
+      expect(body.identificationStatus).toBe("unverified");
+      expect(body.matchedArtifact).toBeUndefined();
+      expect(body.visualDescription.identity).toBe("");
+      expect(body.analysis).not.toContain("Tomb of Ramesses VI KV9");
       expect(body.analysis).toContain("الترجمة الحرفية المقترحة");
-      expect(body.sources).toContainEqual(
-        expect.objectContaining({ url: catalogUrl, trusted: true }),
-      );
+      expect(assetFetch.mock.calls.some(([input]) => String(input).endsWith(localImageUrl))).toBe(false);
       expect(body.hieroglyphsNeedCloseup).toBe(false);
     } finally {
       vi.unstubAllGlobals();
     }
   });
 
-  it("reads and translates a matched official hieroglyph image instead of returning only a description", async () => {
+  it("reads and translates hieroglyphs without returning a matched physical artifact", async () => {
     stubEmptyHeritageSearch();
     const entry = visualFingerprintIndex.entries.find((item) =>
       item.sourceUrl.includes("/collections/funerary-stela/"),
@@ -3201,20 +3214,19 @@ describe("ATHARA Cloudflare Worker", () => {
 
       expect(response.status).toBe(200);
       expect(body).toMatchObject({
-        resultType: "reference_match",
-        identificationStatus: "confirmed",
-        matchedArtifact: {
-          name: "لوحة جنائزية",
-          location: "نجع الدير",
-        },
+        resultType: "ai_guess",
+        identificationStatus: "unverified",
         visualDescription: expect.objectContaining({
+          identity: "",
           visibleText: "𓇳 𓏏 𓊹",
           transliteration: "rꜥ t nṯr",
           translation: "تقديم قربان لأوزيريس",
         }),
       });
+      expect(body.matchedArtifact).toBeUndefined();
       expect(body.analysis).toContain("تقديم قربان لأوزيريس");
       expect(body.hieroglyphsNeedCloseup).toBe(false);
+      expect(run).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();
     }
@@ -3286,9 +3298,9 @@ describe("ATHARA Cloudflare Worker", () => {
           if (geminiCall === 1) {
             expect(promptParts.some((part: { inlineData?: unknown }) => part.inlineData)).toBe(true);
             const systemPrompt = requestBody.systemInstruction.parts[0].text;
-            expect(systemPrompt).toContain("ابدأ بوصف السمات المرئية");
+            expect(systemPrompt).toContain("القطع الأثرية المادية فقط");
             expect(systemPrompt).toContain("identityEvidence");
-            expect(systemPrompt).toContain("اقترح حتى 3 احتمالات بحثية");
+            expect(systemPrompt).toContain("لا تحلل الكتابة الهيروغليفية");
             return Response.json({
               candidates: [{ content: { parts: [{ text: JSON.stringify({
                 visualDescription: "Small seated bronze figure",
@@ -3811,11 +3823,9 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.sources).toEqual([]);
     const urls = fetchMock.mock.calls.map(([url]) => String(url));
     expect(urls.every((url) => !/vision\.googleapis\.com|serpapi\.com/.test(url))).toBe(true);
-    expect(run.mock.calls[0][1].question).toContain("ANGLE ROBUSTNESS");
-    expect(run.mock.calls[0][1].question).toContain("TRIAD RULE");
-    expect(run.mock.calls[0][1].question).toContain("hieroglyph_signs_visible");
-    expect(run.mock.calls[0][1].question).toContain("search_queries");
-    expect(run.mock.calls[0][1].question).toContain("Do not name a specific artifact");
+    expect(run.mock.calls[0][1].question).toContain("القطع الأثرية المادية فقط");
+    expect(run.mock.calls[0][1].question).toContain("لا تحلل الكتابة الهيروغليفية");
+    expect(run.mock.calls[0][1].question).not.toContain("الهيراطيقية والديموطيقية");
     vi.unstubAllGlobals();
   });
 
@@ -3868,9 +3878,10 @@ describe("ATHARA Cloudflare Worker", () => {
 
       expect(response.status).toBe(200);
       expect(run.mock.calls[0][1].question).toContain("الهيراطيقية والديموطيقية");
-      expect(run.mock.calls[0][1].question).toContain("ترجمة حرفية");
-      expect(run.mock.calls[0][1].question).toContain("أنشئ searchTerms قصيرة ودقيقة");
-      expect(run.mock.calls[0][1].question).toContain("SIGN-BY-SIGN ACCURACY");
+      expect(run.mock.calls[0][1].question).toContain("الترجمة الحرفية");
+      expect(run.mock.calls[0][1].question).toContain("visibleText");
+      expect(run.mock.calls[0][1].question).toContain("لا تحدد اسم القطعة");
+      expect(run.mock.calls[0][1].question).not.toContain("Tutankhamun");
       expect(body.analysis).toContain("أقرب سمات مرئية");
       expect(body.analysis).toContain("العلامات الظاهرة منفردة لا تكفي");
       expect(body.analysis).not.toContain("قراءة أو ترجمة مخترعة");

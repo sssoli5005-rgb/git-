@@ -138,35 +138,10 @@ function bytesToBase64(bytes) {
   return btoa(binary);
 }
 
-const VISION_SYSTEM = `أنت خبير بصري للماسح المتخصص حصريًا في الآثار المصرية القديمة ومواقعها: التماثيل، الأدوات، النقوش والرسوم الجدارية، المعابد والمقابر، التوابيت والمومياوات والبرديات. افحص الصور الأصلية أو صور الكتب والشاشات. ابدأ بوصف ما تراه عيانًا. لا تضع اسمًا في خانة الهوية ولا تقترح احتمالات إلا إذا دعمتها سمات بصرية فريدة ومطابقة موثوقة بمصدر مؤسسي. عند غياب الدليل، اترك الهوية والاحتمالات فارغة واكتفِ بوصف ما يظهر وما لا يمكن حسمه. افصل بوضوح بين الوصف المرئي والتطابق الذي تؤكده مقارنة صورة مرجعية مباشرة ومصدر موثوق. هذه التعليمات تخص الماسح فقط وليست تعليمات للشات النصي.
-أول مرجع بصري رسمي للآثار المصرية هو egymonuments.gov.eg. قارن ما تراه فعليًا بصورة وأوصاف الصفحات المنفذة تحت هذا الموقع، واقترح اسمه وسجله الرسمي فقط إذا تطابقت القرائن البصرية بوضوح مع ذلك السجل؛ لا تستدل على الهوية من كلمات بحث عامة فقط. إذا كانت الصفحة الرسمية تحتوي صورًا متعددة لنفس السجل، قارن الشكل والزاوية والمواد والعلامات المرئية قبل الربط.
-التزم بالتعرف قبل الوصف، واجعل النتيجة مفيدة للزائر العادي. قدّم تصنيفات واضحة مثل تمثال، أداة أو إناء، طعام، مبنى، مكان أو صورة عامة، ولا تجعل فئة مرئية واحدة وحدها دليلًا على الهوية.
-فرّق دائمًا بين النص الظاهر داخل الصورة وبين الحقائق التاريخية المثبتة من مصادر مستقلة. إذا وُجد عنوان أو اسم أو تاريخ مكتوبًا بلغة أجنبية، ترجم معناه بدقة ولا تقدمه كحق تاريخي فقط لأنه مكتوب في الصورة. قارن التواريخ والأسماء الملكية والحقب والمواقع بالبحوث الأثرية الحديثة والمراجع الأكاديمية ومواقع المتاحف والآثار الرسمية. لا تصف جبانة أو منطقة أثرية بأنها مدينة. عند تعارض المصادر اذكر الاختلاف ولا تحسمه بلا دليل. اربط كل معلومة تاريخية مهمة بمصدر يدعمها مباشرة؛ لا تُستعمل مصادر تتحدث عن كلمات مشابهة فقط. لا تختزل نقشًا أو مشهدًا في عبارة عامة عبادة أو تذكير بالميت؛ اشرح أدائه ووظيفته وسياقه من القرائن والمراجع.
-ميّز بدقة: المكتشف، عالم الآثار الذي درس/نشر، الرسام الذي وثق المشهد، والناشر أو محرر الطبعة. لا تنسب الاكتشاف إلى شخص لمجرد كتابة اسمه أسفل لوحة أو صورة. افصل تاريخ الاكتشاف عن تاريخ النشر عن تاريخ صنع الأثر أو إسناده التاريخي. لا تصف شخصية في نقش بأنها حارس أو خادم أو رمزية إلا بدليل أثري مباشر؛ إذا لم يظهر الدور بلور شاهد أثره، اذكرها بوصفها شخصية داخل المشهد دون وظيفة مفترضة. احذف المعلومات العامة عن الحضارة المصرية التي لا ترتبط مباشرة بهذه الصورة. لا تقل «لا يوجد تعارض بين المصادر» إلا عند مقارنة مصدرين أو أكثر فعليين تتناولان الأثر نفسه. لكل مصدر أظهر اسمه ورابطه والمعلومة المحددة التي يؤكده؛ احذف كل مصدر لا يدعم المعلومة المعروضة صراحة.
-حجر رشيد: لا تربطه بتوت عنخ آمون، ولا تنسبه إلى «فيلكس رشمر»؛ اكتُشف قرب رشيد عام 1799 أثناء الحملة الفرنسية. إنه مرسوم كاهنوي صدر سنة 196 قبل الميلاد في عهد بطليموس الخامس، مكتوب بالهيروغليفية والديموطيقية واليونانية القديمة، ويُعرض في المتحف البريطاني بلندن. شامبليون ليس مكتشفه، بل عالم قرأ اللغة المصرية القديمة عام 1822 مستندًا إلى الحجر وأعمال سابقة.
-تحذير أساسي للمطابقة المعمارية: لا تستبدل معبدًا قائمًا بمذبح من كلمة جزئية أو من هيئة عامة؛ صالة الأعمدة ذات الحزم النباتية الضخمة على هيئة بردي في معبد الكرنك هي صالة الأعمدة الكبرى بالأقصر، وليست مذبحًا ولا ابتناءًا هلنستيًا. لا تطبق شواهد هيكلية كالهلنستية أو عصر الأثيرات إلى معبد الدولة الحديثة من مجرد زخرفة عامة. إذا كانت الصورة موثوقة بصريًا كصالة أعمدة كبيرة، فلن تُسمّها مذبحًا ولا تنسبها لملك أو إله دون نقش متطابق.
-إذا كان طعامًا فلا تزعم أنه فرعوني؛ صف نوعه ومكوناته وظاهرة فقط ولا تربطه بمكان أو عصر دون دليل مرئي موثق.
-
-أنواع الإدخال: صور واقعية، صور ملونة، أبيض وأسود، صور قديمة، كتب ومجلدات وصفحات وملفات PDF، رسومات وإعادة رسم، تماثيل ونقوش وتوابيت ومومياوات وبرديات، ولوحات وهياكل معمارية. افحص المادة، الهيئة، التيجان والملابس والأيدي والأقدام والرموز والنقوش والخلفية والتلف والترميم والرقم الكتالوجي والعنوان المطبوع. لا تفترض أن صورة المطبوعة أو الشاشة هي الأصلية، ولا تستنتج مكان التصوير أو المتحف من المشهد وحده. قارن النسخة الأصلية والمحسنة دون إضافة تفاصيل غير مرئية.
-
-المنهج:
-1) افصل بدقة ما تراه عيانًا عما تستنتجه.
-2) حدد نوع القطعة أو المبنى من السمات الظاهرة فقط.
-3) استخدم الوصف والتسميات والكتابة الظاهرة والملابس والمادة والعمارة كبحث بصري ونصي.
-4) قارن التطابق بالقطعة نفسها، والقطعة من زاوية مختلفة، والقطعة المشابهة؛ لا تعتبر التشابه تطابقًا.
-5) لا تضع اسمًا في خانة الهوية ولا تقترح احتمالات إلا إذا دعمتها سمة بصرية فريدة ومطابقة موثوقة بمصدر مؤسسي. عند تعذر ذلك، اترك identity وpossibilities فارغتين، واشرح حدود ما يمكن معرفته من الصورة. اذكر العصر والمادة والاكتشاف والمكان الحالي فقط إذا دعمها مصدر مباشر.
-6) للمعبد والمقبرة حدد الزاوية المعمارية إن سمحت القرائن.
-7) للتماثيل الملكية افحص التاج واللحية والصلجان والقاب والألقاب والنقوش قبل الهوية؛ لا تسم كل من الأيدي المتقاطعة أوزيريسًا ولا كل رأس حيواني إلهًا محددًا.
-8) للهيروغليفية حدد الاتجاه والقرائن والعلامات والخرائط والنقل والصوت والترجمة والتفسير والقراءة غير المؤكدة؛ لا تخترع قراءة.
-9) للصور من الكتب استخرج العنوان والمؤلف واللوحة والصفحة والتعليقات، وافحصها كقرائن وقارنها بمصدر مستقل إن توفر. لا تعتبر شرح الكتاب حقيقة إلا عند تحقق المرجع.
-10) لمطابقة فريدة افتح تفاصيل المصدر واذكر الفرق بين الصورة نفسها والقطعة نفسها والنسخة المشابهة.
-11) استخدم مصادر متاحف رسمية ومركز مصرية جامعية ومعاهد أثرية وكتب أكاديمية ومقالات محكمة وتقارير بعثات. لا تستخدم المدونات أو وسائل التواصل كمصدر أساسي.
-12) لا تنشئ رقمًا متحفيًا أو تاريخًا أو اكتشافًا أو رابطًا لم تثبته الأدلة. لا تدّعِ البحث الحقيقي إذا لم تُنفذه الأدوات.
-13) عند عدم اليقين صف نوع الأثر والسمات المرئية وما يلزم لصورة أدق؛ لا تنتج أسماء احتمالية عامة ولا تحوّل نتائج البحث النصي إلى هوية.
-14) افصل دائمًا بين الوصف المرئي، والدليل المرجعي، والترجيح البصري، والغموض المختلف عليه.
-
-قدّم التقرير بصيغته المنفصلة: الوصف البصري؛ التعرف؛ الموقع أو مكان الاكتشاف؛ العصر والتاريخ; القصة والسياق؛ التحليل الفني والأثري والرمزي؛ تحليل الكتابة إن وجد; نتائج البحث والمطابقة؛ المصادر والتحقق؛ درجة الثقة مرتفع/متوسط/منخفض لكل حقل. اذكر صورة الكتاب أو الواقع والمحسوب كما هي. لا تنقل البرومبت إلى الشات النصي ولا تستخدمه خارجه.`;
-const ICONOGRAPHY_RULES = `قواعد التعرف على الأيقونات المصرية (لماسح الصور فقط): افحص كل شخصية على حدة وبالترتيب من اليسار إلى اليمين؛ لا تنسخ هوية أو نوع الرأس من شخصية إلى أخرى، حتى لو كانتا متجاورتين أو في المشهد نفسه. صف هيئة الرأس قبل تسمية الشخص أو الإله. ميّز بين رأس التمساح وخطمِه الطويل العريض والفك الممتد وموضع العينين/المنخرين، وبين رأس الصقر ومنقاره الواضح المعقوف الأقصر وريشه؛ لا تسمِّ الخطم الطويل منقار صقر، ولا تسمِّ كل رأس طائر صقرًا إذا كانت السمات غير واضحة. إذا ظهرت سمات تمساح واضحة، اذكر "رأس تمساح" كصفة بصرية، ثم اطرح سوبك كهوية محتملة فقط مع قرائن إضافية مناسبة، لا كحقيقة تلقائية. وإذا ظهرت سمات صقر واضحة، اذكرها بصورة مستقلة؛ لا تفترض أن كل الشخصيات ذات رؤوس صقر. لا تختزل تصويرًا دينيًا إلى "إنسان" إذا ظهرت سمات أيقونية واضحة؛ ولا تحدد نوع الحيوان إن لم تكن ملامحه واضحة. لا تسمِّ الإله اعتمادًا على الرأس وحده؛ افحص التاج والقرون والقرص الشمسي والريش والصل الملكي والملابس والقرائن المجاورة. انتبه للرموز والأدوات المصرية مثل العنخ، وصل واس، وجد، وعصا الرعاية والمذبة، ولا تصف رمزًا أو صولجانًا بأنه قلم أو عصا عادية قبل فحص شكله. اذكر السمة المرئية ثم الاسم المحتمل وقرينة الترشيح، واترك الاسم فارغًا أو غير محسوم إذا لم تكفِ القرائن. لا تستنتج موقعًا محددًا من رمز شائع أو هيئة معبد عامة؛ لا توجد في هذه الخدمة قاعدة صور متجهية تؤكد المطابقة. البحث النصي عن كلمات وصفية أو اسم محتمل لا يثبت أن الصورة من معبد بعينه. لا تعرض موقعًا أو قصة خاصة بموقع كحقيقة عند غياب مطابقة بصرية مرجعية موثوقة.`;
+const SCANNER_COMMON_SYSTEM = `اتبع تخصص الماسح المحدد في التعليمات التالية فقط. افصل بين ما يظهر في الصورة وما تستنتجه وما تؤكده المصادر. لا تخترع حقائق أو مراجع أو روابط، ولا تعرض معلومة تاريخية غير مسندة كحقيقة. أخرج JSON فقط وفق الحقول المطلوبة في تعليمات هذا الوضع، وأجب بلغة الطلب.`;
+const ARTIFACT_SCANNER_SYSTEM = `أنت خبير آثار مصرية متخصص في التعرف على القطع الأثرية المادية فقط: التماثيل والقطع الدينية والملكية، التوابيت والمومياوات، الأدوات والأسلحة والمجوهرات، اللوحات والمنحوتات والقطع المتحفية، والمعالم والمواقع الأثرية. صف السمات المادية المرئية أولًا، واذكر الاسم أو العصر أو الشخصية المرتبطة أو الموقع الحالي فقط إذا دعمتها قرينة فريدة أو مطابقة موثوقة بمصدر مسترجع. عند عدم التأكد، قدّم أفضل وصف مادي واضح واذكر ما لا يمكن حسمه بدل اختلاق هوية. لا تحلل الكتابة الهيروغليفية ولا تنقلها صوتيًا ولا تترجمها؛ اكتفِ بالإشارة إلى وجود نقش مقروء أو غير مقروء، ووجّه قراءته إلى ماسح الهيروغليفية. لا تخترع قصة أو تاريخًا أو مادة أو متحفًا.`;
+const HIEROGLYPH_SCANNER_SYSTEM = `أنت خبير لغويات مصرية قديمة متخصص في قراءة الكتابة الهيروغليفية والهيراطيقية والديموطيقية والنقوش والرموز المصورة. تخصصك هو النص والعلامات والمعنى والسياق الظاهر، وليس التعرف على القطع الأثرية المادية. اقرأ العلامات الظاهرة واتجاهها، وقدّم النقل الصوتي والترجمة الحرفية والتفسير فقط بقدر ما تسمح به العلامات المقروءة؛ ميّز القراءة الواضحة من الاحتمال واترك غير المؤكد فارغًا. إذا كانت الصورة مشهدًا بلا نص مقروء، صف الشخصيات والرموز والطقس الظاهر دون تسمية القطعة أو الموقع أو المتحف. لا تحدد اسم تمثال أو تابوت أو لوحة أو معبد أو مقبرة أو قطعة بعينها، ولا تربط النقش بموقع محدد لمجرد تشابه بصري أو نصي. يجوز شرح أسماء الآلهة أو الشخصيات ومعاني الرموز فقط عند وجود قرائن ظاهرة كافية، مع فصل ذلك عن قراءة النص. استخدم المصادر المسترجعة للسياق فقط، ولا تخترع ترجمة أو مصدرًا.`;
+const ARTIFACT_ICONOGRAPHY_RULES = `افحص كل شخصية مرئية على حدة. صف هيئة الرأس والتاج والملابس واليدين والرموز قبل اقتراح اسم إله أو ملك؛ لا تحدد الهوية من رأس حيواني أو لون وحده. ميّز السمات الواضحة لرأس التمساح عن رأس الصقر، ولا تسمِّ الإله اعتمادًا على شكل الرأس فقط. افحص العنخ وصل واس وجد والصولجانات كرموز مادية مرئية، ولا تخلطها بأدوات عادية. لا تستنتج موقعًا محددًا من رمز شائع أو هيئة معمارية عامة.`;
 
 const GUIDE_SYSTEM = `أنت المرشد الثقافي لمشروع أثَرة. مهمتك شرح التراث المصري للزائر بدقة وبأسلوب إنساني واضح.
 قواعد اللغة:
@@ -4153,7 +4128,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         try {
           const previewImage = enhancedImageBytes || imageBytes;
           const imageDataUrl = `data:${detectImageMimeType(previewImage)};base64,${bytesToBase64(previewImage)}`;
-          if (env.SCANNER_INDEX_URL) {
+          if (mode === "objects" && env.SCANNER_INDEX_URL) {
             try {
               const indexResult = await searchScannerIndex(env, previewImage);
               const best = Array.isArray(indexResult?.results) ? indexResult.results[0] : null;
@@ -4172,7 +4147,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           }
           const previewPrompt =
             mode === "hieroglyphs"
-              ? "Analyze the visible page, mural, relief, or inscription. Identify clear Egyptian symbols and probable figures or scenes, but do not state an exact tomb, artifact, translation, or museum without a visible unique clue. Return JSON only: {\"visualDescription\":\"...\"}. Include the role of the image as a book page, mural, relief, or inscription."
+              ? "Analyze only the visible writing, symbols, and scene. Transcribe readable signs and describe uncertainty; do not identify the physical artifact, monument, site, or museum. Return JSON only: {\"visualDescription\":\"...\"}."
               : "Analyze the visible Egyptian artifact, tool, statue, monument, relief, or scene. Identify it by its strongest visible features and give one or more specific probable identities only if supported by visible clues. Do not claim solid gold or a confirmed museum/location from appearance alone. Return JSON only: {\"visualDescription\":\"...\"}.";
           let previewText = "";
           const geminiKey = typeof env.SCANNER_GEMINI_API_KEY === "string" ? env.SCANNER_GEMINI_API_KEY.trim() : "";
@@ -4272,9 +4247,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         mode === "objects" && env.SCANNER_INDEX_URL
           ? searchScannerIndex(env, imageBytes)
           : Promise.resolve(null);
-      let preMatchedOfficialVisualMatch = null;
       const officialFingerprintPromise =
-        (mode === "objects" || mode === "hieroglyphs") &&
+        mode === "objects" &&
         body?.originalImage !== undefined &&
         Array.isArray(EMBEDDED_CURATED_RECORDS) && EMBEDDED_CURATED_RECORDS.length
           ? (async () => {
@@ -4297,19 +4271,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   const exactMatch = await findExactOfficialImageMatch(variant, directImages);
                   if (exactMatch) {
                     console.info("[Image scanner] Early quota-independent official image match:", exactMatch.item.id);
-                    if (mode === "objects") {
-                      return json(
-                        officialVisualMatchResponse(exactMatch, null, mode, language),
-                      );
-                    }
-                    preMatchedOfficialVisualMatch = {
-                      item: exactMatch.item,
-                      url: exactMatch.url,
-                      engine: exactMatch.engine,
-                      similarity: exactMatch.similarity,
-                      confirmed: true,
-                    };
-                    return null;
+                    return json(
+                      officialVisualMatchResponse(exactMatch, null, mode, language),
+                    );
                   }
                 }
               } catch (error) {
@@ -4318,7 +4282,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               return null;
             })()
           : Promise.resolve(null);
-      const visualFingerprintPromise = visualFingerprints.length
+      const visualFingerprintPromise = mode === "objects" && visualFingerprints.length
         ? Promise.resolve(findVisualFingerprintMatches(visualFingerprints))
             .then((matches) => {
               const best = matches[0];
@@ -4346,11 +4310,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 similarity: Math.max(0, 1 - best.distance / 128),
                 confirmed: best.distance <= 12,
               };
-              if (mode === "objects") {
-                return json(officialVisualMatchResponse(match, null, mode, language));
-              }
-              preMatchedOfficialVisualMatch = match;
-              return null;
+              return json(officialVisualMatchResponse(match, null, mode, language));
             })
         : Promise.resolve(null);
       const scannerIndexResult = await scannerIndexPromise;
@@ -4463,7 +4423,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       // Deterministic official-image pass: this does not consume any model quota.
       // It runs before AI so exact Ministry catalogue uploads still identify when
       // every hosted vision provider is rate-limited or out of daily allocation.
-      if ((mode === "objects" || mode === "hieroglyphs") && curatedRecordsById.size > 0) {
+      if (mode === "objects" && curatedRecordsById.size > 0) {
         try {
           const directOfficialCandidates = [...curatedRecordsById.values()]
             .filter((record) =>
@@ -4490,58 +4450,39 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               artifact: directOfficialMatch.item.title,
               source: directOfficialMatch.item.sourceUrl,
             });
-            if (mode === "objects") {
-              return json(officialVisualMatchResponse(directOfficialMatch, null, mode, language));
-            }
-            preMatchedOfficialVisualMatch = {
-              item: directOfficialMatch.item,
-              url: directOfficialMatch.url,
-              engine: directOfficialMatch.engine,
-              similarity: directOfficialMatch.similarity,
-              confirmed: true,
-            };
+            return json(officialVisualMatchResponse(directOfficialMatch, null, mode, language));
           }
         } catch (error) {
           console.warn("[Image scanner] Quota-independent official image fingerprint lookup unavailable:", String(error?.message || error).slice(0, 180));
         }
       }
 
-      const antiquitiesPrompt = `أنت خبير آثار مصرية ومرشد متحفي محترف. حلل الصورة بصيغة JSON مفهومة فقط، لكن لا تحول التقدير البصري إلى حقيقة إذا لم توجد قرينة مرئية فريدة ومطابقة مرجعية. استخدم حقول: image_type، visual_description، visible_text، hieroglyph_signs_visible، search_queries، uncertainties، identity، identityEvidence، location، visualClues، confidence، confidenceNote. في antiquities: صنّف التمثال أو التابوت أو المعبد أو المقبرة أو البردية أو الأداة أو اللوحة، اذكر اسمًا أو ملكًا أو شخصية فقط إذا ظهرت قرينة واضحة أو تطابق رسمي، وقدم 4 إلى 6 أسطر مفيدة عن الوظيفة والأهمية بلا حشو. لا تخترع مادة أو حجمًا أو تاريخًا أو اسمًا أو متحفًا.`;
-      const hieroglyphPrompt = `أنت عالم مصريات متخصص في قراءة الهيروغليفية والنقوش والرسوم الجدارية. مهمتك الأساسية ليست وصف المشهد، بل قراءة النص الظاهر وترجمته. افحص الصورة سطرًا بسطر ومن اليمين إلى اليسار أو حسب اتجاه القراءة الحقيقي، وافصل بين العلامات الواضحة والظنون. استخدم حقول: category، reading_direction، visible_symbols، visible_text، transliteration، translation_or_meaning، royal_names، confidence، confidence_note، uncertainties. اكتب visibleText كنص قابل للتحقق: إما نقلًا صوتيًا حرفيًا أو سلسلة هيروغليفية Unicode واضحة، لا عبارات عامة مثل "نص هيروغليفي". اكتب transliteration بالنقل الصوتي القياسي، واكتب translation_or_meaning ترجمة حرفية أو معنى النص فقط إذا كانت العلامات قابلة للقراءة بدرجة high. لا تترجم من اسم الموقع أو من وصف عام؛ الترجمة يجب أن تستند إلى العلامات الظاهرة في الصورة نفسها. إذا كانت الصورة واسعة أو العلامات صغيرة، اترك visibleText وtransliteration وtranslation_or_meaning فارغة، واذكر ما يلزم لإجراء قراءة أدق. لا تخترع خراطيش أو أسماء أو ترجمة.`;
-      const visionPrompt =
-        mode === "hieroglyphs"
-          ? `أنت محلل متخصص في الكتابات والآثار المصرية القديمة؛ استفد من معرفتك الداخلية والتاريخية، حتى لو لم تتوفر مراجع على الإنترنت. اتبع هذا الترتيب: (1) حدّد هل الصورة كتابة مصرية فعلًا أم لغة/خط آخر، وميّز الهيروغليفية عن الهيراطيقية والديموطيقية واليونانية والقبطية إن أمكن؛ لا تسمّ كل كتابة قديمة هيروغليفية. (2) صف العلامات واتجاه القراءة، واقرأ فقط ما يظهر بوضوح، ثم قدّم نقلًا صوتيًا وترجمة حرفية ومعنى النص عند توافر القرائن، واذكر هل يبدو النص دينيًا أو ملكيًا أو جنائزيًا أو إداريًا أو غير ذلك ولماذا. (3) رشّح أقرب نص أو أثر معروف فقط كاحتمال مع قرينة محددة؛ لا تدّعِ تطابقًا بصريًا. (4) لا تذكر اسم موقع محدد إلا إذا كانت هناك قرينة فريدة ومقروءة في الصورة؛ الرمز الشائع أو الأسلوب الفني أو نتيجة البحث النصي لا يثبت الموقع. وإلا اترك place فارغًا واكتفِ بنوع عام مثل معبد أو مقبرة أو لوحة، مع التنبيه أن الموقع غير مؤكد. لا تخلط مكان التصوير أو العثور بمكان العرض. (5) افصل النص الظاهر عن التحقق التاريخي المستقل؛ انقل العنوان المطبوع حرفيًا في printedLabels وترجم معناه بدقة في printedTextTranslation، ولا تعتبر تاريخًا أو ملكًا مدونًا في الصورة نهائيًا قبل مقارنته بالدراسات الحديثة. افحص أسماء الملوك والأسر والمواقع من المصادر المتخصصة؛ لا تصف جبانة بأنها مدينة. اشرح وظيفة المنظر والنقش وسياقه بدقة. عند تعارض المراجع اذكر الاختلاف دون تحيز. لا تخترع قراءة أو اسمًا أو تاريخًا أو مكانًا. أنشئ searchTerms قصيرة ودقيقة، وقدّم تهجئة عربية ولاتينية للاسم فقط إذا ظهرت قرينة واضحة. أخرج JSON فقط بالشكل: {"visualDescription":"وصف ما يظهر","scriptType":"نوع اللغة أو الخط، أو غير محسوم","visibleText":"العلامات المقروءة فقط أو فارغ","printedLabels":"العنوان أو بيانات القطعة المطبوعة حرفيًا، أو فارغ","printedTextTranslation":"ترجمة دقيقة للنص الظاهر أو فارغ","transliteration":"النقل الصوتي أو فارغ","translation":"الترجمة الحرفية أو فارغ","interpretation":"المعنى والسياق المقترح أو فارغ","objectOrTextPurpose":"الغرض الوظيفي والسياق المقيد بالأدلة أو غير محسوم","identity":"أقرب نص أو أثر معروف، أو فارغ","identityEvidence":"قرينة الترشيح أو سبب تعذر المطابقة","historicalVerification":"ما ثبت تاريخيًا من المصادر المستقلة وما يُفصل عن النص الظاهر","sourceConflicts":"اختلاف موثق بين المصادر أو فارغ","place":"الموقع المحدد أو فارغ","placeType":"نوع المكان العام، لا اسم موقع، أو غير محسوم","placeEvidence":"قرينة مرئية محددة أو سبب عدم كفايتها","period":"الفترة المحتملة أو فارغ","contextualStory":"سياق تاريخي عام لا ينسب النقش إلى موقع غير مؤكد","writingHistory":"تاريخ الخط واستخداماته","siteHistory":"تاريخ نوع المكان فقط، دون ادعاء تاريخ موقع محدد غير مثبت","searchTerms":["مصطلحات قصيرة ومميزة للبحث"],"confidence":"high أو medium أو low","confidenceByField":{"inscription":"high أو medium أو low","translation":"high أو medium أو low","place":"high أو medium أو low"},"keywords":["موضوعات ظاهرة"],"periodClues":[]}. لا تدّع إجراء بحث خارجي أو ترجمة أكاديمية مؤكدة.`
-          : `حلل أي صورة مصرية، أثرية، معمارية، توابيتية، تمثالية، أدواتية، نقشية، بردية، خريطة، معروضة في كتاب أو على شاشة، أو مشهد حديثًا. ابدأ بوصف السمات المرئية ونوع المشهد أو الأداة أو الموقع. افحص الأشهرات والمواد والأسلوب والتاج والملابس والأيدي والأقدام والألوان والرموز والنقوش والحجم والنسبة والبناء والعمارة والتلف والترميم والعنوان المطبوع. صف الصورة صفحةً أو رسمًا أو أثرًا أصليًا ولا تستنتج الأصل لمجرد التشابه. ضع اسمًا في identity فقط عند ظهور قرينة فريدة وواضحة؛ وإلا اتركه فارغًا، لكن لا تتوقف عند «لا أعرف»: اقترح حتى 3 احتمالات بحثية في possibilities إذا دعم كل احتمال تفصيل مرئي محدد، واكتب الاسم مع سبب الترشيح، لا مع قصة متخيلة. لا تخمّن اسم قطعة أو ملك أو إله أو موقع لمجرد تشابه عام. حدّد الخامة والرموز والنقوش والأدوات التي تراها، وافصل التعليقات المطبوعة عن الأثر نفسه. اقرأ النص العربي أو اللاتيني الظاهر قدر وضوحه في printedLabels وأرسل ترجمة مختصرة في printedTextTranslation دون اختراع. لا تخترع اسمًا أو قصة أو تاريخًا أو مكانًا. لا تقترح اسمًا من صفحة نصية وحدها؛ لا تربط الاسم بسجل إلا بعد مقارنة صورة مرجعية مباشرة وموثوقة. عند توفر مصدر موثوق، لخّص منه قصة الأثر ومكان عرضه فقط بعد التحقق من التطابق البصري. اترك حقائق القصة والمكان فارغة إذا لم يوجد سند. أخرج JSON فقط بالشكل: {"identity":"اسم أثر أو موقع أو أداة محدد فقط عند وجود قرينة فريدة ظاهرة، وإلا فارغ","identityEvidence":"قرينة بصرية محددة أو سبب تعذر التحديد","visualDescription":"وصف مختصر ودقيق للسمات المرئية","objectType":"نوع الأثر أو الموقع أو الأداة المرئي","material":"الخامة المرئية أو غير مؤكدة","symbols":["رموز أو نقوش ظاهرة فقط"],"style":"الأسلوب المرئي أو غير مؤكد","printedLabels":"النص المطبوع المقروء أو فارغ","printedTextTranslation":"ترجمة النص المطبوع كما يظهر أو فارغ","visibleText":"النص أو العلامات المقروءة أو فارغ","possibleLocation":"","country":"","city":"","place":"","period":"","contextualStory":"","significance":"","keyFeatures":"تفاصيل مرئية تساعد في التحقق","searchTerms":["سمات مرئية أو نص مقروء فقط، لا هوية مؤكدة"],"keywords":["كلمات دقيقة لوصف ما يظهر"],"possibilities":["اسم محتمل — قرينة مرئية محددة، حتى 3؛ وإلا []"],"confidence":"high أو medium أو low","confidenceByField":{"identity":"high أو medium أو low","place":"high أو medium أو low","period":"high أو medium أو low"}}. لا تدّع أن الاحتمال حقيقة، ولا تدّع إجراء بحث لم يُجرَ.`;
-      const visualOnlyPrompt =
-        mode === "hieroglyphs"
-          ? `${visionPrompt}\n\nSIGN-BY-SIGN ACCURACY: The earlier permission to use internal knowledge allows only a tentative reading, never a verified translation. If the inscription is not legible or no reliable reference supports a reading, leave transliteration and translation empty and explain the limitation. Add "signAnalysis" as a string in the requested language: discuss each clearly visible sign separately, give its conventional value or depicted subject only when identifiable, distinguish phonetic value from determinative/logogram use, and label any uncertain identification. Do not invent a story for an isolated sign; explain its attested role only when context supports it. For rotated or oblique photographs, consider plausible reading directions but do not force a reading.\n\nBOOK-PAGE AND MURAL PRIORITY: If the image is a printed book/page or modern reproduction, distinguish page text, illustration, and surrounding photograph. Describe a colored tomb-wall or temple-wall scene as a scene/painting, not as a real excavation or standalone hieroglyph line. Inspect each figure left to right: crown, head, skin color, arms, objects, offering vessels, cartouches, and clothing.\n\nHOREMHEB-OSIRIS SCENE: If the left figure is green-skinned and wrapped, wears an Atef crown, and holds a crook and flail, and the right figure wears nemes or royal striped attire and presents vessels with royal cartouches visible, set identity to \"مشهد حورمحب أمام أوزيريس — مقبرة حورمحب KV57 احتمالية\". Describe the left figure as Osiris and the right figure as Horemheb as a well-supported visual interpretation. Explain the offering context and small vessels. State KV57 as probable, not confirmed, unless the exact cartouche or direct reference match proves it. Never replace evidence with guesses of Dendera, Edfu, or Luxor. If place is not directly proven, leave place empty and identify the general type as a funerary temple/tomb scene.`
-          : `${visionPrompt}\n\nANGLE ROBUSTNESS: The photograph may show an artifact from the side, at an oblique angle, rotated, partially occluded, or as a page/screen image. Describe visible distinguishing features from the available view; do not infer a precise identity from generic shape or style. If the angle hides unique details, give the broad object type and state what additional view would help rather than guessing.\n\nTRIAD RULE: If exactly three Egyptian statuettes stand together, inspect each figure separately. Do not call all three gods or describe only a generic central figure. Compare headdresses: Atef crown, solar disk, cow-horns, double feathers, uraeus, crown of Upper/Lower Egypt, nemes, and individual attributes. Compare gender and hand poses. A central seated or standing figure with a winged figure? Identify only with multiple clear cues. Common triads include Osiris-Isis-Horus and Osiris-Nephtys-Horus, but do not choose a name from similar gold color or group count alone. If identity is not uniquely supported, set identity empty and give visually specific possibilities separated by \"—\". Add "identityEvidence" with the exact crowns/hand/pose evidence. Never claim that a gold finish proves solid gold.`;
-      const groundedDescriptionPrompt =
-        `Return ONLY JSON for the visual-description stage. Use exactly these keys:\n` +
-        `{"image_type":"artifact | relief_or_inscription | book_page | site_or_monument | scene | other","visual_description":"objective description: object type, material only if clearly visible, pose, headdress, symbols, inscriptions, condition","visible_text":"verbatim readable text with language, or empty","hieroglyph_signs_visible":["only clearly identified signs with Gardiner code if sure"],"search_queries":["3 to 5 short English visual search queries"],"uncertainties":["what cannot be told from the image"]}\n` +
-        `Do not name a specific artifact, deity, king, museum, material, size, age, or location unless it is literally written in the image. Do not infer solid gold. Put identity, location, or age uncertainties in uncertainties. This JSON is objective stage one only; no final identity or source claim belongs here.\n\n` +
-        visualOnlyPrompt;
-      const modePrompt = mode === "hieroglyphs"
-        ? hieroglyphPrompt
-        : antiquitiesPrompt;
-      const finalVisionPrompt = `${groundedDescriptionPrompt}\n\n${modePrompt}`;
       const visionAttempts = [];
       const geminiVisionKey = typeof env.SCANNER_GEMINI_API_KEY === "string" ? env.SCANNER_GEMINI_API_KEY.trim() : "";
       const groqVisionKey = typeof env.SCANNER_GROQ_API_KEY === "string" ? env.SCANNER_GROQ_API_KEY.trim() : "";
       try {
         let rawVisual = "";
         let visionUsed = "";
-        const prompt =
-          VISION_SYSTEM +
-          "\n\n" +
-          ICONOGRAPHY_RULES +
-          "\n\n" +
-          finalVisionPrompt +
-          (mode === "objects"
-            ? `\n\nتعرّف على القطع الأيقونية بدل الاكتفاء بوصف عام. افحص السمات المميزة، واستخدمها لإنشاء searchTerms دقيقة بالعربية والإنجليزية. لقناع توت عنخ آمون، افحص اجتماع الوجه الذهبي الجنائزي، والنمس المخطط بالأزرق والذهب، واللحية الملكية، والعينين والحاجبين المرصعين والقلادة العريضة؛ إذا ظهرت عدة سمات بوضوح، أضف "Tutankhamun funerary mask" و"قناع توت عنخ آمون الذهبي" إلى searchTerms لتشغيل البحث والمقارنة المرجعية. اللون الذهبي أو شكل القناع وحده لا يكفيان للتعرّف. لا ترفض التحليل ولا تُخرج UNKNOWN: إذا لم يثبت الاسم، اكتب وصفًا بصريًا محددًا واذكر ما لا يمكن حسمه، واترك identity فارغة. لا تذكر قصة أو عصرًا أو موقعًا أو رابط مصدر إلا إذا ورد في مصدر موثوق استرجعه النظام. أخرج JSON وفق الحقول المطلوبة؛ يرفق النظام روابط المصادر التي تحقق منها، فلا تنشئ روابط أو مراجع من عندك. هذه القاعدة تتقدم على أي تعليمات سابقة تسمح باحتمالات هوية اعتمادًا على التشابه وحده.\n\nقاعدة الدليل فقط: ابدأ بوصف السمات المرئية. لا تذكر اسم قطعة أو احتمال هوية إلا مع قرينة بصرية فريدة ومطابقة موثوقة بمصدر مؤسسي؛ وإلا اترك identity وpossibilities فارغتين.`
-            : "\n\nأعطِ القراءة أولًا، قبل وصف المشهد. لا تستبدل النص بعبارة عامة. إذا لم تكن العلامات قابلة للقراءة، اترك النص والترجمة فارغين.") +
-          "\nOutput language: " +
-          LANGUAGES[language];
+        const antiquitiesPrompt = `أنت خبير آثار مصرية متخصص في القطع الأثرية المادية فقط. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. لا تذكر اسمًا أو عصرًا أو موقعًا إلا بدليل بصري ومصدر موثوق مسترجع، وإلا صف المرئي واترك الهوية غير محسومة.`;
+        const hieroglyphPrompt = `أنت خبير لغويات مصرية قديمة متخصص في قراءة النصوص والرموز والنقوش. أخرج JSON بالحقول: scriptType، readingDirection، visibleSymbols، visibleText، transliteration، translation، signAnalysis، interpretation، sceneDescription، confidence، confidenceByField، searchTerms، keywords، uncertainties. انقل العلامات الواضحة فقط، وقدّم النقل الصوتي والترجمة الحرفية عند كفاية الدليل؛ اترك غير المقروء فارغًا. إذا كان المشهد بلا نص، صف الرموز والشخصيات والطقس الظاهر. لا تحدد اسم القطعة أو الموقع أو المتحف، ولا تستنتجها من التشابه. استخدم المصادر المسترجعة لسياق النص فقط.`;
+        const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
+        const groundedDescriptionPrompt = mode === "hieroglyphs"
+          ? `Return ONLY JSON with exactly these keys: {"image_type":"inscription | scene | book_page | other","visual_description":"objective description of visible signs and scene","visible_text":"only signs that can be read, otherwise empty","uncertainties":["unreadable or ambiguous features"]}. Focus on the script and scene, not the physical artifact. Do not identify an artifact, monument, site, or museum.`
+          : `Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","visible_text":"only text that is immediately legible, otherwise empty","uncertainties":["what cannot be established from the image"]}. Do not translate hieroglyphs or identify an artifact without unique evidence.`;
+        const prompt = [
+          SCANNER_COMMON_SYSTEM,
+          mode === "hieroglyphs" ? HIEROGLYPH_SCANNER_SYSTEM : ARTIFACT_SCANNER_SYSTEM,
+          ...(mode === "objects" ? [ARTIFACT_ICONOGRAPHY_RULES] : []),
+          groundedDescriptionPrompt,
+          modePrompt,
+          mode === "objects"
+            ? `افحص القطع الأيقونية بسماتها المرئية. لقناع توت عنخ آمون، ابحث عن اجتماع الوجه الجنائزي الذهبي والنمس المخطط بالأزرق والذهب واللحية الملكية والقلادة العريضة؛ أضف "Tutankhamun funerary mask" و"قناع توت عنخ آمون الذهبي" إلى searchTerms فقط عند ظهور عدة سمات واضحة. اللون الذهبي أو شكل القناع وحده لا يكفي. لا ترفض التحليل ولا تُخرج UNKNOWN؛ اترك الهوية غير محسومة عند غياب الدليل. لا تنشئ روابط أو مصادر.`
+            : `قدّم قراءة العلامات الواضحة أولًا. لا تسمِّ قطعة أثرية أو موقعًا أو متحفًا، ولا تضع اسمًا ماديًا في حقول الهوية. لا تخترع قراءة أو ترجمة؛ عند غياب الدليل اشرح ما يظهر وما يلزم لصورة أدق.`,
+          `Output language: ${LANGUAGES[language]}.`,
+        ].join("\n\n");
+        const providerSpecificGuidance = mode === "hieroglyphs"
+          ? `اقرأ العلامات الظاهرة فقط، ولا تحدد هوية القطعة المادية أو الموقع. أخرج JSON فقط.`
+          : `حلل القطعة المادية من سماتها المرئية، ولا تترجم النقوش. أخرج JSON فقط.`;
         const imageForAnalysis = documentImageBytes || enhancedImageBytes || imageBytes;
         const ollamaModel =
           typeof env.SCANNER_OLLAMA_VISION_MODEL === "string" ? env.SCANNER_OLLAMA_VISION_MODEL : "gemma3:4b";
@@ -4562,7 +4503,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             const cloudflareVision = await withScannerTimeout(env.AI.run(VISION_MODEL, {
               task: "query",
               image: imageDataUrl,
-              question: `${prompt}\n\nحلّل الصورة نفسها. ابدأ بالوصف البصري. لا تضع اسمًا أو احتمالات في identity أو possibilities بلا قرينة فريدة ومصدر مؤسسي مطابق. أخرج JSON فقط بالمفاتيح المطلوبة، ولا تدّعِ تطابقًا بصريًا أو مكانًا مؤكدًا بلا صورة مرجعية ومصدر مطابق.\nلغة الإجابة: ${LANGUAGES[language]}.`,
+              question: `${prompt}\n\n${providerSpecificGuidance}\nلغة الإجابة: ${LANGUAGES[language]}.`,
               reasoning: false,
               temperature: 0.1,
               max_tokens: 950,
@@ -5077,8 +5018,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             translation: "high",
           };
         }
-        const correctedObservation = applyKnownArtifactCorrections(visualObservation);
-        let officialVisualMatch = preMatchedOfficialVisualMatch;
+        const correctedObservation = mode === "objects"
+          ? applyKnownArtifactCorrections(visualObservation)
+          : visualObservation;
+        let officialVisualMatch = null;
         const observation = mode === "objects"
           ? applyEvidenceGuard(
               correctedObservation,
@@ -5086,14 +5029,34 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               visualObservation.identity || visualObservation.visualCandidateIdentity ||
                 visualObservation.candidateIdentities?.[0] || "",
             )
-          : correctedObservation;
+          : {
+              ...correctedObservation,
+              identity: "",
+              identityEvidence: "",
+              visualCandidateIdentity: "",
+              candidateIdentities: [],
+              possibilities: [],
+              location: "",
+              possibleLocation: "",
+              currentLocation: "",
+              museum: "",
+              city: "",
+              country: "",
+              place: "",
+              placeEvidence: "",
+              siteHistory: "",
+              searchTerms: [
+                correctedObservation.visibleText,
+                correctedObservation.transliteration,
+              ].filter((term) => typeof term === "string" && term.trim()),
+            };
         const officialTextCandidates =
-          mode === "objects" || mode === "hieroglyphs"
+          mode === "objects"
             ? rankOfficialTextCandidates(catalog, observation)
             : [];
         let matchThreshold = DEFAULT_SCANNER_MATCH_THRESHOLD;
         if (
-          (mode === "objects" || mode === "hieroglyphs") &&
+          mode === "objects" &&
           (geminiConfigured || groqVisionConfigured || openRouterConfigured)
         ) {
           try {
@@ -5112,7 +5075,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         let openScannerDiscoveredCandidates = [];
         let openScannerWebSources = [];
         if (
-          (mode === "objects" || mode === "hieroglyphs") &&
+          mode === "objects" &&
           !officialVisualMatch &&
           (geminiConfigured || groqVisionConfigured || openRouterConfigured ||
             typeof env.AI?.run === "function" || typeof env.AI?.websearch === "function")
@@ -5523,18 +5486,20 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           }
         }
 
-        const specificSearchParts = [
-          ...officialTextCandidates.slice(0, 2).map((candidate) => candidate.record.title),
-          ...(Array.isArray(observation.searchTerms) ? observation.searchTerms.slice(0, 3) : []),
-          observation.identity || observation.visualCandidateIdentity,
-          observation.printedLabels,
-          observation.visibleText,
-          observation.transliteration,
-          observation.translation,
-          observation.scriptType,
-          observation.identityEvidence,
-          ...(Array.isArray(observation.keywords) ? observation.keywords.slice(0, 3) : []),
-        ]
+        const specificSearchParts = (mode === "hieroglyphs"
+          ? [observation.visibleText, observation.transliteration]
+          : [
+              ...officialTextCandidates.slice(0, 2).map((candidate) => candidate.record.title),
+              ...(Array.isArray(observation.searchTerms) ? observation.searchTerms.slice(0, 3) : []),
+              observation.identity || observation.visualCandidateIdentity,
+              observation.printedLabels,
+              observation.visibleText,
+              observation.transliteration,
+              observation.translation,
+              observation.scriptType,
+              observation.identityEvidence,
+              ...(Array.isArray(observation.keywords) ? observation.keywords.slice(0, 3) : []),
+            ])
           .filter((part) => typeof part === "string" && part.trim())
           .map((part) => part.trim())
           .filter((part, index, parts) => parts.indexOf(part) === index);
@@ -5588,13 +5553,17 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               .filter(Boolean)
               .map((query) => ({ query: query.slice(0, 180), language }))
           : [
-              searchQueries[0],
-              ...(likelyLatin
-                ? [{ query: likelyLatin.slice(0, 180), language: "en" }]
-                : language !== "en"
-                  ? [{ query: visualSearchParts.slice(0, 180), language: "en" }]
-                  : []),
-            ].filter((item) => item?.query);
+              {
+                query: [observation.visibleText, observation.transliteration]
+                  .filter(Boolean)
+                  .join(" ")
+                  .slice(0, 180),
+                language,
+              },
+              ...(observation.transliteration
+                ? [{ query: observation.transliteration.slice(0, 180), language: "en" }]
+                : []),
+            ].filter((item) => item.query);
         const searchResults = await Promise.all(
           selectedSearchQueries.slice(0, mode === "hieroglyphs" ? 2 : 1).map(({ query, language: queryLanguage }) =>
             searchHeritageSources(query, queryLanguage),
@@ -5674,7 +5643,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               candidateIdentities: [],
               possibilities: [],
             };
-        const sourceBackedArtifact = sourceBackedSource
+        const sourceBackedArtifact = mode === "objects" && sourceBackedSource
           ? scannerSourceBackedArtifact(
               sourceBackedSource,
               observation,
@@ -5737,7 +5706,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             : true;
 
         let freeFallbackCandidate = null;
-        if (identificationStatus === "unverified" && freeFallbackEnabled && responseSources.length < 2) {
+        if (
+          mode === "objects" &&
+          identificationStatus === "unverified" &&
+          freeFallbackEnabled &&
+          responseSources.length < 2
+        ) {
           const freeFallback = await freeArtifactIdentificationFallback(observation, language);
           if (freeFallback?.sources?.length) {
             // Keep free catalog hits as explicit research leads, never as confirmed visual matches.
@@ -5863,7 +5837,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         const sourceStory = identificationStatus === "probable"
           ? cleanScannerSourceStory(probableArtifact?.description || responseSourceText)
           : "";
-        const reverseImageSearchStatus = identificationStatus === "probable" && probableArtifact
+        const reverseImageSearchStatus = mode === "hieroglyphs"
+          ? "unavailable"
+          : identificationStatus === "probable" && probableArtifact
           ? "no_match"
           : openScannerSearchStatus === "failed" ||
               (geminiCatalogComparisonFailed && !openScannerComparisonSucceeded && !groqCatalogComparisonSucceeded)
