@@ -2837,7 +2837,10 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.visionDiagnostics.enginesCompleted).toBe(3);
     expect(geminiVisionCalls.length).toBeGreaterThanOrEqual(1);
     expect(groqVisionCalls.length).toBeGreaterThanOrEqual(1);
-    expect(body.visualHypotheses?.[0]).toContain("تمثال نفتيس");
+    expect(body.analysis).not.toContain("تمثال نفتيس");
+    expect(body.visualDescription).toBeTruthy();
+    expect(body.visualDescription.identity).toBe("");
+    expect(body.visualHypotheses).toEqual([]);
   });
 
   it("uses the configured Groq vision engine for hieroglyph scans without Cloudflare or Gemini", async () => {
