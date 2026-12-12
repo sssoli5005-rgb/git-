@@ -2093,8 +2093,9 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
-    expect(run.mock.calls[0][1].question).toContain("أنت مترجم ومتخصص في اللغة المصرية القديمة والهيروغليفية");
-    expect(run.mock.calls[0][1].question).toContain("لا تقم بوصف الصورة بصرياً");
+    expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة");
+    expect(run.mock.calls[0][1].question).toContain("قائمة الرموز الشهيرة");
+    expect(run.mock.calls[0][1].question).toContain("يجب أن تذكر اسمه فوراً قبل أي وصف");
     expect(run.mock.calls[0][1].question).not.toContain("HOREMHEB-OSIRIS SCENE");
     expect(fetchMock.mock.calls.some(([url]) =>
       /wikipedia\.org|wikidata\.org/i.test(String(url)),
@@ -3900,11 +3901,13 @@ describe("ATHARA Cloudflare Worker", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(run.mock.calls[0][1].question).toContain("أنت مترجم ومتخصص في اللغة المصرية القديمة والهيروغليفية");
-      expect(run.mock.calls[0][1].question).toContain("الترجمة الحرفية");
+      expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة");
       expect(run.mock.calls[0][1].question).toContain("visibleText");
-      expect(run.mock.calls[0][1].question).toContain("لا تقم بوصف الصورة بصرياً");
-      expect(run.mock.calls[0][1].question).toContain("تذكر: أنت مترجم نقوش، ليس واصف صور.");
+      expect(run.mock.calls[0][1].question).toContain("عنخ (Ankh / 𓋹)");
+      expect(run.mock.calls[0][1].question).toContain("عين حورس (Wedjat / 𓂀)");
+      expect(run.mock.calls[0][1].question).toContain("مثال 1:");
+      expect(run.mock.calls[0][1].question).toContain("مثال 3:");
+      expect(run.mock.calls[0][1].question).toContain("يجب أن تتعرف على الرمز باسمه وتعطي معناه");
       expect(run.mock.calls[0][1].question).not.toContain("ابدأ بالوصف المرئي");
       expect(run.mock.calls[0][1].question).toContain("أمثلة توضيحية للتحليل");
       expect(run.mock.calls[0][1].question).toContain("رمز عنخ");
