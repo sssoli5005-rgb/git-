@@ -2036,11 +2036,11 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
-  it("salvages a useful description from truncated JSON without showing raw JSON", async () => {
+  it("does not display a visual description for hieroglyph scans without readable text", async () => {
     stubEmptyHeritageSearch();
     const run = vi.fn().mockResolvedValueOnce({
       response:
-        '{"visualDescription":"نقش هيروغليفي غائر على حجر داكن، والأعمدة الرأسية واضحة لكن العلامات صغيرة',
+        '{"visualDescription":"الصورة تحتوي على رسم فرعون","signAnalysis":"لا توجد علامات مقروءة بوضوح"',
     });
     const response = await worker.fetch(
       post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
@@ -2049,10 +2049,10 @@ describe("ATHARA Cloudflare Worker", () => {
     const body = await response.json();
 
     expect(response.status).toBe(200);
-    expect(body.analysis).toContain(
-      "الوصف: نقش هيروغليفي غائر على حجر داكن، والأعمدة الرأسية واضحة لكن العلامات صغيرة",
-    );
-    expect(body.analysis).not.toContain('{"visualDescription"');
+    expect(body.analysis).toContain("هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة");
+    expect(body.analysis).toContain("استخدام ماسح الآثار");
+    expect(body.analysis).not.toContain("الصورة تحتوي على رسم فرعون");
+    expect(body.visualDescription.visualDescription).toBe("");
     expect(body.confidenceByField).toEqual({
       inscription: "low",
       translation: "low",
@@ -2093,8 +2093,8 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledTimes(1);
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
-    expect(run.mock.calls[0][1].question).toContain("تخصصك هو النص والعلامات والمعنى والسياق الظاهر");
-    expect(run.mock.calls[0][1].question).toContain("لا تحدد اسم القطعة أو الموقع أو المتحف");
+    expect(run.mock.calls[0][1].question).toContain("أنت مترجم ومتخصص في اللغة المصرية القديمة والهيروغليفية");
+    expect(run.mock.calls[0][1].question).toContain("لا تقم بوصف الصورة بصرياً");
     expect(run.mock.calls[0][1].question).not.toContain("HOREMHEB-OSIRIS SCENE");
     expect(fetchMock.mock.calls.some(([url]) =>
       /wikipedia\.org|wikidata\.org/i.test(String(url)),
@@ -2683,9 +2683,18 @@ describe("ATHARA Cloudflare Worker", () => {
                 parts: [
                   {
                     text: JSON.stringify({
-                      visualDescription: "علامات غير واضحة على جدار حجري",
+                      visibleText: "",
+                      transliteration: "",
+                      translation: "",
+                      interpretation: "",
+                      contextualStory: "",
+                      signAnalysis: "لا تظهر علامات يمكن قراءتها بثقة.",
+                      noInscriptionMessage: "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة",
+                      source: "",
+                      searchTerms: [],
                       confidence: "low",
                       confidenceByField: { inscription: "low", translation: "low" },
+                      uncertainties: ["العلامات غير واضحة"],
                     }),
                   },
                 ],
@@ -2707,11 +2716,18 @@ describe("ATHARA Cloudflare Worker", () => {
               message: {
                 content: hasImage
                   ? JSON.stringify({
-                      visualDescription: "نقش واضح على جدار حجري",
                       visibleText: "𓇳 𓏏 𓊹",
+                      transliteration: "rꜥ t nṯr",
                       translation: "تقديم قربان",
+                      interpretation: "تقديم قربان",
+                      contextualStory: "صيغة قرابين",
+                      signAnalysis: "العلامات تقرأ من اليمين إلى اليسار.",
+                      noInscriptionMessage: "",
+                      source: "",
+                      searchTerms: ["offering formula"],
                       confidence: "high",
                       confidenceByField: { inscription: "high", translation: "high" },
+                      uncertainties: [],
                     })
                   : "",
               },
@@ -2724,7 +2740,10 @@ describe("ATHARA Cloudflare Worker", () => {
     vi.stubGlobal("fetch", fetchMock);
     const run = vi.fn().mockResolvedValue({
       response: JSON.stringify({
-        visualDescription: "نقش على جدار، لكن العلامات صغيرة وغير واضحة",
+        visibleText: "",
+        translation: "",
+        signAnalysis: "العلامات صغيرة وغير واضحة.",
+        noInscriptionMessage: "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة",
         confidence: "low",
         confidenceByField: { inscription: "low", translation: "low" },
       }),
@@ -3881,17 +3900,19 @@ describe("ATHARA Cloudflare Worker", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(run.mock.calls[0][1].question).toContain("الهيراطيقية والديموطيقية");
+      expect(run.mock.calls[0][1].question).toContain("أنت مترجم ومتخصص في اللغة المصرية القديمة والهيروغليفية");
       expect(run.mock.calls[0][1].question).toContain("الترجمة الحرفية");
       expect(run.mock.calls[0][1].question).toContain("visibleText");
-      expect(run.mock.calls[0][1].question).toContain("لا تحدد اسم القطعة");
+      expect(run.mock.calls[0][1].question).toContain("لا تقم بوصف الصورة بصرياً");
+      expect(run.mock.calls[0][1].question).toContain("تذكر: أنت مترجم نقوش، ليس واصف صور.");
+      expect(run.mock.calls[0][1].question).not.toContain("ابدأ بالوصف المرئي");
       expect(run.mock.calls[0][1].question).toContain("أمثلة توضيحية للتحليل");
       expect(run.mock.calls[0][1].question).toContain("رمز عنخ");
       expect(run.mock.calls[0][1].question).toContain("عين حورس");
       expect(run.mock.calls[0][1].question).toContain("نقش جنائزي");
       expect(run.mock.calls[0][1].question).toContain("مشهد من معبد");
       expect(run.mock.calls[0][1].question).not.toContain("Tutankhamun");
-      expect(body.analysis).toContain("أقرب سمات مرئية");
+      expect(body.analysis).toContain("هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة");
       expect(body.analysis).toContain("العلامات الظاهرة منفردة لا تكفي");
       expect(body.analysis).not.toContain("قراءة أو ترجمة مخترعة");
     } finally {

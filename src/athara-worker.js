@@ -140,7 +140,35 @@ function bytesToBase64(bytes) {
 
 const SCANNER_COMMON_SYSTEM = `اتبع تخصص الماسح المحدد في التعليمات التالية فقط. افصل بين ما يظهر في الصورة وما تستنتجه وما تؤكده المصادر. لا تخترع حقائق أو مراجع أو روابط، ولا تعرض معلومة تاريخية غير مسندة كحقيقة. أخرج JSON فقط وفق الحقول المطلوبة في تعليمات هذا الوضع، وأجب بلغة الطلب.`;
 const ARTIFACT_SCANNER_SYSTEM = `أنت خبير آثار مصرية متخصص في التعرف على القطع الأثرية المادية فقط: التماثيل والقطع الدينية والملكية، التوابيت والمومياوات، الأدوات والأسلحة والمجوهرات، اللوحات والمنحوتات والقطع المتحفية، والمعالم والمواقع الأثرية. صف السمات المادية المرئية أولًا، واذكر الاسم أو العصر أو الشخصية المرتبطة أو الموقع الحالي فقط إذا دعمتها قرينة فريدة أو مطابقة موثوقة بمصدر مسترجع. عند عدم التأكد، قدّم أفضل وصف مادي واضح واذكر ما لا يمكن حسمه بدل اختلاق هوية. لا تحلل الكتابة الهيروغليفية ولا تنقلها صوتيًا ولا تترجمها؛ اكتفِ بالإشارة إلى وجود نقش مقروء أو غير مقروء، ووجّه قراءته إلى ماسح الهيروغليفية. لا تخترع قصة أو تاريخًا أو مادة أو متحفًا.`;
-const HIEROGLYPH_SCANNER_SYSTEM = `أنت خبير لغويات مصرية قديمة متخصص في قراءة الكتابة الهيروغليفية والهيراطيقية والديموطيقية والنقوش والرموز المصورة. تخصصك هو النص والعلامات والمعنى والسياق الظاهر، وليس التعرف على القطع الأثرية المادية. اقرأ العلامات الظاهرة واتجاهها، وقدّم النقل الصوتي والترجمة الحرفية والتفسير فقط بقدر ما تسمح به العلامات المقروءة؛ ميّز القراءة الواضحة من الاحتمال واترك غير المؤكد فارغًا. إذا كانت الصورة مشهدًا بلا نص مقروء، صف الشخصيات والرموز والطقس الظاهر دون تسمية القطعة أو الموقع أو المتحف. لا تحدد اسم تمثال أو تابوت أو لوحة أو معبد أو مقبرة أو قطعة بعينها، ولا تربط النقش بموقع محدد لمجرد تشابه بصري أو نصي. يجوز شرح أسماء الآلهة أو الشخصيات ومعاني الرموز فقط عند وجود قرائن ظاهرة كافية، مع فصل ذلك عن قراءة النص. استخدم المصادر المسترجعة للسياق فقط، ولا تخترع ترجمة أو مصدرًا.`;
+const HIEROGLYPH_SCANNER_SYSTEM = `أنت مترجم ومتخصص في اللغة المصرية القديمة والهيروغليفية. مهمتك الوحيدة هي قراءة وترجمة النقوش الهيروغليفية في الصور.
+
+قواعد صارمة جداً:
+1. لا تقم بوصف الصورة بصرياً (لا تقل 'الصورة تحتوي على رسم فرعون' أو 'يظهر في الصورة...').
+2. مهمتك هي قراءة النقوش الهيروغليفية فقط وترجمتها.
+3. إذا كانت الصورة تحتوي على نقوش هيروغليفية:
+   - اقرأ الرموز الهيروغليفية
+   - قدم الترجمة الحرفية
+   - قدم الترجمة المعنوية
+   - اشرح السياق (ديني/جنائزي/تاريخي)
+   - اذكر المصدر
+
+4. إذا كانت الصورة تحتوي على مشاهد مصورة (بدون نص واضح):
+   - فسر الرمزية الدينية أو التاريخية للمشهد
+   - اشرح ما يمثله المشهد في الميثولوجيا المصرية
+   - لا تصف الألوان أو الأشكال فقط
+
+5. إذا لم تكن هناك نقوش هيروغليفية واضحة في الصورة:
+   - قل: 'هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة'
+   - اقترح استخدام ماسح الآثار بدلاً من ذلك
+
+6. هيكلية الإجابة المطلوبة:
+   📜 النص الهيروغليفي: (قراءة الرموز)
+   🔄 الترجمة الحرفية: (ترجمة كلمة بكلمة)
+   💡 المعنى: (الترجمة المعنوية الكاملة)
+   🏛️ السياق: (ديني/جنائزي/تاريخي/يومي)
+   📚 المصدر: (مرجع موثوق)
+
+تذكر: أنت مترجم نقوش، ليس واصف صور. ركز على القراءة والترجمة فقط.`;
 const ARTIFACT_ICONOGRAPHY_RULES = `افحص كل شخصية مرئية على حدة. صف هيئة الرأس والتاج والملابس واليدين والرموز قبل اقتراح اسم إله أو ملك؛ لا تحدد الهوية من رأس حيواني أو لون وحده. ميّز السمات الواضحة لرأس التمساح عن رأس الصقر، ولا تسمِّ الإله اعتمادًا على شكل الرأس فقط. افحص العنخ وصل واس وجد والصولجانات كرموز مادية مرئية، ولا تخلطها بأدوات عادية. لا تستنتج موقعًا محددًا من رمز شائع أو هيئة معمارية عامة.`;
 const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 
@@ -397,6 +425,47 @@ const GROUNDED_DESCRIPTION_SCHEMA = {
   required: ["image_type", "visual_description", "visible_text", "hieroglyph_signs_visible", "search_queries", "uncertainties"],
 };
 
+const HIEROGLYPH_READING_SCHEMA = {
+  type: "object",
+  properties: {
+    image_type: { type: "string", enum: ["inscription", "scene", "book_page", "other"] },
+    visibleText: { type: "string" },
+    transliteration: { type: "string" },
+    translation: { type: "string" },
+    interpretation: { type: "string" },
+    contextualStory: { type: "string" },
+    signAnalysis: { type: "string" },
+    noInscriptionMessage: { type: "string" },
+    source: { type: "string" },
+    confidence: { type: "string", enum: ["high", "medium", "low"] },
+    confidenceByField: {
+      type: "object",
+      properties: {
+        inscription: { type: "string", enum: ["high", "medium", "low"] },
+        translation: { type: "string", enum: ["high", "medium", "low"] },
+      },
+      required: ["inscription", "translation"],
+    },
+    uncertainties: { type: "array", items: { type: "string" } },
+    searchTerms: { type: "array", items: { type: "string" } },
+  },
+  required: [
+    "image_type",
+    "visibleText",
+    "transliteration",
+    "translation",
+    "interpretation",
+    "contextualStory",
+    "signAnalysis",
+    "noInscriptionMessage",
+    "source",
+    "confidence",
+    "confidenceByField",
+    "uncertainties",
+    "searchTerms",
+  ],
+};
+
 function reviewGroundedScannerResponse(analysis, sources = []) {
   let text = String(analysis || "").replace(/<[^>]*>/g, " ");
   const approvedUrls = new Set(
@@ -509,7 +578,9 @@ function parseVisionObservation(rawVisual) {
           visualDescription: parsed.visual_description ?? parsed.visualDescription,
           visibleText: parsed.visible_text ?? parsed.visibleText,
           transliteration: parsed.transliteration,
-          translation: parsed.translation_or_meaning ?? parsed.translation,
+          translation: parsed.literalTranslation ?? parsed.translation_or_meaning ?? parsed.translation,
+          interpretation: parsed.meaning ?? parsed.interpretation,
+          contextualStory: parsed.context ?? parsed.contextualStory,
           printedLabels: parsed.visible_text ?? parsed.printedLabels,
           symbols: parsed.hieroglyph_signs_visible ?? parsed.symbols,
           searchTerms: parsed.search_queries ?? parsed.searchTerms,
@@ -548,7 +619,11 @@ function parseVisionObservation(rawVisual) {
     "period",
     "visibleText",
     "transliteration",
+    "literalTranslation",
     "translation",
+    "meaning",
+    "context",
+    "noInscriptionMessage",
     "signAnalysis",
     "interpretation",
     "scriptType",
@@ -598,6 +673,9 @@ function parseVisionObservation(rawVisual) {
     ...observation,
     visualDescription: observation.visual_description ?? observation.visualDescription,
     visibleText: observation.visible_text ?? observation.visibleText,
+    translation: observation.literalTranslation ?? observation.translation,
+    interpretation: observation.meaning ?? observation.interpretation,
+    contextualStory: observation.context ?? observation.contextualStory,
     printedLabels: observation.visible_text ?? observation.printedLabels,
     symbols: observation.hieroglyph_signs_visible ?? observation.symbols,
     searchTerms: observation.search_queries ?? observation.searchTerms,
@@ -609,7 +687,16 @@ function parseVisionObservation(rawVisual) {
 function hasUsableVisionObservation(observation, mode) {
   if (!observation || typeof observation !== "object" || Array.isArray(observation)) return false;
   const fields = mode === "hieroglyphs"
-    ? ["visualDescription", "sceneDescription", "scriptType", "visibleText", "printedLabels", "identity", "objectType"]
+    ? [
+        "visibleText",
+        "transliteration",
+        "translation",
+        "interpretation",
+        "contextualStory",
+        "signAnalysis",
+        "noInscriptionMessage",
+        "scriptType",
+      ]
     : ["visualDescription", "sceneDescription", "objectType", "material", "identity", "style", "keyFeatures"];
   if (fields.some((field) => meaningfulVisionText(observation[field]))) return true;
   return ["symbols", "keywords", "searchTerms", "possibilities"].some((field) =>
@@ -3492,6 +3579,14 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     const visibleText = `${language === "ar" ? "العلامات المقروءة: " : "Visible text: "}${observation.visibleText}`;
     finalSeeingText += "\n" + visibleText;
   }
+  if (mode === "hieroglyphs" && !meaningfulVisionText(observation.visibleText)) {
+    finalSeeingText = [
+      language === "ar"
+        ? "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة. يُقترح استخدام ماسح الآثار بدلاً من ذلك."
+        : "This image has no clearly readable hieroglyphic inscriptions. Try the artifact scanner instead.",
+      finalSeeingText,
+    ].filter(Boolean).join("\n");
+  }
   if (!identity && observation.printedLabels && observation.historicalEvidenceConfirmed !== true) {
     finalSeeingText += "\n" + (language === "ar"
       ? "النص الظاهر في الصورة هو دليل موضوعي على ما مكتوب، وليس دليلًا بحد ذاته على وجود النسخة نفسها في أرشيف الموقع الرسمي؛ يلزم مطابقة الصورة أو سجل مرجعي مباشر."
@@ -4527,10 +4622,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         let rawVisual = "";
         let visionUsed = "";
         const antiquitiesPrompt = `أنت خبير آثار مصرية متخصص في القطع الأثرية المادية فقط. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. لا تذكر اسمًا أو عصرًا أو موقعًا إلا بدليل بصري ومصدر موثوق مسترجع، وإلا صف المرئي واترك الهوية غير محسومة.`;
-        const hieroglyphPrompt = `أنت خبير لغويات مصرية قديمة متخصص في قراءة النصوص والرموز والنقوش. أخرج JSON بالحقول: scriptType، readingDirection، visibleSymbols، visibleText، transliteration، translation، signAnalysis، interpretation، sceneDescription، confidence، confidenceByField، searchTerms، keywords، uncertainties. انقل العلامات الواضحة فقط، وقدّم النقل الصوتي والترجمة الحرفية عند كفاية الدليل؛ اترك غير المقروء فارغًا. إذا كان المشهد بلا نص، صف الرموز والشخصيات والطقس الظاهر. لا تحدد اسم القطعة أو الموقع أو المتحف، ولا تستنتجها من التشابه. استخدم المصادر المسترجعة لسياق النص فقط.`;
+        const hieroglyphPrompt = `أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفًا بصريًا أو ألوانًا أو أشكالًا. عند عدم وجود كتابة واضحة، اترك النص والترجمة فارغين واملأ noInscriptionMessage بعبارة "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة"، واقترح استخدام ماسح الآثار. اذكر المصدر فقط إذا كان موثوقًا وموجودًا فعلًا ضمن المصادر المتاحة؛ وإلا اتركه فارغًا.`;
         const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
         const groundedDescriptionPrompt = mode === "hieroglyphs"
-          ? `Return ONLY JSON with exactly these keys: {"image_type":"inscription | scene | book_page | other","visual_description":"objective description of visible signs and scene","visible_text":"only signs that can be read, otherwise empty","uncertainties":["unreadable or ambiguous features"]}. Focus on the script and scene, not the physical artifact. Do not identify an artifact, monument, site, or museum.`
+          ? `Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe readable signs, translate them literally and semantically, interpret a scene only when there is no clear text, and leave unreadable fields empty.`
           : `Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","visible_text":"only text that is immediately legible, otherwise empty","uncertainties":["what cannot be established from the image"]}. Do not translate hieroglyphs or identify an artifact without unique evidence.`;
         const prompt = [
           SCANNER_COMMON_SYSTEM,
@@ -4545,8 +4640,11 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           `Output language: ${LANGUAGES[language]}.`,
         ].join("\n\n");
         const providerSpecificGuidance = mode === "hieroglyphs"
-          ? `اقرأ العلامات الظاهرة فقط، ولا تحدد هوية القطعة المادية أو الموقع. أخرج JSON فقط.`
+          ? `اقرأ وترجم النقوش فقط، ولا تصف الصورة بصريًا. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد نقوش واضحة، اذكر ذلك واقترح ماسح الآثار.`
           : `حلل القطعة المادية من سماتها المرئية، ولا تترجم النقوش. أخرج JSON فقط.`;
+        const visionResponseSchema = mode === "hieroglyphs"
+          ? HIEROGLYPH_READING_SCHEMA
+          : GROUNDED_DESCRIPTION_SCHEMA;
         const imageForAnalysis = documentImageBytes || enhancedImageBytes || imageBytes;
         const ollamaModel =
           typeof env.SCANNER_OLLAMA_VISION_MODEL === "string" ? env.SCANNER_OLLAMA_VISION_MODEL : "gemma3:4b";
@@ -4614,7 +4712,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 }, {
                   role: "user",
                   content: [
-                    { type: "text", text: "حلّل الصورة بصريًا وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بالوصف المرئي. اترك identity وpossibilities فارغتين ما لم توجد قرينة بصرية فريدة ومصدر مؤسسي مطابق. لا تخترع هوية أو مكانًا أو قصة." },
+                    { type: "text", text: mode === "hieroglyphs"
+                      ? providerSpecificGuidance
+                      : "حلّل الصورة بصريًا وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بالوصف المرئي. اترك identity وpossibilities فارغتين ما لم توجد قرينة بصرية فريدة ومصدر مؤسسي مطابق. لا تخترع هوية أو مكانًا أو قصة." },
                     { type: "image_url", image_url: { url: imageDataUrl } },
                   ],
                 }],
@@ -4656,10 +4756,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 body: JSON.stringify({
                   systemInstruction: { parts: [{ text: prompt }] },
                   contents: [{ role: "user", parts: [
-                    { text: "حلّل هذه الصورة بصريًا وأعطني JSON فقط." },
+                    { text: mode === "hieroglyphs"
+                      ? providerSpecificGuidance
+                      : "حلّل هذه الصورة بصريًا وأعطني JSON فقط." },
                     { inlineData: { mimeType: detectImageMimeType(imageForAnalysis), data: bytesToBase64(imageForAnalysis) } },
                   ] }],
-                  generationConfig: { temperature: 0, maxOutputTokens: 1100, responseMimeType: "application/json", responseSchema: GROUNDED_DESCRIPTION_SCHEMA },
+                  generationConfig: { temperature: 0, maxOutputTokens: 1100, responseMimeType: "application/json", responseSchema: visionResponseSchema },
                 }),
               },
               { provider: "Gemini Vision", timeoutMs: VISION_PROVIDER_TIMEOUT_MS.gemini },
@@ -4703,7 +4805,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   messages: [{
                     role: "user",
                     content: [
-                      { type: "text", text: `${prompt}\n\nحلّل هذه الصورة وأخرج JSON فقط.` },
+                      { type: "text", text: `${prompt}\n\n${mode === "hieroglyphs" ? providerSpecificGuidance : "حلّل هذه الصورة وأخرج JSON فقط."}` },
                       {
                         type: "image_url",
                         image_url: {
@@ -4764,7 +4866,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                         content: [
                           {
                             type: "text",
-                            text: "حلّل الصورة نفسها كقطعة أو موقع من التراث المصري. اقترح اسمًا محددًا فقط إذا كانت السمات المرئية تدعمه، واذكر قرائنك. أخرج JSON فقط.",
+                            text: mode === "hieroglyphs"
+                              ? providerSpecificGuidance
+                              : "حلّل الصورة نفسها كقطعة أو موقع من التراث المصري. اقترح اسمًا محددًا فقط إذا كانت السمات المرئية تدعمه، واذكر قرائنك. أخرج JSON فقط.",
                           },
                           {
                             type: "image_url",
@@ -4852,16 +4956,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         if (mode === "hieroglyphs" &&
             !independentObservations.some(hasHighHieroglyphReading)) {
           const readingPrompt =
-            "Read the inscription in this image. Return JSON only with: " +
-            "{\"reading_direction\":\"right-to-left|left-to-right|top-to-bottom|uncertain\"," +
-            "\"visibleText\":\"the exact readable hieroglyph sequence or a conservative transliteration\"," +
-            "\"transliteration\":\"standard scholarly transliteration of the readable sequence\"," +
-            "\"translation\":\"literal translation only when the sequence is sufficiently clear\"," +
-            "\"confidence\":\"high|medium|low\"," +
-            "\"confidenceByField\":{\"inscription\":\"high|medium|low\",\"translation\":\"high|medium|low\"}," +
-            "\"uncertainties\":[\"specific unreadable or damaged parts\"]}. " +
-            "Do not describe the scene. Do not invent signs, names, dates, or translation. " +
-            "If the text is unreadable, return empty visibleText/transliteration/translation and low confidence.";
+            `${HIEROGLYPH_SCANNER_SYSTEM}\n\n${hieroglyphPrompt}\n` +
+            "For source, use only a verified source actually supplied in the request; otherwise return an empty string. " +
+            "Do not invent signs, names, dates, or translations.";
           const readingServiceUrl =
             typeof env.SCANNER_READING_SERVICE_URL === "string"
               ? env.SCANNER_READING_SERVICE_URL.trim()
@@ -5095,6 +5192,9 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             )
           : {
               ...correctedObservation,
+              visualDescription: "",
+              sceneDescription: "",
+              objectType: "",
               identity: "",
               identityEvidence: "",
               visualCandidateIdentity: "",
