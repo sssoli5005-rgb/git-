@@ -1561,6 +1561,10 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.matchedArtifact).toBeUndefined();
       expect(prompt).toContain("القطع الأثرية المادية فقط");
       expect(prompt).toContain("لا تحلل الكتابة الهيروغليفية");
+      expect(prompt).toContain("أمثلة للقطع الأثرية");
+      expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
+      expect(prompt).toContain("حجر رشيد");
+      expect(prompt).toContain("تمثال أبو الهول");
       expect(prompt).toContain("identityEvidence");
       expect(prompt).toContain("Tutankhamun funerary mask");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
@@ -3881,6 +3885,11 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(run.mock.calls[0][1].question).toContain("الترجمة الحرفية");
       expect(run.mock.calls[0][1].question).toContain("visibleText");
       expect(run.mock.calls[0][1].question).toContain("لا تحدد اسم القطعة");
+      expect(run.mock.calls[0][1].question).toContain("أمثلة توضيحية للتحليل");
+      expect(run.mock.calls[0][1].question).toContain("رمز عنخ");
+      expect(run.mock.calls[0][1].question).toContain("عين حورس");
+      expect(run.mock.calls[0][1].question).toContain("نقش جنائزي");
+      expect(run.mock.calls[0][1].question).toContain("مشهد من معبد");
       expect(run.mock.calls[0][1].question).not.toContain("Tutankhamun");
       expect(body.analysis).toContain("أقرب سمات مرئية");
       expect(body.analysis).toContain("العلامات الظاهرة منفردة لا تكفي");
