@@ -2211,9 +2211,10 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
     expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة والهيروغليفية");
-    expect(run.mock.calls[0][1].question).toContain("قائمة الرموز الأساسية فقط (تجنب الخلط)");
-    expect(run.mock.calls[0][1].question).toContain("ممنوع منعاً باتاً اختلاق نص هيروغليفي غير موجود");
-    expect(run.mock.calls[0][1].question).toContain("لا تخلط بينهما أبداً");
+    expect(run.mock.calls[0][1].question).toContain("ممنوع منعاً باتاً كتابة رموز هيروغليفية Unicode");
+    expect(run.mock.calls[0][1].question).toContain("إذا كانت الصورة واسعة (جدارية كاملة) والنقوش صغيرة");
+    expect(run.mock.calls[0][1].question).toContain("لا تكتب أي رموز Unicode");
+    expect(run.mock.calls[0][1].question).toContain("ḥtp-dỉ-nsw");
     expect(run.mock.calls[0][1].question).not.toContain("HOREMHEB-OSIRIS SCENE");
     expect(fetchMock.mock.calls.some(([url]) =>
       /wikipedia\.org|wikidata\.org/i.test(String(url)),
@@ -4021,11 +4022,11 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(response.status).toBe(200);
       expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة والهيروغليفية");
       expect(run.mock.calls[0][1].question).toContain("visibleText");
-      expect(run.mock.calls[0][1].question).toContain("1. ☥ عنخ (Ankh) = الحياة - صليب بحلقة");
-      expect(run.mock.calls[0][1].question).toContain("2. 👁️ عين حورس (Wedjat) = الحماية - عين بدموع");
-      expect(run.mock.calls[0][1].question).toContain("مثال صحيح 1");
+      expect(run.mock.calls[0][1].question).toContain("الرموز الواضحة: عنخ (☥)، عين حورس (𓂀)");
+      expect(run.mock.calls[0][1].question).toContain("مثال 1 - جدارية واسعة");
       expect(run.mock.calls[0][1].question).toContain("مثال خاطئ (لا تفعل هذا)");
-      expect(run.mock.calls[0][1].question).toContain("ممنوع منعاً باتاً اختلاق نص هيروغليفي غير موجود");
+      expect(run.mock.calls[0][1].question).toContain("ممنوع منعاً باتاً كتابة رموز هيروغليفية Unicode");
+      expect(run.mock.calls[0][1].question).toContain("الرموز الدقيقة تحتاج تقريباً على عمود واحد محدد");
       expect(run.mock.calls[0][1].question).not.toContain("ابدأ بالوصف المرئي");
       expect(run.mock.calls[0][1].question).toContain("أمثلة توضيحية للتحليل");
       expect(run.mock.calls[0][1].question).toContain("رمز عنخ");
