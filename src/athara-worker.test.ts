@@ -1538,7 +1538,9 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.matchedArtifact).toBeUndefined();
       expect(prompt).toContain("ابدأ بوصف السمات المرئية");
       expect(prompt).toContain("identityEvidence");
-      expect(prompt).toContain("اقترح حتى 3 احتمالات بحثية");
+      expect(prompt).toContain("Tutankhamun funerary mask");
+      expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
+      expect(prompt).toContain("لا ترفض التحليل ولا تُخرج UNKNOWN");
       expect(prompt).not.toContain("اعتبر أقرب اسم معروف تعريفًا مؤكدًا");
     } finally {
       vi.unstubAllGlobals();
@@ -2837,6 +2839,11 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(body.visionDiagnostics.enginesCompleted).toBe(3);
     expect(geminiVisionCalls.length).toBeGreaterThanOrEqual(1);
     expect(groqVisionCalls.length).toBeGreaterThanOrEqual(1);
+    expect(run.mock.calls[0][1].question).toContain("Tutankhamun funerary mask");
+    expect(JSON.stringify(geminiVisionCalls.map(([, init]) => init?.body)))
+      .toContain("Tutankhamun funerary mask");
+    expect(JSON.stringify(groqVisionCalls.map(([, init]) => init?.body)))
+      .toContain("Tutankhamun funerary mask");
     expect(body.analysis).not.toContain("تمثال نفتيس");
     expect(body.visualDescription).toBeTruthy();
     expect(body.visualDescription.identity).toBe("");
