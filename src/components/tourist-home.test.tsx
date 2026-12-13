@@ -92,10 +92,10 @@ describe("TouristHome original homepage layout", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
     fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
-    const upload = screen.getByLabelText(/ارفع صورة/);
+    const upload = screen.getByLabelText("افتح الكاميرا");
     fireEvent.change(upload, {
       target: {
-        files: [new File(["heic-photo"], "artifact.heic", { type: "application/octet-stream" })],
+        files: [new File(["heic-photo"], "artifact.heic", { type: "image/heic" })],
       },
     });
 
