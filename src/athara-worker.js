@@ -4445,7 +4445,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       let answer = "";
       let model = "";
 
-      if (mode === "official" && geminiKey) {
+      if (geminiKey) {
         try {
           const geminiModel = configuredGeminiVisionModel(env);
           const response = await fetchVisionWithRetry(
@@ -4473,7 +4473,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           model = geminiModel;
         } catch (error) {
           console.warn(
-            "[guide] Gemini translation failed; falling back to Workers AI.",
+            "[guide] Gemini guide generation failed; falling back to Workers AI.",
             safeVisionFailureCategory(error?.message || error),
           );
         }
@@ -4504,7 +4504,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       if (!answer) {
         return json(
           {
-            error: "مش قادرين نولّد ترجمة موثوقة دلوقتي.",
+            error:
+              mode === "official"
+                ? "مش قادرين نولّد ترجمة موثوقة دلوقتي."
+                : "مش قادرين نولّد شرح موثوق دلوقتي.",
           },
           502,
         );

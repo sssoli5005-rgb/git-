@@ -4209,6 +4209,45 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
+  it("uses Gemini for site-story explanations before falling back to Workers AI", async () => {
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        candidates: [
+          {
+            content: {
+              parts: [{ text: "The Giza plateau contains a major Old Kingdom pyramid complex." }],
+            },
+          },
+        ],
+      }),
+    );
+    const aiRun = vi.fn().mockResolvedValue({ response: "Cloudflare fallback answer." });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await worker.fetch(
+        post("/api/guide", {
+          artifact: "Giza Plateau",
+          language: "en",
+          mode: "story",
+          reference: "The site includes the pyramids of Khufu, Khafre and Menkaure.",
+        }),
+        { AI: { run: aiRun }, SCANNER_GEMINI_API_KEY: "gemini-test-key" },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body).toMatchObject({
+        ok: true,
+        answer: "The Giza plateau contains a major Old Kingdom pyramid complex.",
+      });
+      expect(body.model).toContain("gemini");
+      expect(fetchMock).toHaveBeenCalledOnce();
+      expect(aiRun).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("falls back to Workers AI when Gemini returns a repetitive guide translation", async () => {
     const fetchMock = vi.fn(async () =>
       Response.json({
