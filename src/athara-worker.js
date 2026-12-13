@@ -157,6 +157,7 @@ const ARTIFACT_SCANNER_SYSTEM = `أنت خبير شامل في الآثار ال
 === محاولة الهوية أولاً ===
 ابدأ بأفضل هوية مرشحة تدعمها السمات، ولا تبدأ بوصف عام إذا ظهرت قرائن مميزة. استخدم 80% كعتبة تقريبية: إذا كانت ثقتك 80% أو أكثر فاذكر الاسم والعصر مباشرة؛ وإذا كانت أقل فاذكر أفضل تخمين مدعوم بعبارة مثل "الأقرب أنها..."، ثم اشرح القرائن وما لا يزال غير محسوم. لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء مرشح بصري مدعوم، لكن ميّز بوضوح بين المرشح البصري والهوية المؤكدة بمصدر. اذكر المتحف أو الموقع أو القصة كحقيقة فقط إذا دعمها مصدر مناسب. لا تكتفِ بعبارة "لم يتم التحقق من الهوية" من دون محاولة تعريف وشرح داعم.
 إذا اجتمعت سمات مميزة مثل التمثال النصفي الأنثوي والتاج الأزرق المسطح والرقبة الطويلة، فاجعل نفرتيتي أفضل مرشح حتى لو كانت الجودة متوسطة، واذكر الثقة والقرائن؛ لا تعتبر لوناً منفرداً إثباتاً قاطعاً. مثال: "الأقرب أنه تمثال نصفي للملكة نفرتيتي؛ يدعم ذلك التاج الأزرق المسطح والوجه الأنثوي والرقبة الطويلة، والثقة متوسطة." إذا اجتمع في قناع جنائزي وجه ذهبي ونمس مخطط بالأزرق والذهب ولحية ملكية، فافحص احتمال قناع توت عنخ آمون واذكر أي سمات غائبة أو غير واضحة.
+عنوان النتيجة يجب أن يبدأ دائماً بالصيغة: [نوع القطعة] | [الاسم التاريخي أو أفضل مرشح] | [العصر]. إذا كان الاسم مرشحاً بصرياً فوضّح ذلك بعبارة احتمالية، وإذا لم يكن العصر مدعوماً فاكتب أن العصر غير محسوم بدلاً من اختلاقه. لا تجعل الوصف العام مثل "تمثال لامرأة" عنواناً أو جملة أولى؛ ضعه بعد العنوان لتوضيح السمات فقط. مثال: عند رؤية تمثال نصفي بتاج أزرق مسطح وملامح دقيقة، العنوان الصحيح "تمثال نصفي | نفرتيتي | الأسرة 18"؛ والخطأ "تمثال لامرأة مجهولة" مع تجاهل هذه القرائن. لا تنتظر وضوح كل تفصيل أو تطابقاً بنسبة 100% عندما تتوافق عدة سمات مميزة.
 حتى لو كانت جودة الصورة متوسطة بسبب الضغط، اعتمد على الشكل العام ولوحة الألوان والتكوين لتحديد أفضل مرشح. لا تستخدم انخفاض الجودة عذراً للامتناع عن المحاولة، ولا تخترع تفاصيل دقيقة لا تظهر في الصورة. إذا كانت القطعة الشهيرة مدعومة بقرائن، سمّها أولاً ثم اشرح القرائن ودرجة الثقة.
 تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات أو النصوص المضافة على الزوايا (مثل RT أو CNN)، ولا تعاملها كجزء من الأثر أو كدليل على هويته. ركّز على محتوى الأثر نفسه.
 لا ترفض تحليل الصورة؛ لكن لا تقدّم هوية مرشحة كحقيقة قبل تحقق المصدر والمطابقة البصرية.
@@ -871,8 +872,10 @@ const GROUNDED_DESCRIPTION_SCHEMA = {
   type: "object",
   properties: {
     image_type: { type: "string", enum: ["artifact", "relief_or_inscription", "book_page", "site_or_monument", "scene", "other"] },
+    object_type: { type: "string" },
     visual_description: { type: "string" },
     candidate_identity: { type: "string" },
+    candidate_period: { type: "string" },
     identity_evidence: { type: "string" },
     possible_identities: { type: "array", items: { type: "string" } },
     visible_text: { type: "string" },
@@ -882,8 +885,10 @@ const GROUNDED_DESCRIPTION_SCHEMA = {
   },
   required: [
     "image_type",
+    "object_type",
     "visual_description",
     "candidate_identity",
+    "candidate_period",
     "identity_evidence",
     "possible_identities",
     "visible_text",
@@ -1045,6 +1050,7 @@ function parseVisionObservation(rawVisual) {
           ...parsed,
           visualDescription: parsed.visual_description ?? parsed.visualDescription,
           identity: parsed.candidate_identity ?? parsed.identity,
+          candidatePeriod: parsed.candidate_period ?? parsed.candidatePeriod,
           identityEvidence: parsed.identity_evidence ?? parsed.identityEvidence,
           candidateIdentities: parsed.possible_identities ?? parsed.candidateIdentities,
           visibleText: parsed.visible_text ?? parsed.visibleText,
@@ -1057,7 +1063,7 @@ function parseVisionObservation(rawVisual) {
           searchTerms: parsed.search_queries ?? parsed.searchTerms,
           uncertainties: parsed.uncertainties,
           possibilities: parsed.uncertainties,
-          objectType: parsed.image_type ?? parsed.objectType,
+          objectType: parsed.object_type ?? parsed.objectType ?? parsed.image_type,
           sceneDescription: parsed.visual_description ?? parsed.sceneDescription,
         };
         return cleanVisionObservation(normalized);
@@ -1072,6 +1078,8 @@ function parseVisionObservation(rawVisual) {
     "image_type",
     "visual_description",
     "candidate_identity",
+    "object_type",
+    "candidate_period",
     "identity_evidence",
     "possible_identities",
     "visible_text",
@@ -1147,6 +1155,7 @@ function parseVisionObservation(rawVisual) {
     ...observation,
     visualDescription: observation.visual_description ?? observation.visualDescription,
     identity: observation.candidate_identity ?? observation.identity,
+    candidatePeriod: observation.candidate_period ?? observation.candidatePeriod,
     identityEvidence: observation.identity_evidence ?? observation.identityEvidence,
     candidateIdentities: observation.possible_identities ?? observation.candidateIdentities,
     visibleText: observation.visible_text ?? observation.visibleText,
@@ -1157,7 +1166,7 @@ function parseVisionObservation(rawVisual) {
     symbols: observation.hieroglyph_signs_visible ?? observation.symbols,
     searchTerms: observation.search_queries ?? observation.searchTerms,
     possibilities: observation.uncertainties ?? observation.possibilities,
-    objectType: observation.image_type ?? observation.objectType,
+    objectType: observation.object_type ?? observation.objectType ?? observation.image_type,
   });
 }
 
@@ -1227,7 +1236,7 @@ function combineVisionObservations(observations) {
     return new Set(values.map(normalizedVisionText)).size > 1;
   });
   const fields = [
-    "visualDescription", "sceneDescription", "objectType", "material", "style", "possibleLocation",
+    "visualDescription", "sceneDescription", "objectType", "candidatePeriod", "material", "style", "possibleLocation",
     "printedLabels", "identity", "country", "city", "place", "siteLocation", "period", "visibleText", "transliteration", "translation", "signAnalysis", "interpretation",
     "scriptType", "objectOrTextPurpose", "identityEvidence", "contextualStory",
     "writingHistory", "placeType", "placeEvidence", "siteHistory", "foodAssessment",
@@ -1237,6 +1246,7 @@ function combineVisionObservations(observations) {
     "discoverer", "discoveryDate", "studyAttribution", "publicationAttribution", "publicationDate", "creationDate",
   ];
   const textFields = new Set([
+    "candidatePeriod",
     "visibleText",
     "transliteration",
     "translation",
@@ -3924,15 +3934,15 @@ function scanConfidence(observation, mode) {
 
 function scanOutputLabels(language) {
   const labels = {
-    ar: ["1. ما الذي نراه؟", "2. الموقع", "3. القصة والخلفية التاريخية", "4. أهم ما يميزها", "5. معلومات إضافية", "6. المصادر", "أقرب سمات مرئية؛ احتمالات للبحث والتطابق:"],
-    en: ["1. What are we seeing?", "2. Location", "3. Story and historical background", "4. What makes it special?", "5. Additional information", "6. Sources", "Closest visible features; candidates for visual matching:"],
-    fr: ["1. Que voyons-nous ?", "2. Lieu", "3. Histoire et contexte", "4. Ce qui la rend unique", "5. Informations complémentaires", "6. Sources", "Meilleure hypothèse visuelle à vérifier :"],
-    de: ["1. Was sehen wir?", "2. Standort", "3. Geschichte und Hintergrund", "4. Besonderheiten", "5. Zusatzinformationen", "6. Quellen", "Am besten gestützte visuelle Möglichkeit:"],
-    es: ["1. ¿Qué vemos?", "2. Ubicación", "3. Historia y contexto", "4. Qué la hace especial", "5. Información adicional", "6. Fuentes", "Hipótesis visual mejor respaldada:"],
-    it: ["1. Cosa vediamo?", "2. Posizione", "3. Storia e contesto", "4. Cosa la rende speciale", "5. Informazioni aggiuntive", "6. Fonti", "Ipotesi visiva meglio supportata:"],
-    ru: ["1. Что изображено?", "2. Местоположение", "3. История и исторический контекст", "4. Чем это знаменито?", "5. Дополнительная информация", "6. Источники", "Наиболее обоснованная визуальная версия:"],
-    zh: ["1. 我们看到了什么？", "2. 位置", "3. 故事与历史背景", "4. 有何特色？", "5. 补充信息", "6. 来源", "最有依据的视觉候选："],
-    ja: ["1. 何が見えるでしょうか？", "2. 場所", "3. 歴史と背景", "4. 特徴", "5. 追加情報", "6. 出典", "画像から最も有力な候補："],
+    ar: ["1. ما الذي نراه؟", "2. الموقع", "3. القصة والخلفية التاريخية", "4. أهم ما يميزها", "5. معلومات إضافية", "6. المصادر", "أقرب سمات مرئية؛ احتمالات للبحث والتطابق:", "العصر غير محسوم", "نوع القطعة غير محدد"],
+    en: ["1. What are we seeing?", "2. Location", "3. Story and historical background", "4. What makes it special?", "5. Additional information", "6. Sources", "Closest visible features; candidates for visual matching:", "period unconfirmed", "object type unspecified"],
+    fr: ["1. Que voyons-nous ?", "2. Lieu", "3. Histoire et contexte", "4. Ce qui la rend unique", "5. Informations complémentaires", "6. Sources", "Meilleure hypothèse visuelle à vérifier :", "période non confirmée", "type d’objet non précisé"],
+    de: ["1. Was sehen wir?", "2. Standort", "3. Geschichte und Hintergrund", "4. Besonderheiten", "5. Zusatzinformationen", "6. Quellen", "Am besten gestützte visuelle Möglichkeit:", "Zeitraum nicht bestätigt", "Objektart nicht angegeben"],
+    es: ["1. ¿Qué vemos?", "2. Ubicación", "3. Historia y contexto", "4. Qué la hace especial", "5. Información adicional", "6. Fuentes", "Hipótesis visual mejor respaldada:", "periodo sin confirmar", "tipo de objeto no especificado"],
+    it: ["1. Cosa vediamo?", "2. Posizione", "3. Storia e contesto", "4. Cosa la rende speciale", "5. Informazioni aggiuntive", "6. Fonti", "Ipotesi visiva meglio supportata:", "periodo non confermato", "tipo di oggetto non specificato"],
+    ru: ["1. Что изображено?", "2. Местоположение", "3. История и исторический контекст", "4. Чем это знаменито?", "5. Дополнительная информация", "6. Источники", "Наиболее обоснованная визуальная версия:", "период не подтвержден", "тип объекта не указан"],
+    zh: ["1. 我们看到了什么？", "2. 位置", "3. 故事与历史背景", "4. 有何特色？", "5. 补充信息", "6. 来源", "最有依据的视觉候选：", "年代未确认", "未注明器物类型"],
+    ja: ["1. 何が見えるでしょうか？", "2. 場所", "3. 歴史と背景", "4. 特徴", "5. 追加情報", "6. 出典", "画像から最も有力な候補：", "時代未確認", "種類未特定"],
   };
   return labels[language] || labels.en;
 }
@@ -4012,7 +4022,7 @@ function unverifiedLocationText(language) {
 }
 
 function formatScannerResult(observation, sources, mode, language, confidenceByField = {}) {
-  const [seeing, location, story, highlights, , , uncertain] = scanOutputLabels(language);
+  const [seeing, location, story, highlights, , , uncertain, periodUnconfirmed, typeUnspecified] = scanOutputLabels(language);
   const identity = String(observation.identity || "").trim();
   const visualCandidateIdentity = identity
     ? ""
@@ -4021,6 +4031,21 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     ? ""
     : String(observation.visualCandidateEvidence || observation.identityEvidence || "").trim();
   const placeConfidence = confidenceByField?.place;
+  const periodConfidence = confidenceByField?.period;
+  const rawObjectType = String(observation.objectType || "").trim();
+  const objectType = /^(artifact|object|other|scene|book_page|site_or_monument|relief_or_inscription)$/iu.test(rawObjectType)
+    ? ""
+    : rawObjectType;
+  const candidatePeriod = meaningfulVisionText(observation.candidatePeriod);
+  const confirmedPeriod = meaningfulVisionText(observation.period);
+  const titlePeriod = identity
+    ? confirmedPeriod && (periodConfidence === "high" || periodConfidence === "medium" || observation.historicalEvidenceConfirmed === true)
+      ? confirmedPeriod
+      : periodUnconfirmed
+    : candidatePeriod || periodUnconfirmed;
+  const identityTitle = mode === "objects"
+    ? [objectType || typeUnspecified, identity || visualCandidateIdentity, titlePeriod].join(" | ")
+    : "";
   const locationParts = placeConfidence === "low" ? [] : [observation.country, observation.city, observation.place, observation.siteLocation]
     .filter((part) => typeof part === "string" && part.trim())
     .map((part) => part.trim());
@@ -4083,16 +4108,17 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     ? `${uncertain}\n${observation.possibilities.join("\n")}`
     : !identity ? uncertain : "";
   const seeingText = identity
-    ? `${identity}${observation.objectType ? " — " + observation.objectType : ""}${observation.printedLabels ? "\n" + observation.printedLabels : ""}`
+    ? `${mode === "objects" ? identityTitle : `${identity}${objectType ? " — " + objectType : ""}`}${observation.printedLabels ? "\n" + observation.printedLabels : ""}`
     : [
         visualCandidateIdentity
-          ? visualCandidateLabel(language, observation.visualCandidateConfidence || observation.confidenceByField?.identity) + visualCandidateIdentity
+          ? visualCandidateLabel(language, observation.visualCandidateConfidence || observation.confidenceByField?.identity) +
+            (mode === "objects" ? identityTitle : visualCandidateIdentity)
           : uncertainty,
         visualCandidateEvidence
           ? visualEvidenceLabel(language) + visualCandidateEvidence
           : "",
-        observation.objectType
-          ? (language === "ar" ? "نوع ظاهر مبدئيًا: " : "Preliminary visible type: ") + observation.objectType
+        objectType && (mode !== "objects" || !identityTitle.startsWith(objectType))
+          ? (language === "ar" ? "نوع ظاهر مبدئيًا: " : "Preliminary visible type: ") + objectType
           : "",
         observation.visualDescription
           ? (language === "ar" ? "الوصف: " : "Description: ") + observation.visualDescription
@@ -5219,12 +5245,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       try {
         let rawVisual = "";
         let visionUsed = "";
-        const antiquitiesPrompt = `أخرج استجابة واحدة فقط بصيغة JSON؛ ضعف الثقة ليس خطأ تقنياً ولا مبرراً للاعتذار. ابدأ بأفضل محاولة لتحديد الهوية قبل الوصف. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أفضل مرشح تدعمه عدة قرائن مرئية مع درجة الثقة والقرائن وما لا يزال غير محسوم. مثال: تمثال نصفي أنثوي بتاج أزرق مسطح ورقبة طويلة = نفرتيتي هي المرشح الأقوى حتى لو كانت الجودة متوسطة؛ اذكر الاسم كاحتمال مدعوم لا كحقيقة كتالوج مؤكدة. قناع ذهبي بوجه جنائزي ونمس مخطط بالأزرق والذهب ولحية ملكية قد يدعم قناع توت عنخ آمون. لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء مرشح بصري مدعوم. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. استخدم الشكل ولوحة الألوان والتكوين في الصور متوسطة الجودة، ولا تتخذ الضغط عذراً للامتناع عن المحاولة. لا تدّعِ متحفاً أو موقعاً أو قصة أو تاريخاً كحقيقة من المظهر وحده؛ أضف هذه المعلومات فقط إذا دعمها مصدر مناسب. تجاهل العلامات المائية والشعارات والإطارات والخلفيات الحديثة مثل RT وCNN.`;
+        const antiquitiesPrompt = `أخرج استجابة واحدة فقط بصيغة JSON؛ ضعف الثقة ليس خطأ تقنياً ولا مبرراً للاعتذار. ابدأ بأفضل مرشح هوية تدعمه عدة سمات مميزة قبل الوصف، ولا تنتظر دقة 100% في التفاصيل. عند ثقة تقارب 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقوى مرشح مدعوم بصياغة احتمالية. مثال: تمثال نصفي بتاج أزرق مسطح وملامح دقيقة ورقبة طويلة يدعم نفرتيتي حتى لو كانت الجودة متوسطة. عنوان النتيجة الذي يرتبه التطبيق يجب أن يكون: [نوع القطعة] | [الاسم أو المرشح التاريخي] | [العصر]. لا تجعل الوصف العام مثل "تمثال لامرأة" العنوان؛ اتركه لتوضيح السمات بعد العنوان. املأ object_type بالنوع المحدد، وcandidate_identity بأفضل اسم تدعمه الصورة، وcandidate_period بالعصر إذا دعمته القرائن أو المعرفة التاريخية الموثوقة؛ اتركه فارغاً إذا لم يتأكد. أخرج JSON بالمفاتيح المطلوبة فقط: image_type، object_type، visual_description، candidate_identity، candidate_period، identity_evidence، possible_identities، visible_text، hieroglyph_signs_visible، search_queries، uncertainties. لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء المرشح. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. لا تدّعِ متحفاً أو موقعاً أو قصة كحقيقة دون مصدر مناسب. تجاهل العلامات المائية والشعارات والإطارات والخلفيات الحديثة مثل RT وCNN.`;
         const hieroglyphPrompt = `أخرج استجابة واحدة فقط بصيغة JSON؛ ضعف الثقة ليس خطأ تقنياً ولا مبرراً للاعتذار. ابدأ بمحاولة تحديد الرمز أو النص أو المشهد قبل الشرح. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقرب قراءة أو هوية تدعمها العلامات والسياق مع درجة الثقة والأدلة وما تعذّر قراءته. افحص الخراطيش الملكية والصيغ المعروفة وكتاب الموتى، وحدد نوع النص واسم الملك عندما تدعم العلامات ذلك. إذا ظهرت عين مميزة في سياق مناسب فاقترح وجات (Wedjat / عين حورس) كأفضل مرشح؛ لا تعتبر أي شكل عين عاماً وجات تلقائياً. لا تعرض قراءة غير مؤكدة كأنها حرفية أو نهائية. استخدم شكل العلامات والألوان والتكوين في الصور المضغوطة ولا تتخذ الجودة عذراً لوصف عام. تجاهل العلامات المائية والشعارات والإطارات والخلفيات الحديثة مثل RT وCNN. أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفاً بصرياً أو ألواناً أو أشكالاً. عند عدم وجود كتابة مقروءة، اترك النص والترجمة الحرفية فارغين، لكن اذكر أفضل تحديد محتمل للرمز أو المشهد في interpretation أو signAnalysis إذا دعمهما الدليل، واشرح ما ينقص القراءة. اذكر المصدر فقط إذا كان موثوقاً وموجوداً فعلاً ضمن المصادر المتاحة؛ وإلا اتركه فارغاً.`;
         const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
         const groundedDescriptionPrompt = mode === "hieroglyphs"
           ? `IDENTITY FIRST: return one JSON answer only; low confidence is not a technical failure. Identify the best-supported text, sign, or historical scene before explanation. Use 80% as an approximate confidence threshold: at or above it, name the identity directly; below it, state the best-supported candidate, confidence, visible evidence, and remaining uncertainty. A distinctive eye in a protective context can support Wedjat / Eye of Horus as the leading candidate, but a generic eye shape alone does not prove it. Check cartouches and known texts; do not state a tentative reading as a certain transcription. Medium image quality is not a reason for a generic answer: use visible signs, shape, color, and composition. Ignore added watermarks, frames, logos, and modern backgrounds. Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe and translate only readable signs; when text is unreadable, leave literal transcription empty but put a supported likely sign or scene in interpretation or signAnalysis.`
-          : `IDENTITY FIRST: return one JSON answer only; low confidence is not a technical failure. Begin with the best-supported specific identity, not a generic visual description. Use 80% as an approximate confidence threshold: at or above it, state the name directly; below it, provide the strongest candidate supported by multiple distinctive visible clues, its confidence and evidence, and qualify it as likely. For example, an image of a feminine bust with a flat blue crown and elongated neck supports Nefertiti as the leading candidate even at medium quality. Do not suppress a supported visual candidate merely because an exact catalog-image match is unavailable. Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","candidate_identity":"the best specific candidate supported by visible clues; leave empty only when no candidate is supportable","identity_evidence":"the visible clues supporting the candidate","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","possible_identities":["up to three alternatives only when genuinely plausible"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. A visual candidate is not proof of the exact photographed object. Do not infer a museum, location, period, or history without reliable supporting evidence. Ignore added watermarks, frames, logos, and modern backgrounds.`;
+          : `IDENTITY FIRST: return one JSON answer only; low confidence is not a technical failure. Use a best-match approach: when multiple distinctive features match a known artifact, name it without waiting for perfect detail; at approximately 80% confidence or higher, state the name directly, and below that present the strongest evidence-supported candidate as likely. The application formats the first result line as object_type | candidate_identity | candidate_period, so never lead with a generic description. For example: a feminine bust with a flat blue crown, refined features, and elongated neck supports "تمثال نصفي | نفرتيتي | الأسرة 18" even at medium image quality; "تمثال لامرأة مجهولة" is wrong when those clues support Nefertiti. Put the general visual description after the identity line. Do not suppress a supported candidate merely because an exact catalog-image match is unavailable. Use candidate_period only when supported; otherwise leave it empty so the app marks the period unconfirmed. Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","object_type":"specific visible artifact type in the requested language, not just artifact","candidate_identity":"best specific historical identity supported by visible clues","candidate_period":"supported period or dynasty, otherwise empty","identity_evidence":"visible clues supporting the candidate","visual_description":"objective description of the visible object, material only if clear, pose, symbols, and condition","possible_identities":["up to three alternatives only when genuinely plausible"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. A visual candidate is not proof of the exact photographed object. Do not infer a museum, location, or history without reliable supporting evidence. Ignore added watermarks, frames, logos, and modern backgrounds.`;
         const prompt = [
           SCANNER_COMMON_SYSTEM,
           mode === "hieroglyphs" ? HIEROGLYPH_SCANNER_SYSTEM : ARTIFACT_SCANNER_SYSTEM,

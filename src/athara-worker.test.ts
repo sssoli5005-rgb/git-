@@ -1551,7 +1551,9 @@ describe("ATHARA Cloudflare Worker", () => {
     const run = vi.fn().mockResolvedValue({
       response: JSON.stringify({
         visual_description: "A sculpted bust with an elongated neck and a blue flat-topped crown",
-        candidate_identity: "Nefertiti bust",
+        object_type: "تمثال نصفي",
+        candidate_identity: "تمثال نفرتيتي",
+        candidate_period: "الأسرة 18",
         identity_evidence: "Blue flat-topped crown, elongated neck, and feminine face",
         possible_identities: ["Nefertiti bust"],
         image_type: "artifact",
@@ -1595,7 +1597,9 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.identificationStatus).toBe("unverified");
       expect(body.resultType).toBe("unverified");
       expect(body.matchedArtifact).toBeUndefined();
-      expect(body.analysis).toContain("Nefertiti bust");
+      expect(body.analysis).toContain("تمثال نصفي | تمثال نفرتيتي | الأسرة 18");
+      expect(body.analysis.indexOf("تمثال نصفي | تمثال نفرتيتي | الأسرة 18"))
+        .toBeLessThan(body.analysis.indexOf("الوصف:"));
       expect(body.analysis).toContain("Blue flat-topped crown");
       expect(body.analysis).toContain("الهوية الأرجح بصريًا");
       expect(body.analysis).not.toContain("لم يتم التحقق من الهوية");
@@ -1621,10 +1625,14 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(prompt).toContain("النوع: تمثال نصفي | الاسم الدقيق: نفرتيتي");
       expect(prompt).toContain("Cap Crown");
       expect(prompt).toContain("لوحة الألوان والتكوين");
+      expect(prompt).toContain("العنوان الصحيح \"تمثال نصفي | نفرتيتي | الأسرة 18\"");
+      expect(prompt).toContain('"object_type"');
+      expect(prompt).toContain('"candidate_period"');
+      expect(prompt).toContain("لا تجعل الوصف العام");
       expect(prompt).toContain("رداً واحداً فقط");
       expect(prompt).toContain("ضعف الثقة ليس فشلاً تقنياً");
-      expect(prompt).toContain("نفرتيتي هي المرشح الأقوى حتى لو كانت الجودة متوسطة");
-      expect(prompt).toContain("identityEvidence");
+      expect(prompt).toContain("فاجعل نفرتيتي أفضل مرشح حتى لو كانت الجودة متوسطة");
+      expect(prompt).toContain("identity_evidence");
       expect(prompt).toContain('"candidate_identity"');
       expect(prompt).toContain('"identity_evidence"');
       expect(prompt).toContain("لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء مرشح بصري مدعوم");
@@ -3521,7 +3529,7 @@ describe("ATHARA Cloudflare Worker", () => {
             const systemPrompt = requestBody.systemInstruction.parts[0].text;
             expect(systemPrompt).toContain("خبير شامل في الآثار المصرية القديمة");
             expect(systemPrompt).toContain("القائمة الشاملة لأنواع القطع الأثرية");
-            expect(systemPrompt).toContain("identityEvidence");
+            expect(systemPrompt).toContain('"identity_evidence"');
             return Response.json({
               candidates: [{ content: { parts: [{ text: JSON.stringify({
                 visualDescription: "Small seated bronze figure",
