@@ -2711,6 +2711,9 @@ describe("ATHARA Cloudflare Worker", () => {
       }),
       { rejectIfBusy: true },
     );
+    const fallbackPrompt = run.mock.calls[1][1].messages[1].content[0].text;
+    expect(fallbackPrompt).toContain("ابدأ بمرشح الهوية المدعوم");
+    expect(fallbackPrompt).not.toContain("ابدأ بالوصف المرئي");
     expect(run).toHaveBeenCalledTimes(2);
   });
 

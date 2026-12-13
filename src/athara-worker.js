@@ -5260,7 +5260,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   content: [
                     { type: "text", text: mode === "hieroglyphs"
                       ? providerSpecificGuidance
-                      : "حلّل الصورة بصريًا وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بالوصف المرئي. اترك identity وpossibilities فارغتين ما لم توجد قرينة بصرية فريدة ومصدر مؤسسي مطابق. لا تخترع هوية أو مكانًا أو قصة." },
+                      : "حلّل الصورة وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بمرشح الهوية المدعوم بقرائن مرئية مميزة (candidate_identity) كمدخل للبحث لا كتأكيد؛ اتركه فارغاً إذا لم تكفِ القرائن. سجّل الأدلة في identity_evidence ثم الوصف الموضوعي في visual_description. لا تخلط بين الشكل العام والهوية، ولا تخترع مكاناً أو قصة أو مصدراً." },
                     { type: "image_url", image_url: { url: imageDataUrl } },
                   ],
                 }],
