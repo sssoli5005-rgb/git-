@@ -73,15 +73,7 @@ describe("TouristHome original homepage layout", () => {
       "data:image/jpeg;base64,dGVzdA==",
     );
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:artifact-test");
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
-      if (requestBody.preview) {
-        return Response.json({
-          ok: true,
-          previewAvailable: true,
-          visualDescription: "A carved stone statue.",
-        });
-      }
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
       return Response.json({
         ok: true,
         analysis: "A first visual observation from the uploaded artifact photo.",
@@ -136,11 +128,11 @@ describe("TouristHome original homepage layout", () => {
 
     expect(await screen.findByRole("img", { name: "الصورة الملتقطة" })).toBeInTheDocument();
     expect(cameraCaptureInput).toHaveValue("");
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(await screen.findByText("تمثال نفتيس")).toBeInTheDocument();
     expect(await screen.findByText("متحف المومياوات، الأقصر")).toBeInTheDocument();
     expect(await screen.findByText("العصر البطلمي")).toBeInTheDocument();
-    const requestBody = JSON.parse(String(fetchMock.mock.calls[1][1]?.body));
+    const requestBody = JSON.parse(String(fetchMock.mock.calls[0][1]?.body));
     expect(requestBody.originalImage).toBe("data:image/jpeg;base64,YXJ0aWZhY3QuanBn");
     expect(requestBody.images).toHaveLength(2);
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
@@ -158,7 +150,7 @@ describe("TouristHome original homepage layout", () => {
       .toBeInTheDocument();
   });
 
-  it("shows a clearly unverified visual preview while the source search continues", async () => {
+  it("sends one scan request and shows only its final technical error", async () => {
     class TestImage {
       naturalWidth = 640;
       naturalHeight = 480;
@@ -180,21 +172,12 @@ describe("TouristHome original homepage layout", () => {
     vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
       "data:image/jpeg;base64,dGVzdA==",
     );
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:quick-preview-test");
-    let resolveFullScan!: (response: Response) => void;
-    const fullScan = new Promise<Response>((resolve) => {
-      resolveFullScan = resolve;
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:single-scan-test");
+    let resolveScan!: (response: Response) => void;
+    const pendingScan = new Promise<Response>((resolve) => {
+      resolveScan = resolve;
     });
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
-      return requestBody.preview
-        ? Response.json({
-            ok: true,
-            previewAvailable: true,
-            visualDescription: "Stone relief with carved figures.",
-          })
-        : fullScan;
-    });
+    const fetchMock = vi.fn(async () => pendingScan);
     vi.stubGlobal("Image", TestImage);
     vi.stubGlobal("fetch", fetchMock);
 
@@ -210,19 +193,17 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "artifact.jpg", { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText("Stone relief with carved figures.")).toBeInTheDocument();
-    expect(screen.queryByText("جاري تحليل الصورة تلقائيًا...")).not.toBeInTheDocument();
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(await screen.findByText("جاري تحليل الصورة تلقائيًا...")).toBeInTheDocument();
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(screen.queryByText(/Stone relief with carved figures/)).not.toBeInTheDocument();
 
-    resolveFullScan(Response.json({
-      ok: true,
-      identificationStatus: "unverified",
-      analysis: "1. ما الذي نراه؟\nالوصف: نقش حجري عليه شخصيتان.\n\n3. القصة والخلفية التاريخية\nقصة غير موثقة.",
-      sources: [],
-    }));
-    expect(await screen.findByText(/نقش حجري عليه شخصيتان/)).toBeInTheDocument();
-    expect(screen.queryByText(/لم أستطع تحديد القطعة من الصورة/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/قصة غير موثقة/)).not.toBeInTheDocument();
+    resolveScan(Response.json(
+      { ok: false, error: "The scanner service returned HTTP 503." },
+      { status: 503 },
+    ));
+    expect(await screen.findByText("The scanner service returned HTTP 503.")).toBeInTheDocument();
+    expect(screen.queryByText(/Stone relief with carved figures/)).not.toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {
@@ -257,50 +238,43 @@ describe("TouristHome original homepage layout", () => {
           model: "test-guide",
         });
       }
-      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
-      return requestBody.preview
-        ? Response.json({
-            ok: true,
-            previewAvailable: true,
-            visualDescription: "A wall with carved signs.",
-          })
-        : Response.json({
-            ok: true,
-            identificationStatus: "probable",
-            hieroglyphsNeedCloseup: true,
-            analysis: [
-              "1. ما الذي نراه؟\nنقش على جدار أثري.",
-              "2. الموقع\nوادي الملوك.",
-              "3. القصة والخلفية التاريخية\nيوثق النقش مشهد تقديم القرابين.",
-              "4. أهم ما يميزها\nعلامات واضحة في أعلى الجدار.",
-            ].join("\n\n"),
-            matchedArtifact: {
-              name: "نقش تجريبي",
-              location: "موقع أثري موثق",
-              url: "https://egymonuments.gov.eg/ar/monuments/example/",
-            },
-            visualDescription: {
-              object_type: "relief_or_inscription",
-              symbols: ["Gardiner G43 (Bird)", "Gardiner M17 (Water ripple)"],
-              visualDescription: "لوحة جدارية مصرية قديمة.",
-              identityEvidence: "لا يمكن قراءة النص بالكامل.",
-              visibleText: "𓇳 𓏏 𓊹",
-              transliteration: "rꜥ t nṯr",
-              translation: "تقديم قربان",
-              visibleText: "𓇳 𓏏 𓊹",
-              transliteration: "rꜥ t nṯr",
-              translation: "تقديم قربان",
-            },
-            sourceStory: "يوثق النقش مشهد تقديم القرابين.",
-            sources: [{
-              title: "Official monuments archive",
-              source: "Official monuments archive",
-              snippet: "يوثق النقش مشهد تقديم القرابين.",
-              url: "https://egymonuments.gov.eg/ar/monuments/example/",
-              trusted: true,
-            }],
-            confidenceByField: { identity: "medium", place: "medium", inscription: "low", translation: "low" },
-          });
+      return Response.json({
+        ok: true,
+        identificationStatus: "probable",
+        hieroglyphsNeedCloseup: true,
+        analysis: [
+          "1. ما الذي نراه؟\nنقش على جدار أثري.",
+          "2. الموقع\nوادي الملوك.",
+          "3. القصة والخلفية التاريخية\nيوثق النقش مشهد تقديم القرابين.",
+          "4. أهم ما يميزها\nعلامات واضحة في أعلى الجدار.",
+        ].join("\n\n"),
+        matchedArtifact: {
+          name: "نقش تجريبي",
+          location: "موقع أثري موثق",
+          url: "https://egymonuments.gov.eg/ar/monuments/example/",
+        },
+        visualDescription: {
+          object_type: "relief_or_inscription",
+          symbols: ["Gardiner G43 (Bird)", "Gardiner M17 (Water ripple)"],
+          visualDescription: "لوحة جدارية مصرية قديمة.",
+          identityEvidence: "لا يمكن قراءة النص بالكامل.",
+          visibleText: "𓇳 𓏏 𓊹",
+          transliteration: "rꜥ t nṯr",
+          translation: "تقديم قربان",
+          visibleText: "𓇳 𓏏 𓊹",
+          transliteration: "rꜥ t nṯr",
+          translation: "تقديم قربان",
+        },
+        sourceStory: "يوثق النقش مشهد تقديم القرابين.",
+        sources: [{
+          title: "Official monuments archive",
+          source: "Official monuments archive",
+          snippet: "يوثق النقش مشهد تقديم القرابين.",
+          url: "https://egymonuments.gov.eg/ar/monuments/example/",
+          trusted: true,
+        }],
+        confidenceByField: { identity: "medium", place: "medium", inscription: "low", translation: "low" },
+      });
     });
     class TestImageData {
       constructor(
@@ -325,8 +299,8 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
     });
 
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
-    expect(JSON.parse(String(fetchMock.mock.calls[1][1]?.body)).mode).toBe("hieroglyphs");
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).mode).toBe("hieroglyphs");
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/guide")).toBe(false);
     expect(await screen.findByText(/الاسم مرجّح؛ يحتاج المطابقة إلى تأكيد بصري مرجعي/))
       .toBeInTheDocument();
@@ -377,27 +351,18 @@ describe("TouristHome original homepage layout", () => {
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:unverified-inscription-test");
     vi.stubGlobal("Image", TestImage);
     vi.stubGlobal("ImageData", TestImageData);
-    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const requestBody = JSON.parse(String(init?.body)) as { preview?: boolean };
-      return requestBody.preview
-        ? Response.json({
-            ok: true,
-            previewAvailable: true,
-            visualDescription: "A broad wall with small carved signs.",
-          })
-        : Response.json({
-            ok: true,
-            identificationStatus: "unverified",
-            hieroglyphsNeedCloseup: true,
-            analysis: [
-              "1. ما الذي نراه؟\nلوحة من مقبرة رمسيس السادس.",
-              "2. الموقع\nوادي الملوك.",
-              "3. القصة والخلفية التاريخية\nيصور المشهد أسرى من النوبة.",
-              "ترجمة النص الظاهر في الصورة: آمون يحمي الملك.",
-            ].join("\n\n"),
-            sources: [],
-          });
-    }));
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      ok: true,
+      identificationStatus: "unverified",
+      hieroglyphsNeedCloseup: true,
+      analysis: [
+        "1. ما الذي نراه؟\nلوحة من مقبرة رمسيس السادس.",
+        "2. الموقع\nوادي الملوك.",
+        "3. القصة والخلفية التاريخية\nيصور المشهد أسرى من النوبة.",
+        "ترجمة النص الظاهر في الصورة: آمون يحمي الملك.",
+      ].join("\n\n"),
+      sources: [],
+    })));
 
     render(
       <LanguageProvider>
@@ -455,6 +420,7 @@ describe("TouristHome original homepage layout", () => {
         possibilities: ["تمثال نفرتيتي"],
         visualDescription: "تمثال أنثوي بتاج أزرق مسطح.",
       },
+      confidenceByField: { identity: "medium" },
       sources: [],
     })));
 
@@ -472,6 +438,9 @@ describe("TouristHome original homepage layout", () => {
 
     expect(await screen.findByText(/تمثال نفرتيتي/)).toBeInTheDocument();
     expect(screen.getByText(/التاج الأزرق المسطح/)).toBeInTheDocument();
+    expect(await screen.findByText(/درجة الثقة التقديرية/)).toHaveTextContent(
+      /التعرّف على القطعة — متوسطة/,
+    );
     expect(screen.queryByText(/وصف بصري فقط، لم يتم التحقق من هوية القطعة/))
       .not.toBeInTheDocument();
     expect(screen.queryByText(/لم نتعرف على القطعة/)).not.toBeInTheDocument();
@@ -556,16 +525,16 @@ describe("TouristHome original homepage layout", () => {
       category: /أدوات وتماثيل/,
       mode: "objects",
       fileName: "statue.jpg",
-      preview: "تمثال ذهبي بغطاء رأس وجلسة مستقيمة.",
+      resultText: "تمثال ذهبي بغطاء رأس وجلسة مستقيمة.",
     },
     {
       label: "معبَد أو موقع",
       category: /أدوات وتماثيل/,
       mode: "objects",
       fileName: "temple.jpg",
-      preview: "واجهة معبد حجرية بأعمدة ومسار دخول.",
+      resultText: "واجهة معبد حجرية بأعمدة ومسار دخول.",
     },
-  ])("renders a fast $label preview and avoids timeout text", async ({ category, mode, fileName, preview }) => {
+  ])("renders completed $label analysis without timeout text", async ({ category, mode, fileName, resultText }) => {
     class TestImage {
       naturalWidth = 640;
       naturalHeight = 480;
@@ -587,18 +556,14 @@ describe("TouristHome original homepage layout", () => {
       "data:image/jpeg;base64,dGVzdA==",
     );
     vi.stubGlobal("Image", TestImage);
-    vi.stubGlobal("fetch", vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
-      const body = JSON.parse(String(init?.body));
-      return body.preview
-        ? Response.json({ ok: true, previewAvailable: true, visualDescription: preview })
-        : Response.json({
-            ok: true,
-            identificationStatus: "unverified",
-            analysis: preview,
-            visualDescription: preview,
-            sources: [],
-          });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
+      ok: true,
+      identificationStatus: "unverified",
+      analysis: resultText,
+      visualDescription: resultText,
+      sources: [],
     }));
+    vi.stubGlobal("fetch", fetchMock);
 
     render(
       <LanguageProvider>
@@ -612,7 +577,9 @@ describe("TouristHome original homepage layout", () => {
       target: { files: [new File(["photo"], fileName, { type: "image/jpeg" })] },
     });
 
-    expect(await screen.findByText(preview)).toBeInTheDocument();
+    expect(await screen.findByText(resultText)).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(JSON.parse(String(fetchMock.mock.calls[0][1]?.body)).mode).toBe(mode);
     expect(screen.queryByText(/أخد وقت أطول|longer than 5 minutes|تجاوزت/i)).not.toBeInTheDocument();
   });
 });

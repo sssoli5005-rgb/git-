@@ -1599,6 +1599,7 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.analysis).toContain("Blue flat-topped crown");
       expect(body.analysis).toContain("الهوية الأرجح بصريًا");
       expect(body.analysis).not.toContain("لم يتم التحقق من الهوية");
+      expect(body.analysis).not.toContain("تعذر تحليلها");
       expect(body.visualHypotheses).toContain("Nefertiti bust");
       expect(
         fetchMock.mock.calls.some(([input]) =>
@@ -1620,6 +1621,9 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(prompt).toContain("النوع: تمثال نصفي | الاسم الدقيق: نفرتيتي");
       expect(prompt).toContain("Cap Crown");
       expect(prompt).toContain("لوحة الألوان والتكوين");
+      expect(prompt).toContain("رداً واحداً فقط");
+      expect(prompt).toContain("ضعف الثقة ليس فشلاً تقنياً");
+      expect(prompt).toContain("نفرتيتي هي المرشح الأقوى حتى لو كانت الجودة متوسطة");
       expect(prompt).toContain("identityEvidence");
       expect(prompt).toContain('"candidate_identity"');
       expect(prompt).toContain('"identity_evidence"');
@@ -2272,6 +2276,8 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
     expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة والهيروغليفية");
     expect(run.mock.calls[0][1].question).toContain("محاولة الهوية أولاً");
+    expect(run.mock.calls[0][1].question).toContain("رداً واحداً فقط");
+    expect(run.mock.calls[0][1].question).toContain("ضعف الثقة ليس فشلاً تقنياً");
     expect(run.mock.calls[0][1].question).toContain("خرطوش ملكي");
     expect(run.mock.calls[0][1].question).toContain("كتاب الموتى");
     expect(run.mock.calls[0][1].question).toContain("با (Ba)");

@@ -224,8 +224,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [captured, setCaptured] = useState<string | null>(null);
   const [capturedImages, setCapturedImages] = useState<string[]>([]);
   const [scanResult, setScanResult] = useState<string | null>(null);
-  const [scanPreview, setScanPreview] = useState<string | null>(null);
-  const [scanPreviewUnavailable, setScanPreviewUnavailable] = useState(false);
   const [scanConfidence, setScanConfidence] = useState<ScanConfidence | null>(null);
   const [scanSources, setScanSources] = useState<
     Array<{ title: string; url: string; snippet?: string; source: string; trusted?: boolean }>
@@ -241,6 +239,20 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
   const [openInfo, setOpenInfo] = useState<"about" | "how" | null>(null);
   const cameraCaptureInputRef = useRef<HTMLInputElement>(null);
   const scanFeedbackRef = useRef<HTMLDivElement>(null);
+  const identificationConfidenceKey = scanMode === "hieroglyphs" ? "inscription" : "identity";
+  const identificationConfidence = scanConfidence?.[identificationConfidenceKey];
+  const identificationConfidenceLabel =
+    identificationConfidence === "high"
+      ? scanCopy.confidenceHigh
+      : identificationConfidence === "medium"
+        ? scanCopy.confidenceMedium
+        : identificationConfidence === "low"
+          ? scanCopy.confidenceLow
+          : scanCopy.confidenceUnavailable;
+  const identificationConfidenceField =
+    scanMode === "hieroglyphs"
+      ? scanCopy.confidenceInscription
+      : scanCopy.confidenceIdentity;
 
   useEffect(() => {
     if (!scannerOpen || !capturedImages.length) {
@@ -249,15 +261,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     }
     let cancelled = false;
     const controller = new AbortController();
-    const previewController = new AbortController();
     let timedOut = false;
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
     }, 60000);
     setScanResult(null);
-    setScanPreview(null);
-    setScanPreviewUnavailable(false);
     setScanConfidence(null);
     setScanSources([]);
     setScanWikipediaAvailable(null);
@@ -370,51 +379,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             language: lang,
             mode: scanMode,
           };
-          let previewTimedOut = false;
-          const previewTimeout = window.setTimeout(() => {
-            previewTimedOut = true;
-            previewController.abort();
-          }, 2000);
-          try {
-            const previewResponse = await fetch("/api/scan", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ ...scanRequestBody, preview: true }),
-              signal: previewController.signal,
-            });
-            const previewData = await previewResponse.json().catch(() => null) as {
-              previewAvailable?: boolean;
-              visualDescription?: string;
-            } | null;
-            if (
-              previewResponse.ok &&
-              previewData?.previewAvailable === true &&
-              previewData.visualDescription?.trim()
-            ) {
-              if (!cancelled) {
-                setScanPreview(previewData.visualDescription.trim());
-                setScanPreviewUnavailable(false);
-                setScanResult(previewData.visualDescription.trim());
-                setIsAnalyzing(false);
-              }
-            } else if (!cancelled) {
-              setScanPreviewUnavailable(true);
-            }
-          } catch (error) {
-            if (!cancelled) {
-              setScanPreviewUnavailable(true);
-              if (
-                !previewTimedOut &&
-                !(error instanceof DOMException && error.name === "AbortError")
-              ) {
-                console.warn("[Image scanner] Quick preview request failed", {
-                  reason: error instanceof Error ? error.message : "unknown",
-                });
-              }
-            }
-          } finally {
-            window.clearTimeout(previewTimeout);
-          }
           if (cancelled) return;
           const response = await fetch("/api/scan", {
             method: "POST",
@@ -789,14 +753,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               analysis.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean),
             )];
             setScanResult(uniqueParagraphs.join("\n\n"));
-            setScanPreview(null);
-            setScanPreviewUnavailable(false);
             setScanSources(
               Array.isArray(data.sources)
                 ? data.sources.filter((source) => source.trusted === true)
                 : [],
             );
-            setScanConfidence(data.confidenceByField ?? null);
+            setScanConfidence(providerUnavailable ? null : data.confidenceByField ?? null);
             setScanWikipediaAvailable(data.wikipediaAvailable ?? null);
             setVisionConsentRequired(data.licenseAgreementRequired === true);
             setVisionConsentChecked(false);
@@ -804,11 +766,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           }
         } catch (error) {
           if (!cancelled) {
+            setScanResult(null);
+            setScanSources([]);
+            setScanConfidence(null);
+            setScanWikipediaAvailable(null);
             if (timedOut) {
-              setScanError("");
-              setScanResult(null);
-              setScanPreviewUnavailable(false);
-              setIsAnalyzing(false);
+              setScanError(scanCopy.analysisRequestFailed);
             } else if (!(error instanceof DOMException && error.name === "AbortError")) {
               setScanError(
                 error instanceof Error ? error.message : "حصلت مشكلة أثناء تحليل الصورة.",
@@ -827,7 +790,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
       window.clearTimeout(timer);
       window.clearTimeout(requestTimeout);
       controller.abort();
-      previewController.abort();
     };
   }, [scannerOpen, captured, capturedImages, scanMode, lang, scanAttempt, resultCopy, scanCopy]);
 
@@ -861,8 +823,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
 
       setVisionConsentRequired(false);
       setScanResult(null);
-      setScanPreview(null);
-      setScanPreviewUnavailable(false);
       setScanSources([]);
       setScanError(null);
       setScanAttempt((current) => current + 1);
@@ -903,8 +863,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setCaptured(null);
     setCapturedImages([]);
     setScanResult(null);
-    setScanPreview(null);
-    setScanPreviewUnavailable(false);
     setScanSources([]);
     setScanError(null);
     setIsAnalyzing(false);
@@ -967,8 +925,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     setScannerOpen(false);
     setCaptured(null);
     setCapturedImages([]);
-    setScanPreview(null);
-    setScanPreviewUnavailable(false);
   };
 
   const categories = [
@@ -1185,8 +1141,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   setCaptured(null);
                   setCapturedImages([]);
                   setScanResult(null);
-                  setScanPreview(null);
-                  setScanPreviewUnavailable(false);
                   setScanSources([]);
                   setScanError(null);
                   setScannerOpen(true);
@@ -1316,6 +1270,11 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                       );
                     })}
                   </div>
+                  {scanConfidence && (
+                    <p className="mt-3 text-xs leading-5 opacity-80">
+                      {scanCopy.confidenceTitle}: {identificationConfidenceField} — {identificationConfidenceLabel}
+                    </p>
+                  )}
                   {visionConsentRequired && (
                     <div className="mt-4 space-y-3 border-t border-current/20 pt-4">
                       <h3 className="font-bold">{scanCopy.licenseTitle}</h3>
@@ -1432,8 +1391,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                     setCaptured(null);
                     setCapturedImages([]);
                     setScanResult(null);
-                    setScanPreview(null);
-                    setScanPreviewUnavailable(false);
                     setScanError(null);
                   }}
                 >
