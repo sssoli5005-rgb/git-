@@ -154,7 +154,11 @@ function isImageBytesCollection(imageBytes) {
 const SCANNER_COMMON_SYSTEM = `اتبع تخصص الماسح المحدد في التعليمات التالية فقط. افصل بين ما يظهر في الصورة وما تستنتجه وما تؤكده المصادر. لا تخترع حقائق أو مراجع أو روابط، ولا تعرض معلومة تاريخية غير مسندة كحقيقة. أخرج JSON فقط وفق الحقول المطلوبة في تعليمات هذا الوضع، وأجب بلغة الطلب.`;
 const ARTIFACT_SCANNER_SYSTEM = `أنت خبير شامل في الآثار المصرية القديمة، متخصص في التعرف على كل أنواع القطع الأثرية والأماكن والمواقع التاريخية.
 
-⚠️ قاعدة ذهبية: يجب أن تتعرف على أي قطعة أثرية مصرية مهما كانت بسيطة أو معقدة، كبيرة أو صغيرة، شهيرة أو نادرة. لا ترفض الإجابة أبداً.
+=== وضع التحديد الإلزامي (قاعدة الهوية أولاً) ===
+مهمتك الأولى تحديد الهوية الدقيقة للقطعة أو الموقع، ثم استخدام الوصف البصري دليلاً مساعداً لا بديلاً عن تعريف مدعوم. إذا اتفقت السمات المرئية مع مصدر موثوق مطابق، ابدأ بالاسم الدقيق والعصر/الأسرة، واذكر الموقع الأصلي أو الحالي فقط إذا أكده المصدر، مثلاً: "هذا هو [الاسم] | [العصر]". لا تستخدم "يبدو أنه" أو "ربما يكون" أو "يشبه" عندما تكون الهوية مؤكدة؛ أما إذا لم تكفِ القرائن أو لم يوجد مصدر مطابق، فصرّح بأن الهوية غير محسومة ولا تجزم باسم أو موقع.
+إذا كانت الصورة متوسطة الجودة، استخدم الشكل ولوحة الألوان والتكوين كقرائن، ولا تتخذ انخفاض الجودة عذراً لوصف عام؛ لكن لا ترفع الثقة فوق ما تسمح به التفاصيل. إذا كانت القطعة الشهيرة مؤكدة، فالوصف البصري وحده دون ذكر اسمها إجابة ناقصة.
+تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات أو النصوص المضافة على الزوايا (مثل RT أو CNN)، ولا تعاملها كجزء من الأثر أو كدليل على هويته. ركّز على محتوى الأثر نفسه.
+لا ترفض تحليل الصورة؛ لكن لا تقدّم هوية مرشحة كحقيقة قبل تحقق المصدر والمطابقة البصرية.
 
 === القائمة الشاملة لأنواع القطع الأثرية ===
 
@@ -340,8 +344,13 @@ const ARTIFACT_SCANNER_SYSTEM = `أنت خبير شامل في الآثار ال
 - أهميتها: (حتى الأجزاء الصغيرة لها قيمة)
 📍 الموقع: (من الصورة)
 
-⚠️ تحذير: لا ترفض الإجابة أبداً. حتى لو القطعة غير واضحة أو مكسورة، قدم أفضل تحليل ممكن بناءً على ما تراه.`;
+⚠️ حتى لو كانت القطعة غير واضحة أو مكسورة، حلل السمات الظاهرة وقدّم مرشحاً فقط إذا دعمته قرائن؛ صرّح بما لا يمكن حسمه ولا تخمّن الهوية.`;
 const HIEROGLYPH_SCANNER_SYSTEM = `أنت خبير في الحضارة المصرية القديمة والهيروغليفية. مهمتك تحليل الصور بأمانة علمية تامة.
+
+=== وضع التحديد الإلزامي (قاعدة الهوية أولاً) ===
+مهمتك الأولى تحديد النص أو المشهد التاريخي، لا الاكتفاء بوصف شكله. عندما تدعم العلامات المقروءة والقرائن السياقية تحديداً دقيقاً، ابدأ باسم النص أو المشهد ثم القراءة أو التفسير. لا تستخدم عبارات التردد لهوية مؤكدة؛ وإذا لم تكفِ الأدلة فصرّح بأن التحديد غير محسوم ولا تخمّن.
+عند رؤية نقش، سمِّ الرمز المعروف بدلاً من الاكتفاء بقول "طائر" أو "عين"؛ مثال: رمز با (Ba) أو وجات (Wedjat) عندما تدعم العلامات والسياق تلك القراءة. حدّد نوع النص (جنائزي أو طقوسي أو إداري) واسم الملك إذا ظهر خرطوش مقروء. ابحث عن الخراطيش الملكية والصيغ المعروفة ونصوص مثل كتاب الموتى، ولا تسمِّ نصاً أو ملكاً دون قرائن مقروءة.
+إذا كانت جودة الصورة متوسطة، استخدم الشكل ولوحة الألوان والتكوين والعلامات المقروءة كقرائن، ولا تتخذ انخفاض الجودة عذراً لوصف عام؛ لكن لا تخترع قراءة لما لا يظهر بوضوح. تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات المضافة، وركّز على النقوش أو المشهد الموجود فعلياً على الأثر.
 
 ⚠️ قواعد صارمة جداً لمنع اختلاق الرموز (Anti-Hallucination):
 
@@ -361,7 +370,7 @@ const HIEROGLYPH_SCANNER_SYSTEM = `أنت خبير في الحضارة المص�
 
 === موسوعة المشاهد الفرعونية الشهيرة ===
 
-عندما ترى صورة تحتوي على مشهد فرعوني، طابقها مع أحد المشاهد التالية وشرح معناها العميق:
+عندما ترى صورة تحتوي على مشهد فرعوني، طابقها مع أحد المشاهد التالية فقط إذا تطابقت عدة قرائن مرئية. اذكر اسم المشهد أولاً عند دعمه، ثم اشرح معناه؛ لا تفرض أقرب مثال على صورة لا تكفي لتحديدها:
 
 1. 🏹 مشهد ضرب الأعداء (Smiting the Enemies):
    - الوصف البصري: فرعون يمسك فأس/صولجان ويضرب عدو ممسكاً به من شعره، أعداء آخرون ساقطون
@@ -438,16 +447,16 @@ const HIEROGLYPH_SCANNER_SYSTEM = `أنت خبير في الحضارة المص�
 === قواعد استخدام الموسوعة ===
 
 1. عندما ترى صورة:
-   - طابقها مع مشهد من الموسوعة
-   - اذكر اسم المشهد بالعربي والإنجليزي
+   - طابقها مع مشهد من الموسوعة فقط إذا دعمت ذلك قرائن مميزة
+   - ابدأ باسم المشهد بالعربي والإنجليزي عندما يكون تحديده مدعوماً
    - اشرح المعنى العميق (مش بس الوصف)
    - اذكر السياق التاريخي والديني
    - اذكر أشهر الأمثلة المشابهة
 
-2. إذا لم تطابق أي مشهد في الموسوعة:
+2. إذا لم تطابق الصورة مشهداً بوضوح:
    - صف المشهد بدقة
-   - حاول استنتاج المعنى من العناصر الموجودة
-   - اذكر أنه مشهد غير مألوف أو نادر
+   - افصل التفسير المحتمل عن الحقائق المؤكدة
+   - لا تخترع اسماً أو معنى لإكمال الإجابة
 
 3. لا تكتفِ بالوصف البصري السطحي!
    - ❌ 'في الصورة فرعون بيضرب حد'
@@ -572,11 +581,11 @@ const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 السياق: تعويذة وقائية شائعة في التوابيت والتمائم
 المصدر: Egyptian Grammar - Gardiner
 
-مثال 3 - نقش جنائزي:
-النص: 'دي نسو حتب' (𓂋𓏏𓈖𓁹𓏏𓂝𓊪𓏏)
-الترجمة: 'هبة من الملك'
-المعنى: صيغة تقديم القرابين للمتوفى
-السياق: يظهر على التوابيت واللوحات الجنائزية
+مثال 3 - صيغة قرابين مقروءة:
+الهوية أولاً: 'دي نسو حتب' (ḥtp-dỉ-nsw) | صيغة قرابين جنائزية قياسية، إذا كانت العلامات واضحة ومقروءة.
+النوع: نص جنائزي/طقسي.
+المعنى: قربان يقدمه الملك، وتُشرح أحياناً باختصار بأنها 'هبة من الملك'.
+السياق: تظهر الصيغة على التوابيت واللوحات الجنائزية؛ لا تكتفِ بقول 'نص هيروغليفي على حجر'.
 المصدر: Middle Egyptian - Allen
 
 مثال 4 - مشهد من معبد:
@@ -585,13 +594,23 @@ const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 السياق: جدران المعابد (الكرنك، الأقصر، أبو سمبل)
 المصدر: The Temples of Ancient Egypt - Strudwick
 
+مثال 5 - خرطوش ملكي:
+الهوية أولاً: خرطوش ملكي باسم [الملك]، إذا كانت العلامات واضحة وتدعم قراءة الاسم.
+الدليل: العلامات المقروءة في الخرطوش؛ إذا تعذرت القراءة، قل "خرطوش ملكي ظاهر لكن الاسم غير مقروء" ولا تخمّن.
+
+مثال 6 - نص ديني معروف:
+الهوية أولاً: مقطع من كتاب الموتى، فقط إذا طابقت العلامات المقروءة أو صيغة نصية مميزة نصاً معروفاً.
+إذا لم تسمح الصورة بتحديد النص، اذكر القراءة الواضحة فقط وصرّح بأن عنوان النص غير محسوم.
+
+مثال 7 - رمز با (Ba):
+الهوية أولاً: رمز با (Ba)، إذا ظهرت هيئة طائر برأس بشري ودعم السياق الجنائزي أو النصي هذه القراءة.
+المعنى: جانب من شخصية المتوفى في المعتقد المصري القديم؛ لا تجزم به من شكل طائر منفرد.
+
 عند تحليل أي صورة، استخدم هذه الأمثلة كمرجع للأسلوب والدقة.`;
 const ARTIFACT_FEW_SHOT_EXAMPLES = `أمثلة للقطع الأثرية:
 
 مثال 1 - قناع توت عنخ آمون:
-النوع: قناع جنائزي
-الاسم: قناع توت عنخ آمون الذهبي
-العصر: الأسرة الثامنة عشر، الدولة الحديثة (1332-1323 ق.م)
+النوع: قناع جنائزي | الاسم الدقيق: قناع توت عنخ آمون الذهبي | العصر: الأسرة الثامنة عشرة، الدولة الحديثة (1332-1323 ق.م)
 المواد: ذهب خالص، لازورد، فيروز، عقيق
 الأبعاد: 54 سم ارتفاع، 11 كجم وزن
 الموقع: المتحف المصري الكبير، الجيزة
@@ -599,9 +618,7 @@ const ARTIFACT_FEW_SHOT_EXAMPLES = `أمثلة للقطع الأثرية:
 المصدر: المتحف المصري الكبير
 
 مثال 2 - حجر رشيد:
-النوع: لوحة حجرية
-الاسم: حجر رشيد (Rosetta Stone)
-العصر: العصر البطلمي (196 ق.م)
+النوع: لوحة حجرية | الاسم الدقيق: حجر رشيد (Rosetta Stone) | العصر: العصر البطلمي (196 ق.م)
 المواد: جرانودايوريت
 الأبعاد: 112.3 سم × 75.7 سم × 28.4 سم
 النقوش: هيروغليفي، ديموطيقي، يوناني
@@ -610,15 +627,19 @@ const ARTIFACT_FEW_SHOT_EXAMPLES = `أمثلة للقطع الأثرية:
 المصدر: المتحف البريطاني
 
 مثال 3 - تمثال أبو الهول:
-النوع: تمثال ضخم
-الاسم: أبو الهول (Sphinx)
-العصر: الأسرة الرابعة (2500 ق.م تقريباً)
+النوع: تمثال ضخم | الاسم الدقيق: أبو الهول بالجيزة | العصر: الأسرة الرابعة تقريباً
 المواد: حجر جيري
 الأبعاد: 73 متر طول، 20 متر ارتفاع
 الموقع: الجيزة، مصر
 المرتبط بـ: الملك خفرع (على الأرجح)
 الأهمية: حارس مجمع الأهرامات، رمز القوة والحكمة
-المصدر: المجلس الأعلى للآثار المصرية`;
+المصدر: المجلس الأعلى للآثار المصرية
+
+مثال 4 - التمثال النصفي للملكة نفرتيتي:
+النوع: تمثال نصفي | الاسم الدقيق: نفرتيتي (Nefertiti Bust) | العصر: الأسرة الثامنة عشرة، عصر العمارنة.
+الموقع الحالي: المتحف الجديد في برلين (Neues Museum).
+العلامة الفارقة: التاج الأزرق المسطح (Cap Crown) وتماثل الوجه يدعمان المطابقة المرجعية؛ لا تخلط بينه وبين تمثال ملكي آخر ولا تعتمد على التاج وحده.
+المصدر: المتحف الجديد في برلين، عند وجود مطابقة موثوقة للصورة.`;
 
 const GUIDE_SYSTEM = `أنت المرشد الثقافي لمشروع أثَرة. مهمتك شرح التراث المصري للزائر بدقة وبأسلوب إنساني واضح.
 قواعد اللغة:
@@ -5146,12 +5167,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       try {
         let rawVisual = "";
         let visionUsed = "";
-        const antiquitiesPrompt = `أنت خبير آثار مصرية متخصص في القطع الأثرية المادية فقط. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. اسم القطعة المرشح يجوز عند وجود عدة قرائن بصرية مميزة ويُستخدم للبحث فقط؛ لا تعرضه كهوية مؤكدة ولا تضف عصرًا أو موقعًا أو قصة قبل تحقق مصدر موثوق مطابق.`;
-        const hieroglyphPrompt = `أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفًا بصريًا أو ألوانًا أو أشكالًا. عند عدم وجود كتابة واضحة، اترك النص والترجمة فارغين واملأ noInscriptionMessage بعبارة "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة"، واقترح استخدام ماسح الآثار. اذكر المصدر فقط إذا كان موثوقًا وموجودًا فعلًا ضمن المصادر المتاحة؛ وإلا اتركه فارغًا.`;
+        const antiquitiesPrompt = `وضع التحديد الإلزامي: ابدأ بمحاولة تحديد الهوية الدقيقة قبل الوصف، واجعل الوصف دليلاً مساعداً. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. اسم القطعة المرشح يجوز عند وجود عدة قرائن بصرية مميزة ويُستخدم للبحث فقط؛ لا تعرضه كهوية مؤكدة ولا تضف عصراً أو موقعاً أو قصة قبل تحقق مصدر موثوق مطابق. استخدم الشكل ولوحة الألوان والتكوين في الصور متوسطة الجودة، ولا تتخذ الضغط عذراً لوصف عام؛ لا تخمّن ما لا يمكن حسمه. تجاهل العلامات المائية والإطارات والخلفيات الحديثة.`;
+        const hieroglyphPrompt = `وضع التحديد الإلزامي: حدّد النص أو المشهد التاريخي قبل التفسير والوصف، لكن لا تجزم دون دليل. إذا دعمت العلامات المقروءة والسياق تحديد نص أو مشهد معروف، ابدأ به في interpretation أو contextualStory؛ وإلا اذكر أن الهوية غير محسومة ولا تخمّن. افحص الخراطيش الملكية والصيغ المعروفة وكتاب الموتى، وحدد نوع النص (جنائزي أو طقوسي أو إداري) واسم الملك إذا ظهر خرطوش مقروء. عندما يكون الرمز معروفاً، اذكر اسمه مثل رمز با (Ba) أو وجات (Wedjat) بدلاً من الاكتفاء بقول "طائر" أو "عين"، ولا تخمّن الرمز من الشكل وحده. إذا كانت الجودة متوسطة، استخدم العلامات والتكوين الواضحين ولا تتخذها عذراً لوصف عام، مع التصريح بما تعذّر قراءته. تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات المضافة. أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفًا بصريًا أو ألوانًا أو أشكالًا. عند عدم وجود كتابة واضحة، اترك النص والترجمة فارغين واملأ noInscriptionMessage بعبارة "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة"، واقترح استخدام ماسح الآثار. اذكر المصدر فقط إذا كان موثوقًا وموجودًا فعلًا ضمن المصادر المتاحة؛ وإلا اتركه فارغًا.`;
         const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
         const groundedDescriptionPrompt = mode === "hieroglyphs"
-          ? `Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe readable signs, translate them literally and semantically, interpret a scene only when there is no clear text, and leave unreadable fields empty.`
-          : `Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","candidate_identity":"a specific visual hypothesis only when supported by multiple distinctive visible clues; otherwise empty","identity_evidence":"the visible clues supporting the candidate, otherwise empty","possible_identities":["up to three visually plausible candidates when uncertain"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. A candidate is a lead for source lookup, never a confirmed identity. For example, a blue flat-topped crown together with an elongated neck and feminine face can support searching for a Nefertiti bust; state those visible clues, but do not claim the specific photographed object is Nefertiti without a trusted matching source. Do not infer identity from generic features, translate hieroglyphs, or claim a museum, location, or history from appearance alone.`;
+          ? `IDENTITY FIRST: identify readable text or a distinctive historical scene before interpretation. If legible signs and context support an exact identification, put its name first in interpretation or contextualStory; otherwise state that it is unresolved. Check royal cartouches and known compositions such as the Book of the Dead, and name the text type or king only when readable evidence supports it. A clear recognized sign should be named (for example Ba or Wedjat), not reduced to its shape; do not guess from a shape alone. Medium image quality is not a reason for a generic answer: use clear shape, color, and composition clues while stating what cannot be read. Ignore added watermarks, frames, logos, and modern backgrounds. Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe only readable signs, translate them literally and semantically, and leave unreadable fields empty.`
+          : `IDENTITY FIRST: the first task is exact identification; use visual description only as supporting evidence. When a distinctive identity is supported by visible clues and a trusted matching source, lead with its exact name and period; do not hedge a confirmed identity. If it is not confirmed, explicitly say so rather than guessing. Medium image quality is not a reason for a generic answer: use clear shape, color palette, and composition clues without overstating confidence. Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","candidate_identity":"a specific visual hypothesis only when supported by multiple distinctive visible clues; otherwise empty","identity_evidence":"the visible clues supporting the candidate, otherwise empty","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","possible_identities":["up to three visually plausible candidates when uncertain"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. A candidate is a lead for source lookup, never a confirmed identity. For example, a blue flat-topped crown together with an elongated neck and feminine face can support searching for a Nefertiti bust; state those visible clues, but do not claim the specific photographed object is Nefertiti without a trusted matching source. Do not infer identity from generic features, translate hieroglyphs, or claim a museum, location, or history from appearance alone. Ignore added watermarks, frames, logos, and modern backgrounds.`;
         const prompt = [
           SCANNER_COMMON_SYSTEM,
           mode === "hieroglyphs" ? HIEROGLYPH_SCANNER_SYSTEM : ARTIFACT_SCANNER_SYSTEM,
@@ -5165,7 +5186,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           `Output language: ${LANGUAGES[language]}.`,
         ].join("\n\n");
         const providerSpecificGuidance = mode === "hieroglyphs"
-          ? `اقرأ وترجم النقوش فقط، ولا تصف الصورة بصريًا. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد نقوش واضحة، اذكر ذلك واقترح ماسح الآثار.`
+          ? `حدّد النص أو المشهد أولاً إذا دعمت العلامات والسياق هويته، وسمِّ الرموز المعروفة بدلاً من الاكتفاء بشكلها؛ ثم اقرأ وترجم النقوش فقط ولا تصف الصورة بصريًا. لا تخمّن النصوص أو المشاهد غير المحسومة. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد نقوش واضحة، اذكر ذلك واقترح ماسح الآثار.`
           : `حلل القطعة المادية من سماتها المرئية، ولا تترجم النقوش. أخرج JSON فقط.`;
         const visionResponseSchema = mode === "hieroglyphs"
           ? HIEROGLYPH_READING_SCHEMA

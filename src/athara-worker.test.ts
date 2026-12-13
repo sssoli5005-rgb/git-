@@ -1600,12 +1600,20 @@ describe("ATHARA Cloudflare Worker", () => {
         ),
       ).toBe(true);
       expect(prompt).toContain("خبير شامل في الآثار المصرية القديمة");
+      expect(prompt).toContain("قاعدة الهوية أولاً");
+      expect(prompt).toContain("إذا اتفقت السمات المرئية");
       expect(prompt).toContain("القائمة الشاملة لأنواع القطع الأثرية");
       expect(prompt).toContain("الأدوات والأسلحة");
       expect(prompt).toContain("أمثلة للقطع الأثرية");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
       expect(prompt).toContain("حجر رشيد");
       expect(prompt).toContain("تمثال أبو الهول");
+      expect(prompt).toContain("التمثال النصفي للملكة نفرتيتي");
+      expect(prompt).toContain("التاج الأزرق المسطح");
+      expect(prompt).toContain("العلامات المائية");
+      expect(prompt).toContain("النوع: تمثال نصفي | الاسم الدقيق: نفرتيتي");
+      expect(prompt).toContain("Cap Crown");
+      expect(prompt).toContain("لوحة الألوان والتكوين");
       expect(prompt).toContain("identityEvidence");
       expect(prompt).toContain('"candidate_identity"');
       expect(prompt).toContain('"identity_evidence"');
@@ -2259,6 +2267,14 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
     expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة والهيروغليفية");
+    expect(run.mock.calls[0][1].question).toContain("قاعدة الهوية أولاً");
+    expect(run.mock.calls[0][1].question).toContain("خرطوش ملكي");
+    expect(run.mock.calls[0][1].question).toContain("كتاب الموتى");
+    expect(run.mock.calls[0][1].question).toContain("با (Ba)");
+    expect(run.mock.calls[0][1].question).toContain("وجات (Wedjat)");
+    expect(run.mock.calls[0][1].question).toContain("دي نسو حتب");
+    expect(run.mock.calls[0][1].question).toContain("نوع النص");
+    expect(run.mock.calls[0][1].question).toContain("العلامات المائية");
     expect(run.mock.calls[0][1].question).toContain("ممنوع منعاً باتاً كتابة رموز هيروغليفية Unicode");
     expect(run.mock.calls[0][1].question).toContain("إذا كانت الصورة واسعة (جدارية كاملة) والنقوش صغيرة");
     expect(run.mock.calls[0][1].question).toContain("لا تكتب أي رموز Unicode");
@@ -4079,7 +4095,7 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(run.mock.calls[0][1].question).toContain("أمثلة توضيحية للتحليل");
       expect(run.mock.calls[0][1].question).toContain("رمز عنخ");
       expect(run.mock.calls[0][1].question).toContain("عين حورس");
-      expect(run.mock.calls[0][1].question).toContain("نقش جنائزي");
+      expect(run.mock.calls[0][1].question).toContain("صيغة قرابين مقروءة");
       expect(run.mock.calls[0][1].question).toContain("مشهد من معبد");
       expect(run.mock.calls[0][1].question).not.toContain("Tutankhamun");
       expect(body.analysis).toContain("هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة");
