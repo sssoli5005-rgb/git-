@@ -395,7 +395,7 @@ function expectUnverifiedScan(body: {
   confidenceByField?: Record<string, string>;
 }) {
   expect(body.resultType).toBe("unverified");
-  expect(body.analysis).toMatch(/أقرب سمات مرئية|اسم محتمل غير مؤكد/);
+  expect(body.analysis).toMatch(/أقرب سمات مرئية|اسم محتمل غير مؤكد|أقرب احتمال تدعمه الصورة|الهوية الأرجح بصريًا/);
   expect(body.confidenceByField).toMatchObject({
     identity: "low",
     place: "low",
@@ -1555,6 +1555,8 @@ describe("ATHARA Cloudflare Worker", () => {
         identity_evidence: "Blue flat-topped crown, elongated neck, and feminine face",
         possible_identities: ["Nefertiti bust"],
         image_type: "artifact",
+        confidence: 0.85,
+        confidenceByField: { identity: 0.85 },
       }),
     });
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
@@ -1593,15 +1595,19 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.identificationStatus).toBe("unverified");
       expect(body.resultType).toBe("unverified");
       expect(body.matchedArtifact).toBeUndefined();
-      expect(body.analysis).not.toContain("Nefertiti");
+      expect(body.analysis).toContain("Nefertiti bust");
+      expect(body.analysis).toContain("Blue flat-topped crown");
+      expect(body.analysis).toContain("الهوية الأرجح بصريًا");
+      expect(body.analysis).not.toContain("لم يتم التحقق من الهوية");
+      expect(body.visualHypotheses).toContain("Nefertiti bust");
       expect(
         fetchMock.mock.calls.some(([input]) =>
           decodeURIComponent(String(input)).includes("Nefertiti"),
         ),
       ).toBe(true);
       expect(prompt).toContain("خبير شامل في الآثار المصرية القديمة");
-      expect(prompt).toContain("قاعدة الهوية أولاً");
-      expect(prompt).toContain("إذا اتفقت السمات المرئية");
+      expect(prompt).toContain("محاولة الهوية أولاً");
+      expect(prompt).toContain("80%");
       expect(prompt).toContain("القائمة الشاملة لأنواع القطع الأثرية");
       expect(prompt).toContain("الأدوات والأسلحة");
       expect(prompt).toContain("أمثلة للقطع الأثرية");
@@ -1617,16 +1623,14 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(prompt).toContain("identityEvidence");
       expect(prompt).toContain('"candidate_identity"');
       expect(prompt).toContain('"identity_evidence"');
-      expect(prompt).toContain("trusted matching source");
-      expect(prompt).toContain("blue flat-topped crown");
-      expect(prompt).toContain("70%");
+      expect(prompt).toContain("لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء مرشح بصري مدعوم");
       expect(prompt).toContain("نفرتيتي");
       expect(prompt).toContain("رمسيس الثاني");
       expect(prompt).toContain("لا ترفض تحليل الصورة");
       expect(prompt).toContain("Tutankhamun funerary mask");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
-      expect(prompt).toContain("لا ترفض التحليل ولا تُخرج UNKNOWN");
       expect(prompt).not.toContain("اعتبر أقرب اسم معروف تعريفًا مؤكدًا");
+      expect(prompt).not.toContain("اتركه فارغاً إذا لم تكفِ القرائن");
     } finally {
       vi.unstubAllGlobals();
     }
@@ -2267,11 +2271,11 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run.mock.calls[0][0]).toBe("@cf/moondream/moondream3.1-9B-A2B");
     expect(String(run.mock.calls[0][1].image)).toContain("data:image/jpeg;base64,");
     expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة والهيروغليفية");
-    expect(run.mock.calls[0][1].question).toContain("قاعدة الهوية أولاً");
+    expect(run.mock.calls[0][1].question).toContain("محاولة الهوية أولاً");
     expect(run.mock.calls[0][1].question).toContain("خرطوش ملكي");
     expect(run.mock.calls[0][1].question).toContain("كتاب الموتى");
     expect(run.mock.calls[0][1].question).toContain("با (Ba)");
-    expect(run.mock.calls[0][1].question).toContain("وجات (Wedjat)");
+    expect(run.mock.calls[0][1].question).toContain("وجات (Wedjat / عين حورس)");
     expect(run.mock.calls[0][1].question).toContain("دي نسو حتب");
     expect(run.mock.calls[0][1].question).toContain("نوع النص");
     expect(run.mock.calls[0][1].question).toContain("العلامات المائية");
@@ -2712,7 +2716,7 @@ describe("ATHARA Cloudflare Worker", () => {
       { rejectIfBusy: true },
     );
     const fallbackPrompt = run.mock.calls[1][1].messages[1].content[0].text;
-    expect(fallbackPrompt).toContain("ابدأ بمرشح الهوية المدعوم");
+    expect(fallbackPrompt).toContain("ابدأ بأفضل مرشح هوية تدعمه قرائن مرئية مميزة");
     expect(fallbackPrompt).not.toContain("ابدأ بالوصف المرئي");
     expect(run).toHaveBeenCalledTimes(2);
   });
@@ -3068,10 +3072,11 @@ describe("ATHARA Cloudflare Worker", () => {
       .toContain("Tutankhamun funerary mask");
     expect(JSON.stringify(groqVisionCalls.map(([, init]) => init?.body)))
       .toContain("Tutankhamun funerary mask");
-    expect(body.analysis).not.toContain("تمثال نفتيس");
+    expect(body.analysis).toContain("تمثال نفتيس");
+    expect(body.analysis).toContain("أقرب احتمال تدعمه الصورة");
     expect(body.visualDescription).toBeTruthy();
     expect(body.visualDescription.identity).toBe("");
-    expect(body.visualHypotheses).toEqual([]);
+    expect(body.visualHypotheses).toContain("تمثال نفتيس");
   });
 
   it("uses the configured Groq vision engine for hieroglyph scans without Cloudflare or Gemini", async () => {
@@ -4068,6 +4073,31 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(run).toHaveBeenCalledOnce();
   });
 
+  it("returns a qualified Wedjat hypothesis instead of a generic eye description", async () => {
+    stubEmptyHeritageSearch();
+    const run = vi.fn().mockResolvedValueOnce({
+      response: JSON.stringify({
+        visibleText: "",
+        interpretation: "أقرب تحديد هو وجات (Wedjat / عين حورس)، لأن الرمز يظهر بعلامات العين المميزة في سياق وقائي.",
+        signAnalysis: "شكل العين وسياقها يدعمان هذا الترجيح، لكن لا توجد كتابة مقروءة لترجمة نص.",
+        confidence: "medium",
+        confidenceByField: { inscription: "medium", translation: "low" },
+      }),
+    });
+    const response = await worker.fetch(
+      post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+      { AI: { run }, ASSETS: { fetch: vi.fn() } },
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(body.resultType).toBe("ai_guess");
+    expect(body.analysis).toContain("وجات");
+    expect(body.analysis).toContain("عين حورس");
+    expect(body.analysis).toContain("شكل العين وسياقها");
+    expect(body.analysis).not.toContain("لم يتم التحقق من الهوية");
+  });
+
   it("uses the hieroglyph-specific prompt for inscription scans", async () => {
     stubEmptyHeritageSearch();
     const run = vi.fn().mockResolvedValueOnce({
@@ -4088,6 +4118,9 @@ describe("ATHARA Cloudflare Worker", () => {
 
       expect(response.status).toBe(200);
       expect(run.mock.calls[0][1].question).toContain("أنت خبير في الحضارة المصرية القديمة والهيروغليفية");
+      expect(run.mock.calls[0][1].question).toContain("80%");
+      expect(run.mock.calls[0][1].question).toContain("وجات (Wedjat / عين حورس)");
+      expect(run.mock.calls[0][1].question).toContain("أقرب قراءة أو هوية تدعمها العلامات والسياق");
       expect(run.mock.calls[0][1].question).toContain("visibleText");
       expect(run.mock.calls[0][1].question).toContain("الرموز الواضحة: عنخ (☥)، عين حورس (𓂀)");
       expect(run.mock.calls[0][1].question).toContain("مثال 1 - جدارية واسعة");

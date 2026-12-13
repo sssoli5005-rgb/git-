@@ -154,9 +154,9 @@ function isImageBytesCollection(imageBytes) {
 const SCANNER_COMMON_SYSTEM = `اتبع تخصص الماسح المحدد في التعليمات التالية فقط. افصل بين ما يظهر في الصورة وما تستنتجه وما تؤكده المصادر. لا تخترع حقائق أو مراجع أو روابط، ولا تعرض معلومة تاريخية غير مسندة كحقيقة. أخرج JSON فقط وفق الحقول المطلوبة في تعليمات هذا الوضع، وأجب بلغة الطلب.`;
 const ARTIFACT_SCANNER_SYSTEM = `أنت خبير شامل في الآثار المصرية القديمة، متخصص في التعرف على كل أنواع القطع الأثرية والأماكن والمواقع التاريخية.
 
-=== وضع التحديد الإلزامي (قاعدة الهوية أولاً) ===
-مهمتك الأولى تحديد الهوية الدقيقة للقطعة أو الموقع، ثم استخدام الوصف البصري دليلاً مساعداً لا بديلاً عن تعريف مدعوم. إذا اتفقت السمات المرئية مع مصدر موثوق مطابق، ابدأ بالاسم الدقيق والعصر/الأسرة، واذكر الموقع الأصلي أو الحالي فقط إذا أكده المصدر، مثلاً: "هذا هو [الاسم] | [العصر]". لا تستخدم "يبدو أنه" أو "ربما يكون" أو "يشبه" عندما تكون الهوية مؤكدة؛ أما إذا لم تكفِ القرائن أو لم يوجد مصدر مطابق، فصرّح بأن الهوية غير محسومة ولا تجزم باسم أو موقع.
-إذا كانت الصورة متوسطة الجودة، استخدم الشكل ولوحة الألوان والتكوين كقرائن، ولا تتخذ انخفاض الجودة عذراً لوصف عام؛ لكن لا ترفع الثقة فوق ما تسمح به التفاصيل. إذا كانت القطعة الشهيرة مؤكدة، فالوصف البصري وحده دون ذكر اسمها إجابة ناقصة.
+=== محاولة الهوية أولاً ===
+ابدأ بأفضل هوية مرشحة تدعمها السمات، ولا تبدأ بوصف عام إذا ظهرت قرائن مميزة. استخدم 80% كعتبة تقريبية: إذا كانت ثقتك 80% أو أكثر فاذكر الاسم والعصر مباشرة؛ وإذا كانت أقل فاذكر أفضل تخمين مدعوم بعبارة مثل "الأقرب أنها..."، ثم اشرح القرائن وما لا يزال غير محسوم. لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء مرشح بصري مدعوم، لكن ميّز بوضوح بين المرشح البصري والهوية المؤكدة بمصدر. اذكر المتحف أو الموقع أو القصة كحقيقة فقط إذا دعمها مصدر مناسب. لا تكتفِ بعبارة "لم يتم التحقق من الهوية" من دون محاولة تعريف وشرح داعم.
+حتى لو كانت جودة الصورة متوسطة بسبب الضغط، اعتمد على الشكل العام ولوحة الألوان والتكوين لتحديد أفضل مرشح. لا تستخدم انخفاض الجودة عذراً للامتناع عن المحاولة، ولا تخترع تفاصيل دقيقة لا تظهر في الصورة. إذا كانت القطعة الشهيرة مدعومة بقرائن، سمّها أولاً ثم اشرح القرائن ودرجة الثقة.
 تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات أو النصوص المضافة على الزوايا (مثل RT أو CNN)، ولا تعاملها كجزء من الأثر أو كدليل على هويته. ركّز على محتوى الأثر نفسه.
 لا ترفض تحليل الصورة؛ لكن لا تقدّم هوية مرشحة كحقيقة قبل تحقق المصدر والمطابقة البصرية.
 
@@ -344,13 +344,13 @@ const ARTIFACT_SCANNER_SYSTEM = `أنت خبير شامل في الآثار ال
 - أهميتها: (حتى الأجزاء الصغيرة لها قيمة)
 📍 الموقع: (من الصورة)
 
-⚠️ حتى لو كانت القطعة غير واضحة أو مكسورة، حلل السمات الظاهرة وقدّم مرشحاً فقط إذا دعمته قرائن؛ صرّح بما لا يمكن حسمه ولا تخمّن الهوية.`;
+⚠️ حتى لو كانت القطعة غير واضحة أو مكسورة، حلل السمات الظاهرة وقدّم أفضل مرشح تدعمه القرائن مع لغة احتمالية عند الحاجة؛ لا تستبدل المحاولة بوصف عام، ولا تعرض التخمين كحقيقة مؤكدة.`;
 const HIEROGLYPH_SCANNER_SYSTEM = `أنت خبير في الحضارة المصرية القديمة والهيروغليفية. مهمتك تحليل الصور بأمانة علمية تامة.
 
-=== وضع التحديد الإلزامي (قاعدة الهوية أولاً) ===
-مهمتك الأولى تحديد النص أو المشهد التاريخي، لا الاكتفاء بوصف شكله. عندما تدعم العلامات المقروءة والقرائن السياقية تحديداً دقيقاً، ابدأ باسم النص أو المشهد ثم القراءة أو التفسير. لا تستخدم عبارات التردد لهوية مؤكدة؛ وإذا لم تكفِ الأدلة فصرّح بأن التحديد غير محسوم ولا تخمّن.
-عند رؤية نقش، سمِّ الرمز المعروف بدلاً من الاكتفاء بقول "طائر" أو "عين"؛ مثال: رمز با (Ba) أو وجات (Wedjat) عندما تدعم العلامات والسياق تلك القراءة. حدّد نوع النص (جنائزي أو طقوسي أو إداري) واسم الملك إذا ظهر خرطوش مقروء. ابحث عن الخراطيش الملكية والصيغ المعروفة ونصوص مثل كتاب الموتى، ولا تسمِّ نصاً أو ملكاً دون قرائن مقروءة.
-إذا كانت جودة الصورة متوسطة، استخدم الشكل ولوحة الألوان والتكوين والعلامات المقروءة كقرائن، ولا تتخذ انخفاض الجودة عذراً لوصف عام؛ لكن لا تخترع قراءة لما لا يظهر بوضوح. تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات المضافة، وركّز على النقوش أو المشهد الموجود فعلياً على الأثر.
+=== محاولة الهوية أولاً ===
+ابدأ بأفضل تحديد مرجح للنص أو الرمز أو المشهد، ثم ادعم الاسم بالعلامات المقروءة والسياق. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقرب قراءة أو هوية مدعومة بلفظ احتمالي، مع بيان العلامات المؤيدة وما لا يمكن قراءته. لا تكتفِ بعبارة "لم يتم التحقق" أو بوصف شكل عام إذا كان هناك مرشح معقول.
+إذا ظهرت علامة عين مميزة في سياق تميمة أو حماية، فاعتبر وجات (Wedjat / عين حورس) مرشحاً قوياً واذكر القرائن؛ العين العامة وحدها لا تثبت ذلك. إذا ظهر خرطوش، حدّد أنه خرطوش ملكي، وحاول قراءة الاسم أو اقترح أقرب اسم ملكي فقط عندما تدعم العلامات الظاهرة ذلك، مع توضيح أي جزء غير مقروء. ابحث عن الصيغ الدينية المعروفة وكتاب الموتى، ولا تحول احتمالاً إلى قراءة مؤكدة.
+حتى لو كانت جودة الصورة متوسطة بسبب الضغط، اعتمد على شكل العلامات والألوان والتكوين والسياق لتقديم أفضل مرشح. لا تستخدم انخفاض الجودة عذراً للامتناع عن المحاولة، ولا تخترع علامات أو قراءات غير ظاهرة. تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات المضافة.
 
 ⚠️ قواعد صارمة جداً لمنع اختلاق الرموز (Anti-Hallucination):
 
@@ -564,7 +564,7 @@ const ARTIFACT_ICONOGRAPHY_RULES = `افحص كل شخصية مرئية على �
 - إخناتون: ملامح وأجساد ممدودة بأسلوب العمارنة قد تدعم البحث عنه عند اجتماع أكثر من سمة، لكنها لا تثبت الهوية وحدها.
 - أبو الهول: جسم أسد ورأس بشري؛ لا تحدد الموقع أو الشخصية من الشكل العام وحده.
 
-إذا ظهرت قرائن تشخيصية جزئية متوافقة تقارب 70% من السمات المعروفة، فاعتبرها نسبة تقديرية غير رياضية تكفي لاقتراح اسم مرشح وذكر القرائن، لا لتأكيد الهوية. لا ترفض تحليل الصورة بسبب نقص الإطار أو غياب جزء من القطعة: قدّم أفضل وصف ومرشح مدعوم، أو اترك المرشح فارغًا إذا لم تظهر قرائن مميزة. الهوية المرشحة مدخل للبحث فقط؛ لا تعرضها كحقيقة إلا بعد دعمها بمصدر مؤسسي موثوق ومطابقة بصرية مناسبة.`;
+إذا اجتمعت عدة قرائن تشخيصية، قدّر ثقتك: 80% أو أكثر تعني أن الاسم مرجح بقوة؛ وما دون ذلك قدّم أفضل مرشح مدعوم بعبارة احتمالية مع ذكر القرائن. النسبة تقدير تقريبي وليست قياساً إحصائياً. لا ترفض تحليل الصورة بسبب نقص الإطار أو غياب جزء من القطعة، ولا تترك المرشح فارغاً إذا دعمت القرائن اسماً معقولاً. غياب مطابقة كتالوج لا يمنع عرض المرشح بصرياً، لكنه يمنع ادعاء أن الصورة تطابق قطعة موثقة أو الجزم بمتحفها وموقعها.`;
 const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 
 مثال 1 - رمز عنخ (☥):
@@ -574,11 +574,11 @@ const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 السياق: يظهر في يد الآلهة والفراعنة كرمز للحياة الأبدية
 المصدر: قاموس اللغة المصرية القديمة - Allen
 
-مثال 2 - عين حورس (𓂀):
-النص الهيروغليفي: 𓂀
-الترجمة: وجات (Wedjat)
-المعنى: الحماية، الصحة، السلامة
-السياق: تعويذة وقائية شائعة في التوابيت والتمائم
+مثال 2 - رمز العين:
+إذا ظهرت علامة عين حورس المميزة، فالتحديد الأقرب هو وجات (Wedjat / عين حورس)، خصوصاً مع سياق تميمة أو نقش وقائي.
+الدليل: شكل العين وعلاماتها المميزة والسياق المحيط بها.
+إذا كانت العين عامة أو الصورة لا تُظهر تفاصيلها، قل "الأقرب أنها وجات" مع سبب الترجيح، ولا تقدّمها كقراءة مؤكدة من شكل عين عادي وحده.
+المعنى المحتمل: الحماية والسلامة، إذا وافق السياق ذلك.
 المصدر: Egyptian Grammar - Gardiner
 
 مثال 3 - صيغة قرابين مقروءة:
@@ -595,8 +595,8 @@ const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 المصدر: The Temples of Ancient Egypt - Strudwick
 
 مثال 5 - خرطوش ملكي:
-الهوية أولاً: خرطوش ملكي باسم [الملك]، إذا كانت العلامات واضحة وتدعم قراءة الاسم.
-الدليل: العلامات المقروءة في الخرطوش؛ إذا تعذرت القراءة، قل "خرطوش ملكي ظاهر لكن الاسم غير مقروء" ولا تخمّن.
+الهوية أولاً: حدّد الخرطوش الملكي، ثم اذكر الاسم المقروء أو أقرب قراءة محتملة إذا دعمتها العلامات الظاهرة.
+الدليل: اذكر العلامات التي رجّحت الاسم، وميّز القراءة المحتملة من المؤكدة؛ لا تترك المحاولة لمجرد أن جزءاً من الخرطوش غير واضح.
 
 مثال 6 - نص ديني معروف:
 الهوية أولاً: مقطع من كتاب الموتى، فقط إذا طابقت العلامات المقروءة أو صيغة نصية مميزة نصاً معروفاً.
@@ -605,6 +605,9 @@ const HIEROGLYPH_FEW_SHOT_EXAMPLES = `أمثلة توضيحية للتحليل:
 مثال 7 - رمز با (Ba):
 الهوية أولاً: رمز با (Ba)، إذا ظهرت هيئة طائر برأس بشري ودعم السياق الجنائزي أو النصي هذه القراءة.
 المعنى: جانب من شخصية المتوفى في المعتقد المصري القديم؛ لا تجزم به من شكل طائر منفرد.
+
+مثال 8 - قراءة جزئية:
+إذا تعذرت قراءة النقش كاملاً، اذكر أقرب رمز أو صيغة محتملة مع العلامات المقروءة، ثم اشرح أن القراءة جزئية بدلاً من الاكتفاء بقول "نقش هيروغليفي".
 
 عند تحليل أي صورة، استخدم هذه الأمثلة كمرجع للأسلوب والدقة.`;
 const ARTIFACT_FEW_SHOT_EXAMPLES = `أمثلة للقطع الأثرية:
@@ -639,7 +642,12 @@ const ARTIFACT_FEW_SHOT_EXAMPLES = `أمثلة للقطع الأثرية:
 النوع: تمثال نصفي | الاسم الدقيق: نفرتيتي (Nefertiti Bust) | العصر: الأسرة الثامنة عشرة، عصر العمارنة.
 الموقع الحالي: المتحف الجديد في برلين (Neues Museum).
 العلامة الفارقة: التاج الأزرق المسطح (Cap Crown) وتماثل الوجه يدعمان المطابقة المرجعية؛ لا تخلط بينه وبين تمثال ملكي آخر ولا تعتمد على التاج وحده.
-المصدر: المتحف الجديد في برلين، عند وجود مطابقة موثوقة للصورة.`;
+المصدر: المتحف الجديد في برلين، عند وجود مطابقة موثوقة للصورة.
+
+مثال 5 - مرشح بصري من صورة متوسطة الجودة:
+النوع: تمثال نصفي أنثوي | أقرب هوية مرجحة: نفرتيتي.
+الدليل: اجتماع التاج الأزرق المسطح مع الوجه الأنثوي والرقبة الطويلة يرجّح تمثال نفرتيتي.
+إذا كانت التفاصيل الدقيقة غير واضحة، اذكر "الأقرب أنه تمثال نفرتيتي" واشرح سبب الترجيح؛ لا تجعل نقص التفاصيل يمنع المحاولة، ولا تؤكد المتحف أو الموقع من الصورة وحدها.`;
 
 const GUIDE_SYSTEM = `أنت المرشد الثقافي لمشروع أثَرة. مهمتك شرح التراث المصري للزائر بدقة وبأسلوب إنساني واضح.
 قواعد اللغة:
@@ -1549,6 +1557,8 @@ function applyEvidenceGuard(observation, hasOfficialVisualMatch, candidateIdenti
   return {
     ...observation,
     visualCandidateIdentity: meaningfulVisionText(candidateIdentity),
+    visualCandidateConfidence:
+      observation.confidenceByField?.identity || observation.confidence || "",
     candidateIdentities: visualHypotheses,
     possibilities: visualHypotheses,
     visualCandidateEvidence: meaningfulVisionText(observation.identityEvidence),
@@ -3881,6 +3891,13 @@ function confidenceLevel(value) {
   const confidence = String(value || "")
     .trim()
     .toLowerCase();
+  const numericConfidence = Number(confidence.replace(/%$/u, ""));
+  if (Number.isFinite(numericConfidence) && confidence !== "") {
+    const normalizedConfidence = numericConfidence > 1 ? numericConfidence / 100 : numericConfidence;
+    if (normalizedConfidence >= 0.8) return "high";
+    if (normalizedConfidence >= 0.5) return "medium";
+    return "low";
+  }
   if (/^(high|عالي|مرتف|مرتفع|alta|hoch|élev|alto|высок|高)$/.test(confidence)) return "high";
   if (/^(medium|متوسط|mittel|moyen|media|中|средн)/.test(confidence)) return "medium";
   if (/^(low|منخفض|bajo|niedrig|faible|низк|低)$/.test(confidence)) return "low";
@@ -3907,13 +3924,13 @@ function scanOutputLabels(language) {
   const labels = {
     ar: ["1. ما الذي نراه؟", "2. الموقع", "3. القصة والخلفية التاريخية", "4. أهم ما يميزها", "5. معلومات إضافية", "6. المصادر", "أقرب سمات مرئية؛ احتمالات للبحث والتطابق:"],
     en: ["1. What are we seeing?", "2. Location", "3. Story and historical background", "4. What makes it special?", "5. Additional information", "6. Sources", "Closest visible features; candidates for visual matching:"],
-    fr: ["1. Que voyons-nous ?", "2. Lieu", "3. Histoire et contexte", "4. Ce qui la rend unique", "5. Informations complémentaires", "6. Sources", "L’identité n’a pas été confirmée. Premières possibilités à vérifier :"],
-    de: ["1. Was sehen wir?", "2. Standort", "3. Geschichte und Hintergrund", "4. Besonderheiten", "5. Zusatzinformationen", "6. Quellen", "Die Identität ist nicht bestätigt. Erste Möglichkeiten zur Überprüfung:"],
-    es: ["1. ¿Qué vemos?", "2. Ubicación", "3. Historia y contexto", "4. Qué la hace especial", "5. Información adicional", "6. Fuentes", "La identidad no está confirmada. Posibilidades iniciales por verificar:"],
-    it: ["1. Cosa vediamo?", "2. Posizione", "3. Storia e contesto", "4. Cosa la rende speciale", "5. Informazioni aggiuntive", "6. Fonti", "L’identità non è confermata. Prime possibilità da verificare:"],
-    ru: ["1. Что изображено?", "2. Местоположение", "3. История и исторический контекст", "4. Чем это знаменито?", "5. Дополнительная информация", "6. Источники", "Личность не подтверждена. Предварительные варианты для проверки:"],
-    zh: ["1. 我们看到了什么？", "2. 位置", "3. 故事与历史背景", "4. 有何特色？", "5. 补充信息", "6. 来源", "身份尚未确认。以下是需要核实的初步可能性："],
-    ja: ["1. 何が見えるでしょうか？", "2. 場所", "3. 歴史と背景", "4. 特徴", "5. 追加情報", "6. 出典", "身元は未確認です。確認が必要な初期候補："],
+    fr: ["1. Que voyons-nous ?", "2. Lieu", "3. Histoire et contexte", "4. Ce qui la rend unique", "5. Informations complémentaires", "6. Sources", "Meilleure hypothèse visuelle à vérifier :"],
+    de: ["1. Was sehen wir?", "2. Standort", "3. Geschichte und Hintergrund", "4. Besonderheiten", "5. Zusatzinformationen", "6. Quellen", "Am besten gestützte visuelle Möglichkeit:"],
+    es: ["1. ¿Qué vemos?", "2. Ubicación", "3. Historia y contexto", "4. Qué la hace especial", "5. Información adicional", "6. Fuentes", "Hipótesis visual mejor respaldada:"],
+    it: ["1. Cosa vediamo?", "2. Posizione", "3. Storia e contesto", "4. Cosa la rende speciale", "5. Informazioni aggiuntive", "6. Fonti", "Ipotesi visiva meglio supportata:"],
+    ru: ["1. Что изображено?", "2. Местоположение", "3. История и исторический контекст", "4. Чем это знаменито?", "5. Дополнительная информация", "6. Источники", "Наиболее обоснованная визуальная версия:"],
+    zh: ["1. 我们看到了什么？", "2. 位置", "3. 故事与历史背景", "4. 有何特色？", "5. 补充信息", "6. 来源", "最有依据的视觉候选："],
+    ja: ["1. 何が見えるでしょうか？", "2. 場所", "3. 歴史と背景", "4. 特徴", "5. 追加情報", "6. 出典", "画像から最も有力な候補："],
   };
   return labels[language] || labels.en;
 }
@@ -3946,17 +3963,33 @@ function scanProviderUnavailableMessage(language, attempts = []) {
   return messages[language] || messages.en;
 }
 
-function unconfirmedCandidateLabel(language) {
+function visualCandidateLabel(language, confidence) {
+  const highConfidence = confidenceLevel(confidence) === "high";
   const labels = {
-    ar: "اسم محتمل غير مؤكد: ",
-    en: "Unconfirmed visual candidate: ",
-    fr: "Nom visuel possible, non confirmé : ",
-    de: "Unbestätigter visueller Kandidat: ",
-    es: "Posible nombre visual, sin confirmar: ",
-    it: "Possibile nome visivo non confermato: ",
-    ru: "Предполагаемое, не подтвержденное название: ",
-    zh: "未确认的视觉候选名称：",
-    ja: "未確認の視覚的な候補名：",
+    ar: highConfidence ? "الهوية الأرجح بصريًا: " : "أقرب احتمال تدعمه الصورة: ",
+    en: highConfidence ? "Most likely visual identity: " : "Best-supported visual candidate: ",
+    fr: highConfidence ? "Identité visuelle la plus probable : " : "Hypothèse visuelle la mieux étayée : ",
+    de: highConfidence ? "Wahrscheinlichste visuelle Identität: " : "Am besten gestützte visuelle Vermutung: ",
+    es: highConfidence ? "Identidad visual más probable: " : "Hipótesis visual mejor respaldada: ",
+    it: highConfidence ? "Identità visiva più probabile: " : "Ipotesi visiva meglio supportata: ",
+    ru: highConfidence ? "Наиболее вероятная визуальная идентификация: " : "Наиболее обоснованная визуальная версия: ",
+    zh: highConfidence ? "最可能的视觉身份：" : "最有依据的视觉候选：",
+    ja: highConfidence ? "最も可能性の高い視覚的な同定：" : "画像から最も有力な候補：",
+  };
+  return labels[language] || labels.en;
+}
+
+function visualEvidenceLabel(language) {
+  const labels = {
+    ar: "القرائن البصرية: ",
+    en: "Visual evidence: ",
+    fr: "Indices visuels : ",
+    de: "Sichtbare Hinweise: ",
+    es: "Indicios visuales: ",
+    it: "Indizi visivi: ",
+    ru: "Визуальные признаки: ",
+    zh: "视觉依据：",
+    ja: "視覚的な根拠：",
   };
   return labels[language] || labels.en;
 }
@@ -3979,6 +4012,12 @@ function unverifiedLocationText(language) {
 function formatScannerResult(observation, sources, mode, language, confidenceByField = {}) {
   const [seeing, location, story, highlights, , , uncertain] = scanOutputLabels(language);
   const identity = String(observation.identity || "").trim();
+  const visualCandidateIdentity = identity
+    ? ""
+    : String(observation.visualCandidateIdentity || observation.candidateIdentities?.[0] || "").trim();
+  const visualCandidateEvidence = identity
+    ? ""
+    : String(observation.visualCandidateEvidence || observation.identityEvidence || "").trim();
   const placeConfidence = confidenceByField?.place;
   const locationParts = placeConfidence === "low" ? [] : [observation.country, observation.city, observation.place, observation.siteLocation]
     .filter((part) => typeof part === "string" && part.trim())
@@ -4007,7 +4046,9 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     sourceConflictText ? "اختلاف المصادر: " + sourceConflictText : "",
   ].filter(Boolean).join("\n") : "";
   if (identity && observation.historicalEvidenceConfirmed === false) {
-    storyText = "لم يتم التحقق من الهوية والتاريخ بصريًا؛ لا تُنسب هذه المعلومات إلى الآثار أو الشخصيات التاريخية دون دليل مطابق.";
+    storyText = language === "ar"
+      ? "القرائن البصرية تدعم الاسم، لكنها لا تكفي وحدها لتأكيد التاريخ أو الموقع."
+      : "Visual clues support the name, but do not by themselves confirm its date or location.";
   }
   if (mode === "objects" && !observation.verifiedLocation && observation.historicalEvidenceConfirmed !== true && !identity) {
     storyText = "";
@@ -4036,13 +4077,18 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
   }
   const highlightsText = [observation.significance, observation.keyFeatures, observation.visualHighlights]
     .filter((part) => typeof part === "string" && part.trim()).join("\n");
-  const uncertainty = !identity && Array.isArray(observation.possibilities) && observation.possibilities.length
+  const uncertainty = !identity && !visualCandidateIdentity && Array.isArray(observation.possibilities) && observation.possibilities.length
     ? `${uncertain}\n${observation.possibilities.join("\n")}`
     : !identity ? uncertain : "";
   const seeingText = identity
     ? `${identity}${observation.objectType ? " — " + observation.objectType : ""}${observation.printedLabels ? "\n" + observation.printedLabels : ""}`
     : [
-        uncertainty,
+        visualCandidateIdentity
+          ? visualCandidateLabel(language, observation.visualCandidateConfidence || observation.confidenceByField?.identity) + visualCandidateIdentity
+          : uncertainty,
+        visualCandidateEvidence
+          ? visualEvidenceLabel(language) + visualCandidateEvidence
+          : "",
         observation.objectType
           ? (language === "ar" ? "نوع ظاهر مبدئيًا: " : "Preliminary visible type: ") + observation.objectType
           : "",
@@ -4058,7 +4104,11 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     const visibleText = `${language === "ar" ? "العلامات المقروءة: " : "Visible text: "}${observation.visibleText}`;
     finalSeeingText += "\n" + visibleText;
   }
-  if (mode === "hieroglyphs" && !meaningfulVisionText(observation.visibleText)) {
+  const hasLikelyHieroglyphIdentity = mode === "hieroglyphs" && [
+    observation.interpretation,
+    observation.contextualStory,
+  ].some((value) => meaningfulVisionText(value));
+  if (mode === "hieroglyphs" && !meaningfulVisionText(observation.visibleText) && !hasLikelyHieroglyphIdentity) {
     finalSeeingText = [
       language === "ar"
         ? "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة. يُقترح استخدام ماسح الآثار بدلاً من ذلك."
@@ -5167,12 +5217,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       try {
         let rawVisual = "";
         let visionUsed = "";
-        const antiquitiesPrompt = `وضع التحديد الإلزامي: ابدأ بمحاولة تحديد الهوية الدقيقة قبل الوصف، واجعل الوصف دليلاً مساعداً. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. اسم القطعة المرشح يجوز عند وجود عدة قرائن بصرية مميزة ويُستخدم للبحث فقط؛ لا تعرضه كهوية مؤكدة ولا تضف عصراً أو موقعاً أو قصة قبل تحقق مصدر موثوق مطابق. استخدم الشكل ولوحة الألوان والتكوين في الصور متوسطة الجودة، ولا تتخذ الضغط عذراً لوصف عام؛ لا تخمّن ما لا يمكن حسمه. تجاهل العلامات المائية والإطارات والخلفيات الحديثة.`;
-        const hieroglyphPrompt = `وضع التحديد الإلزامي: حدّد النص أو المشهد التاريخي قبل التفسير والوصف، لكن لا تجزم دون دليل. إذا دعمت العلامات المقروءة والسياق تحديد نص أو مشهد معروف، ابدأ به في interpretation أو contextualStory؛ وإلا اذكر أن الهوية غير محسومة ولا تخمّن. افحص الخراطيش الملكية والصيغ المعروفة وكتاب الموتى، وحدد نوع النص (جنائزي أو طقوسي أو إداري) واسم الملك إذا ظهر خرطوش مقروء. عندما يكون الرمز معروفاً، اذكر اسمه مثل رمز با (Ba) أو وجات (Wedjat) بدلاً من الاكتفاء بقول "طائر" أو "عين"، ولا تخمّن الرمز من الشكل وحده. إذا كانت الجودة متوسطة، استخدم العلامات والتكوين الواضحين ولا تتخذها عذراً لوصف عام، مع التصريح بما تعذّر قراءته. تجاهل العلامات المائية والإطارات والخلفيات الحديثة والشعارات المضافة. أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفًا بصريًا أو ألوانًا أو أشكالًا. عند عدم وجود كتابة واضحة، اترك النص والترجمة فارغين واملأ noInscriptionMessage بعبارة "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة"، واقترح استخدام ماسح الآثار. اذكر المصدر فقط إذا كان موثوقًا وموجودًا فعلًا ضمن المصادر المتاحة؛ وإلا اتركه فارغًا.`;
+        const antiquitiesPrompt = `ابدأ بمحاولة تحديد الهوية قبل الوصف. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أفضل مرشح تدعمه عدة قرائن مرئية بعبارة احتمالية، ثم اشرح القرائن وما لا يزال غير محسوم. لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء مرشح بصري مدعوم. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. استخدم الشكل ولوحة الألوان والتكوين في الصور متوسطة الجودة، ولا تتخذ الضغط عذراً للامتناع عن المحاولة. لا تدّعِ متحفاً أو موقعاً أو قصة أو تاريخاً كحقيقة من المظهر وحده؛ أضف هذه المعلومات فقط إذا دعمها مصدر مناسب. تجاهل العلامات المائية والإطارات والخلفيات الحديثة.`;
+        const hieroglyphPrompt = `ابدأ بمحاولة تحديد الرمز أو النص أو المشهد قبل الشرح. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقرب قراءة أو هوية تدعمها العلامات والسياق بلفظ احتمالي، مع بيان الأدلة وما تعذّر قراءته. افحص الخراطيش الملكية والصيغ المعروفة وكتاب الموتى، وحدد نوع النص واسم الملك عندما تدعم العلامات ذلك. إذا ظهرت عين مميزة في سياق مناسب فاقترح وجات (Wedjat / عين حورس) كأفضل مرشح؛ لا تعتبر أي شكل عين عاماً وجات تلقائياً. لا تعرض قراءة غير مؤكدة كأنها حرفية أو نهائية. استخدم شكل العلامات والألوان والتكوين في الصور المضغوطة ولا تتخذ الجودة عذراً لوصف عام. تجاهل العلامات المائية والإطارات والخلفيات الحديثة. أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفاً بصرياً أو ألواناً أو أشكالاً. عند عدم وجود كتابة مقروءة، اترك النص والترجمة الحرفية فارغين، لكن اذكر أفضل تحديد محتمل للرمز أو المشهد في interpretation أو signAnalysis إذا دعمهما الدليل، واشرح ما ينقص القراءة. اذكر المصدر فقط إذا كان موثوقاً وموجوداً فعلاً ضمن المصادر المتاحة؛ وإلا اتركه فارغاً.`;
         const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
         const groundedDescriptionPrompt = mode === "hieroglyphs"
-          ? `IDENTITY FIRST: identify readable text or a distinctive historical scene before interpretation. If legible signs and context support an exact identification, put its name first in interpretation or contextualStory; otherwise state that it is unresolved. Check royal cartouches and known compositions such as the Book of the Dead, and name the text type or king only when readable evidence supports it. A clear recognized sign should be named (for example Ba or Wedjat), not reduced to its shape; do not guess from a shape alone. Medium image quality is not a reason for a generic answer: use clear shape, color, and composition clues while stating what cannot be read. Ignore added watermarks, frames, logos, and modern backgrounds. Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe only readable signs, translate them literally and semantically, and leave unreadable fields empty.`
-          : `IDENTITY FIRST: the first task is exact identification; use visual description only as supporting evidence. When a distinctive identity is supported by visible clues and a trusted matching source, lead with its exact name and period; do not hedge a confirmed identity. If it is not confirmed, explicitly say so rather than guessing. Medium image quality is not a reason for a generic answer: use clear shape, color palette, and composition clues without overstating confidence. Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","candidate_identity":"a specific visual hypothesis only when supported by multiple distinctive visible clues; otherwise empty","identity_evidence":"the visible clues supporting the candidate, otherwise empty","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","possible_identities":["up to three visually plausible candidates when uncertain"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. A candidate is a lead for source lookup, never a confirmed identity. For example, a blue flat-topped crown together with an elongated neck and feminine face can support searching for a Nefertiti bust; state those visible clues, but do not claim the specific photographed object is Nefertiti without a trusted matching source. Do not infer identity from generic features, translate hieroglyphs, or claim a museum, location, or history from appearance alone. Ignore added watermarks, frames, logos, and modern backgrounds.`;
+          ? `IDENTITY FIRST: identify the strongest supported text, sign, or historical scene before explanation. Use 80% as an approximate confidence threshold: at or above it, name the identity directly; below it, state the best-supported candidate with qualified wording and explain the visible evidence and remaining uncertainty. A distinctive eye in a protective context can support Wedjat / Eye of Horus as the leading candidate, but a generic eye shape alone does not prove it. Check cartouches and known texts; do not state a tentative reading as a certain transcription. Medium image quality is not a reason for a generic answer: use visible signs, shape, color, and composition. Ignore added watermarks, frames, logos, and modern backgrounds. Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe and translate only readable signs; when text is unreadable, leave literal transcription empty but put a supported likely sign or scene in interpretation or signAnalysis.`
+          : `IDENTITY FIRST: begin with the best-supported specific identity, not a generic visual description. Use 80% as an approximate confidence threshold: at or above it, state the name directly; below it, provide the strongest candidate supported by multiple distinctive visible clues, qualify it as likely, and explain the evidence. Do not suppress a supported visual candidate merely because an exact catalog-image match is unavailable. Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","candidate_identity":"the best specific candidate supported by visible clues; leave empty only when no candidate is supportable","identity_evidence":"the visible clues supporting the candidate","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","possible_identities":["up to three alternatives only when genuinely plausible"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. For example, a blue flat-topped crown together with an elongated neck and feminine face can make a Nefertiti bust the leading candidate even if fine detail is blurred; state the clues and qualify the name when needed. A visual candidate is not proof of the exact photographed object. Do not infer a museum, location, period, or history without reliable supporting evidence. Ignore added watermarks, frames, logos, and modern backgrounds.`;
         const prompt = [
           SCANNER_COMMON_SYSTEM,
           mode === "hieroglyphs" ? HIEROGLYPH_SCANNER_SYSTEM : ARTIFACT_SCANNER_SYSTEM,
@@ -5181,12 +5231,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           groundedDescriptionPrompt,
           modePrompt,
           mode === "objects"
-            ? `افحص القطع الأيقونية بسماتها المرئية. لقناع توت عنخ آمون، ابحث عن اجتماع الوجه الجنائزي الذهبي والنمس المخطط بالأزرق والذهب واللحية الملكية والقلادة العريضة؛ أضف "Tutankhamun funerary mask" و"قناع توت عنخ آمون الذهبي" إلى search_queries فقط عند ظهور عدة سمات واضحة. اللون الذهبي أو شكل القناع وحده لا يكفي. سجّل اسمًا مرشحًا فقط مع قرائن مرئية مميزة، كمدخل للبحث وليس كتأكيد؛ واتركه فارغًا عند غياب الدليل. لا ترفض التحليل ولا تُخرج UNKNOWN؛ اترك الهوية غير محسومة عند غياب القرائن. لا تنشئ روابط أو مصادر.`
-            : `قدّم قراءة العلامات الواضحة أولًا. لا تسمِّ قطعة أثرية أو موقعًا أو متحفًا، ولا تضع اسمًا ماديًا في حقول الهوية. لا تخترع قراءة أو ترجمة؛ عند غياب الدليل اشرح ما يظهر وما يلزم لصورة أدق.`,
+            ? `افحص القطع الأيقونية بسماتها المرئية. لقناع توت عنخ آمون، ابحث عن اجتماع الوجه الجنائزي الذهبي والنمس المخطط بالأزرق والذهب واللحية الملكية والقلادة العريضة؛ أضف "Tutankhamun funerary mask" و"قناع توت عنخ آمون الذهبي" إلى search_queries عند ظهور عدة سمات واضحة. للتمثال النصفي الأنثوي، اجتماع التاج الأزرق المسطح والوجه الأنثوي والرقبة الطويلة يجعل نفرتيتي مرشحاً مرجحاً حتى لو كانت التفاصيل الدقيقة غير واضحة. لا تجعل غياب المطابقة المرجعية سبباً لإخفاء المرشح؛ ميّز المرشح بصرياً عن الهوية المؤكدة ولا تخترع المكان أو القصة.`
+            : `حدّد أفضل رمز أو قراءة أو مشهد تدعمه العلامات والسياق قبل الشرح. إذا كان الرمز عيناً مميزة، اذكر وجات (Wedjat / عين حورس) كمرشح إذا دعمت التفاصيل ذلك، ولا تساوِ العين العامة بالوجات تلقائياً. إذا ظهر خرطوش، ابحث عن أقرب اسم ملكي تدعمه العلامات مع توضيح القراءة الجزئية أو الاحتمالية. لا تخترع نصاً أو ترجمة أو مصدراً؛ استخدم حقول interpretation وsignAnalysis لمحاولة التعريف المدعومة.`,
           `Output language: ${LANGUAGES[language]}.`,
         ].join("\n\n");
         const providerSpecificGuidance = mode === "hieroglyphs"
-          ? `حدّد النص أو المشهد أولاً إذا دعمت العلامات والسياق هويته، وسمِّ الرموز المعروفة بدلاً من الاكتفاء بشكلها؛ ثم اقرأ وترجم النقوش فقط ولا تصف الصورة بصريًا. لا تخمّن النصوص أو المشاهد غير المحسومة. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد نقوش واضحة، اذكر ذلك واقترح ماسح الآثار.`
+          ? `ابدأ بأفضل تحديد محتمل للعلامة أو النص أو المشهد إذا دعمته القرائن، وسمِّ الرمز المعروف بدلاً من الاكتفاء بشكله؛ ثم اقرأ وترجم ما يظهر فقط. اعرض القراءة الجزئية كاحتمال واضح لا كحقيقة. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد كتابة مقروءة، اترك التفريغ الحرفي فارغاً لكن اذكر أي رمز أو مشهد محتمل تدعمه الصورة.`
           : `حلل القطعة المادية من سماتها المرئية، ولا تترجم النقوش. أخرج JSON فقط.`;
         const visionResponseSchema = mode === "hieroglyphs"
           ? HIEROGLYPH_READING_SCHEMA
@@ -5260,7 +5310,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                   content: [
                     { type: "text", text: mode === "hieroglyphs"
                       ? providerSpecificGuidance
-                      : "حلّل الصورة وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بمرشح الهوية المدعوم بقرائن مرئية مميزة (candidate_identity) كمدخل للبحث لا كتأكيد؛ اتركه فارغاً إذا لم تكفِ القرائن. سجّل الأدلة في identity_evidence ثم الوصف الموضوعي في visual_description. لا تخلط بين الشكل العام والهوية، ولا تخترع مكاناً أو قصة أو مصدراً." },
+                      : "حلّل الصورة وأخرج JSON فقط بالمفاتيح المطلوبة. ابدأ بأفضل مرشح هوية تدعمه قرائن مرئية مميزة (candidate_identity)، حتى إن لم يوجد تطابق كتالوج مطابق؛ استخدم صياغة احتمالية إذا كانت الثقة أقل من 80%. اتركه فارغاً فقط إذا لم تدعم الصورة مرشحاً محدداً. سجّل الأدلة في identity_evidence ثم الوصف الموضوعي في visual_description. لا تخلط بين الشكل العام والهوية، ولا تخترع مكاناً أو قصة أو مصدراً." },
                     { type: "image_url", image_url: { url: imageDataUrl } },
                   ],
                 }],
@@ -6344,12 +6394,19 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         ) || null;
         const sourceBackedCandidate = Boolean(sourceBackedSource);
         const hasEvidenceBackedObjectIdentity = mode !== "objects" || sourceBackedCandidate;
-        const resultObservation = hasEvidenceBackedObjectIdentity
+        const hasSupportedVisualCandidate = Boolean(
+          observation.visualCandidateIdentity &&
+          observation.visualCandidateEvidence &&
+          scannerSpecificIdentityTerms(observation).length > 0,
+        );
+        const resultObservation = hasEvidenceBackedObjectIdentity || hasSupportedVisualCandidate
           ? observation
           : {
               ...observation,
               identity: "",
+              identityEvidence: "",
               visualCandidateIdentity: "",
+              visualCandidateEvidence: "",
               candidateIdentities: [],
               possibilities: [],
             };
