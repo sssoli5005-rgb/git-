@@ -802,12 +802,25 @@ const GROUNDED_DESCRIPTION_SCHEMA = {
   properties: {
     image_type: { type: "string", enum: ["artifact", "relief_or_inscription", "book_page", "site_or_monument", "scene", "other"] },
     visual_description: { type: "string" },
+    candidate_identity: { type: "string" },
+    identity_evidence: { type: "string" },
+    possible_identities: { type: "array", items: { type: "string" } },
     visible_text: { type: "string" },
     hieroglyph_signs_visible: { type: "array", items: { type: "string" } },
     search_queries: { type: "array", items: { type: "string" } },
     uncertainties: { type: "array", items: { type: "string" } },
   },
-  required: ["image_type", "visual_description", "visible_text", "hieroglyph_signs_visible", "search_queries", "uncertainties"],
+  required: [
+    "image_type",
+    "visual_description",
+    "candidate_identity",
+    "identity_evidence",
+    "possible_identities",
+    "visible_text",
+    "hieroglyph_signs_visible",
+    "search_queries",
+    "uncertainties",
+  ],
 };
 
 const HIEROGLYPH_READING_SCHEMA = {
@@ -961,6 +974,9 @@ function parseVisionObservation(rawVisual) {
         const normalized = {
           ...parsed,
           visualDescription: parsed.visual_description ?? parsed.visualDescription,
+          identity: parsed.candidate_identity ?? parsed.identity,
+          identityEvidence: parsed.identity_evidence ?? parsed.identityEvidence,
+          candidateIdentities: parsed.possible_identities ?? parsed.candidateIdentities,
           visibleText: parsed.visible_text ?? parsed.visibleText,
           transliteration: parsed.transliteration,
           translation: parsed.literalTranslation ?? parsed.translation_or_meaning ?? parsed.translation,
@@ -985,6 +1001,9 @@ function parseVisionObservation(rawVisual) {
   const fields = [
     "image_type",
     "visual_description",
+    "candidate_identity",
+    "identity_evidence",
+    "possible_identities",
     "visible_text",
     "hieroglyph_signs_visible",
     "search_queries",
@@ -1057,6 +1076,9 @@ function parseVisionObservation(rawVisual) {
   return cleanVisionObservation({
     ...observation,
     visualDescription: observation.visual_description ?? observation.visualDescription,
+    identity: observation.candidate_identity ?? observation.identity,
+    identityEvidence: observation.identity_evidence ?? observation.identityEvidence,
+    candidateIdentities: observation.possible_identities ?? observation.candidateIdentities,
     visibleText: observation.visible_text ?? observation.visibleText,
     translation: observation.literalTranslation ?? observation.translation,
     interpretation: observation.meaning ?? observation.interpretation,
@@ -1187,9 +1209,21 @@ function combineVisionObservations(observations) {
         : levels.includes("low") ? "low" : "unavailable";
   }
   if (translationDisagreement) combined.confidenceByField.translation = "low";
-  combined.candidateIdentities = [...new Set(observations
-    .map((observation) => meaningfulVisionText(observation.identity || observation.visualCandidateIdentity))
-    .filter(Boolean))].slice(0, 4);
+  combined.candidateIdentities = [
+    ...new Set(
+      observations
+        .flatMap((observation) => [
+          observation.identity || observation.visualCandidateIdentity,
+          ...(
+            Array.isArray(observation.candidateIdentities)
+              ? observation.candidateIdentities
+              : []
+          ),
+        ])
+        .map(meaningfulVisionText)
+        .filter(Boolean),
+    ),
+  ].slice(0, 4);
   combined.identityConflict = combined.candidateIdentities.length > 1 &&
     !hasVisionIdentityAgreement(combined.candidateIdentities);
   if (combined.identityConflict) {
@@ -5006,12 +5040,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       try {
         let rawVisual = "";
         let visionUsed = "";
-        const antiquitiesPrompt = `أنت خبير آثار مصرية متخصص في القطع الأثرية المادية فقط. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. لا تذكر اسمًا أو عصرًا أو موقعًا إلا بدليل بصري ومصدر موثوق مسترجع، وإلا صف المرئي واترك الهوية غير محسومة.`;
+        const antiquitiesPrompt = `أنت خبير آثار مصرية متخصص في القطع الأثرية المادية فقط. أخرج JSON بالحقول: identity، identityEvidence، visualDescription، objectType، material، symbols، visibleText، period، associatedFigure، significance، location، searchTerms، keywords، possibilities، confidence، confidenceByField، uncertainties. صنّف القطعة المرئية مثل تمثال أو تابوت أو أداة أو مجوهرات أو لوحة أو موقع أثري. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. اسم القطعة المرشح يجوز عند وجود عدة قرائن بصرية مميزة ويُستخدم للبحث فقط؛ لا تعرضه كهوية مؤكدة ولا تضف عصرًا أو موقعًا أو قصة قبل تحقق مصدر موثوق مطابق.`;
         const hieroglyphPrompt = `أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. لا تضف وصفًا بصريًا أو ألوانًا أو أشكالًا. عند عدم وجود كتابة واضحة، اترك النص والترجمة فارغين واملأ noInscriptionMessage بعبارة "هذه الصورة لا تحتوي على نقوش هيروغليفية واضحة للقراءة"، واقترح استخدام ماسح الآثار. اذكر المصدر فقط إذا كان موثوقًا وموجودًا فعلًا ضمن المصادر المتاحة؛ وإلا اتركه فارغًا.`;
         const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
         const groundedDescriptionPrompt = mode === "hieroglyphs"
           ? `Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe readable signs, translate them literally and semantically, interpret a scene only when there is no clear text, and leave unreadable fields empty.`
-          : `Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","visible_text":"only text that is immediately legible, otherwise empty","uncertainties":["what cannot be established from the image"]}. Do not translate hieroglyphs or identify an artifact without unique evidence.`;
+          : `Return ONLY JSON with exactly these keys: {"image_type":"artifact | site_or_monument | scene | book_page | other","visual_description":"objective description of the visible physical object, material only if clear, pose, symbols, and condition","candidate_identity":"a specific visual hypothesis only when supported by multiple distinctive visible clues; otherwise empty","identity_evidence":"the visible clues supporting the candidate, otherwise empty","possible_identities":["up to three visually plausible candidates when uncertain"],"visible_text":"only text that is immediately legible, otherwise empty","hieroglyph_signs_visible":["clearly visible signs only"],"search_queries":["concise names or terms for source lookup"],"uncertainties":["what cannot be established from the image"]}. A candidate is a lead for source lookup, never a confirmed identity. For example, a blue flat-topped crown together with an elongated neck and feminine face can support searching for a Nefertiti bust; state those visible clues, but do not claim the specific photographed object is Nefertiti without a trusted matching source. Do not infer identity from generic features, translate hieroglyphs, or claim a museum, location, or history from appearance alone.`;
         const prompt = [
           SCANNER_COMMON_SYSTEM,
           mode === "hieroglyphs" ? HIEROGLYPH_SCANNER_SYSTEM : ARTIFACT_SCANNER_SYSTEM,
@@ -5020,7 +5054,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           groundedDescriptionPrompt,
           modePrompt,
           mode === "objects"
-            ? `افحص القطع الأيقونية بسماتها المرئية. لقناع توت عنخ آمون، ابحث عن اجتماع الوجه الجنائزي الذهبي والنمس المخطط بالأزرق والذهب واللحية الملكية والقلادة العريضة؛ أضف "Tutankhamun funerary mask" و"قناع توت عنخ آمون الذهبي" إلى searchTerms فقط عند ظهور عدة سمات واضحة. اللون الذهبي أو شكل القناع وحده لا يكفي. لا ترفض التحليل ولا تُخرج UNKNOWN؛ اترك الهوية غير محسومة عند غياب الدليل. لا تنشئ روابط أو مصادر.`
+            ? `افحص القطع الأيقونية بسماتها المرئية. لقناع توت عنخ آمون، ابحث عن اجتماع الوجه الجنائزي الذهبي والنمس المخطط بالأزرق والذهب واللحية الملكية والقلادة العريضة؛ أضف "Tutankhamun funerary mask" و"قناع توت عنخ آمون الذهبي" إلى search_queries فقط عند ظهور عدة سمات واضحة. اللون الذهبي أو شكل القناع وحده لا يكفي. سجّل اسمًا مرشحًا فقط مع قرائن مرئية مميزة، كمدخل للبحث وليس كتأكيد؛ واتركه فارغًا عند غياب الدليل. لا ترفض التحليل ولا تُخرج UNKNOWN؛ اترك الهوية غير محسومة عند غياب القرائن. لا تنشئ روابط أو مصادر.`
             : `قدّم قراءة العلامات الواضحة أولًا. لا تسمِّ قطعة أثرية أو موقعًا أو متحفًا، ولا تضع اسمًا ماديًا في حقول الهوية. لا تخترع قراءة أو ترجمة؛ عند غياب الدليل اشرح ما يظهر وما يلزم لصورة أدق.`,
           `Output language: ${LANGUAGES[language]}.`,
         ].join("\n\n");

@@ -1521,7 +1521,13 @@ describe("ATHARA Cloudflare Worker", () => {
 
   it("uses an evidence-qualified artifact identity prompt when FAISS candidates do not agree", async () => {
     const run = vi.fn().mockResolvedValue({
-      response: JSON.stringify({ visualDescription: "A gilded funerary mask", objectType: "Mask" }),
+      response: JSON.stringify({
+        visual_description: "A sculpted bust with an elongated neck and a blue flat-topped crown",
+        candidate_identity: "Nefertiti bust",
+        identity_evidence: "Blue flat-topped crown, elongated neck, and feminine face",
+        possible_identities: ["Nefertiti bust"],
+        image_type: "artifact",
+      }),
     });
     const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
       if (String(input).endsWith("/search")) {
@@ -1559,6 +1565,12 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(body.identificationStatus).toBe("unverified");
       expect(body.resultType).toBe("unverified");
       expect(body.matchedArtifact).toBeUndefined();
+      expect(body.analysis).not.toContain("Nefertiti");
+      expect(
+        fetchMock.mock.calls.some(([input]) =>
+          decodeURIComponent(String(input)).includes("Nefertiti"),
+        ),
+      ).toBe(true);
       expect(prompt).toContain("خبير شامل في الآثار المصرية القديمة");
       expect(prompt).toContain("القائمة الشاملة لأنواع القطع الأثرية");
       expect(prompt).toContain("الأدوات والأسلحة");
@@ -1567,6 +1579,10 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(prompt).toContain("حجر رشيد");
       expect(prompt).toContain("تمثال أبو الهول");
       expect(prompt).toContain("identityEvidence");
+      expect(prompt).toContain('"candidate_identity"');
+      expect(prompt).toContain('"identity_evidence"');
+      expect(prompt).toContain("trusted matching source");
+      expect(prompt).toContain("blue flat-topped crown");
       expect(prompt).toContain("Tutankhamun funerary mask");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
       expect(prompt).toContain("لا ترفض التحليل ولا تُخرج UNKNOWN");
