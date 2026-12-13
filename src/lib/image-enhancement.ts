@@ -19,8 +19,7 @@ export function enhanceImageBeforeUpload(
   }
 
   const maxDimension = Math.max(sourceWidth, sourceHeight);
-  const upscale = maxDimension < 960 ? 960 / maxDimension : 1;
-  const scale = Math.min(1.75, 1800 / maxDimension, upscale);
+  const scale = Math.min(1, 1024 / maxDimension);
   const width = Math.max(1, Math.round(sourceWidth * scale));
   const height = Math.max(1, Math.round(sourceHeight * scale));
   const canvas = document.createElement("canvas");
@@ -30,19 +29,17 @@ export function enhanceImageBeforeUpload(
   if (!context) throw new Error(errorMessage);
 
   context.imageSmoothingEnabled = true;
+  context.filter = "contrast(1.2) brightness(1.05) saturate(1.1)";
   context.drawImage(source, 0, 0, width, height);
-  const imageData = context.getImageData(0, 0, width, height);
-  imageData.data.set(sharpenImage(enhanceImageContrast(imageData.data), width, height));
-  context.putImageData(imageData, 0, 0);
 
   try {
-    const webp = canvas.toDataURL("image/webp", 0.88);
+    const webp = canvas.toDataURL("image/webp", 0.85);
     if (/^data:image\/webp;base64,/i.test(webp)) return webp;
   } catch {
     // Some browsers reject WebP encoding; JPEG below is the compatibility path.
   }
 
-  const jpeg = canvas.toDataURL("image/jpeg", 0.9);
+  const jpeg = canvas.toDataURL("image/jpeg", 0.85);
   if (!/^data:image\/jpeg;base64,/i.test(jpeg)) throw new Error(errorMessage);
   return jpeg;
 }

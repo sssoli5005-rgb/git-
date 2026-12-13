@@ -27,7 +27,7 @@ describe("enhanceImageBeforeUpload", () => {
       expectedMime: "image/jpeg",
       expectedEncodings: ["image/webp", "image/jpeg"],
     },
-  ])("$label and upscales a small image", ({ webpResult, expectedMime, expectedEncodings }) => {
+  ])("$label and limits dimensions", ({ webpResult, expectedMime, expectedEncodings }) => {
     const source = document.createElement("img");
     const drawImage = vi.fn();
     const putImageData = vi.fn();
@@ -48,9 +48,10 @@ describe("enhanceImageBeforeUpload", () => {
     const result = enhanceImageBeforeUpload(source, 320, 240, "Image preparation failed.");
 
     expect(result).toMatch(new RegExp(`^data:${expectedMime};base64,`));
-    expect(drawImage).toHaveBeenCalledWith(source, 0, 0, 560, 420);
-    expect(putImageData).toHaveBeenCalledOnce();
+    expect(drawImage).toHaveBeenCalledWith(source, 0, 0, 320, 240);
+    expect(putImageData).not.toHaveBeenCalled();
     expect(encode.mock.calls.map(([type]) => type)).toEqual(expectedEncodings);
+    expect(encode.mock.calls.every(([, quality]) => quality === 0.85)).toBe(true);
   });
 
   it("reports an unavailable canvas context", () => {

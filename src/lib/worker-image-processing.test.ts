@@ -3,6 +3,7 @@ import { deflateSync } from "node:zlib";
 import {
   compressImageForAI,
   MAX_IMAGE_OUTPUT_BYTES,
+  MAX_IMAGE_DIMENSION,
   readImageDimensions,
 } from "./worker-image-processing.js";
 
@@ -112,6 +113,6 @@ describe("Worker image processing", () => {
     expect(compressed.length).toBeLessThanOrEqual(MAX_IMAGE_OUTPUT_BYTES);
     expect(Array.from(compressed.slice(0, 4))).toEqual([0x52, 0x49, 0x46, 0x46]);
     expect(String.fromCharCode(...compressed.slice(8, 12))).toBe("WEBP");
-    expect(readImageDimensions(compressed)?.width).toBeLessThanOrEqual(2048);
+    expect(readImageDimensions(compressed)?.width).toBeLessThanOrEqual(MAX_IMAGE_DIMENSION);
   });
 });

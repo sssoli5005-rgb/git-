@@ -11,7 +11,7 @@ import WEBP_ENCODER_WASM from "@jsquash/webp/codec/enc/webp_enc_simd.wasm?module
 
 export const MAX_IMAGE_INPUT_BYTES = 20 * 1024 * 1024;
 export const MAX_IMAGE_OUTPUT_BYTES = 1_000_000;
-export const MAX_IMAGE_DIMENSION = 2048;
+export const MAX_IMAGE_DIMENSION = 1024;
 const MAX_DECODED_PIXELS = 8_000_000;
 let codecInitialization;
 
@@ -209,7 +209,7 @@ export async function compressImageForAI(input) {
         ? decoded
         : await resizeImage(decoded, { width, height, method: "lanczos3" });
 
-    for (const quality of target <= 512 ? [86, 78, 70, 62, 54] : [86, 78, 70]) {
+    for (const quality of target <= 512 ? [85, 78, 70, 62, 54] : [85, 78, 70]) {
       const encoded = new Uint8Array(
         await encodeWebp(resized, { quality, method: 5, use_sharp_yuv: 1 }),
       );
