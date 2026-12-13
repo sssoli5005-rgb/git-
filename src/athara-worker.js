@@ -4112,25 +4112,25 @@ function scanProviderUnavailableMessage(language, attempts = []) {
   const quotaExhausted = attempts.length > 0 &&
     attempts.every((attempt) => quotaCategories.has(safeVisionFailureCategory(attempt.reason)));
   const messages = quotaExhausted ? {
-    ar: "وصلت الصورة، لكن حدود الاستخدام أو الحصص اليومية لمحركات تحليل الصور المتصلة خلصت حاليًا. لم يتم تحليل الصورة أو مطابقتها، ومش هخمن اسم القطعة. جرّبي بعد تجدد الحصص أو تفعيل حصة إضافية لأحد المحركات.",
-    en: "The image was received, but the connected image-analysis providers have exhausted their current quotas or rate limits. The image was not analyzed or matched. Try again after the quotas reset or enable additional provider capacity.",
-    fr: "L’image a été reçue, mais les quotas ou limites des moteurs d’analyse sont épuisés. Aucune analyse ni correspondance n’a été effectuée. Réessayez après le renouvellement des quotas.",
-    de: "Das Bild wurde empfangen, aber die Kontingente oder Ratenlimits der Bildanalyseanbieter sind ausgeschöpft. Das Bild wurde nicht analysiert oder abgeglichen. Bitte versuchen Sie es nach Zurücksetzen der Kontingente erneut.",
-    es: "La imagen se recibió, pero se agotaron las cuotas o límites de los proveedores de análisis. No se analizó ni se comparó la imagen. Inténtalo cuando se renueven las cuotas.",
-    it: "L’immagine è stata ricevuta, ma le quote o i limiti dei provider di analisi sono esauriti. L’immagine non è stata analizzata né confrontata. Riprova quando le quote si saranno rinnovate.",
-    ru: "Изображение получено, но квоты или ограничения провайдеров анализа исчерпаны. Изображение не было проанализировано или сопоставлено. Повторите попытку после обновления квот.",
-    zh: "已收到图片，但图像分析服务的配额或速率限制已用尽。图片尚未分析或匹配。请在配额重置后重试。",
-    ja: "画像は受信されましたが、画像分析プロバイダーの使用量上限またはレート制限に達しました。画像の分析や照合は行われていません。制限がリセットされた後に再試行してください。",
+    ar: "النظام مشغول دلوقتي. جرّب تاني بعد دقيقة.",
+    en: "The system is busy right now. Please try again in a minute.",
+    fr: "Le système est occupé en ce moment. Réessayez dans une minute.",
+    de: "Das System ist gerade ausgelastet. Bitte versuchen Sie es in einer Minute erneut.",
+    es: "El sistema está ocupado ahora. Inténtalo de nuevo en un minuto.",
+    it: "Il sistema è occupato al momento. Riprova tra un minuto.",
+    ru: "Система сейчас занята. Попробуйте снова через минуту.",
+    zh: "系统当前繁忙，请一分钟后重试。",
+    ja: "現在システムが混み合っています。1分後にもう一度お試しください。",
   } : {
-    ar: "وصلت الصورة لكن تعذر تحليلها الآن. مش هخمن اسم القطعة أو قصتها من غير دليل. جرّب مرة تانية بعد شوية أو ارفع صورة أوضح.",
-    en: "The image arrived, but could not be analyzed right now. I will not guess its identity or story without evidence. Try again shortly or upload a clearer image.",
-    fr: "L’image a été reçue, mais ne peut pas être analysée pour le moment. Je ne devinerai pas son identité ni son histoire sans preuve. Réessayez bientôt ou envoyez une image plus nette.",
-    de: "Das Bild wurde empfangen, kann momentan aber nicht analysiert werden. Ohne Belege rate ich weder Identität noch Geschichte. Bitte versuchen Sie es später erneut oder laden Sie ein klareres Bild hoch.",
-    es: "La imagen se recibió, pero no se pudo analizar ahora. No adivinaré su identidad ni su historia sin pruebas. Inténtalo más tarde o sube una imagen más clara.",
-    it: "L’immagine è stata ricevuta, ma al momento non può essere analizzata. Non indovinerò identità o storia senza prove. Riprova più tardi o carica un’immagine più chiara.",
-    ru: "Изображение получено, но сейчас его не удалось проанализировать. Без подтверждений я не буду угадывать название или историю. Попробуйте позже или загрузите более четкое изображение.",
-    zh: "已收到图片，但目前无法分析。没有证据时，我不会猜测名称或故事。请稍后重试或上传更清晰的图片。",
-    ja: "画像を受信しましたが、現在分析できません。根拠なしに名前や物語を推測しません。しばらくしてから再試行するか、より鮮明な画像をアップロードしてください。",
+    ar: "النظام مشغول دلوقتي. جرّب تاني بعد دقيقة.",
+    en: "The system is busy right now. Please try again in a minute.",
+    fr: "Le système est occupé en ce moment. Réessayez dans une minute.",
+    de: "Das System ist gerade ausgelastet. Bitte versuchen Sie es in einer Minute erneut.",
+    es: "El sistema está ocupado ahora. Inténtalo de nuevo en un minuto.",
+    it: "Il sistema è occupato al momento. Riprova tra un minuto.",
+    ru: "Система сейчас занята. Попробуйте снова через минуту.",
+    zh: "系统当前繁忙，请一分钟后重试。",
+    ja: "現在システムが混み合っています。1分後にもう一度お試しください。",
   };
   return messages[language] || messages.en;
 }

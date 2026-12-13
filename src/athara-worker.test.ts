@@ -2099,7 +2099,8 @@ describe("ATHARA Cloudflare Worker", () => {
       const visitorResponse = JSON.stringify(body);
 
       expect(response.status).toBe(200);
-      expect(body.analysis).toContain("وصلت الصورة لكن تعذر تحليلها الآن");
+      expect(body.analysis).toContain("النظام مشغول دلوقتي. جرّب تاني بعد دقيقة.");
+      expect(body.analysis).not.toContain("مش هخمن اسم القطعة أو قصتها من غير دليل");
       expect(visitorResponse).not.toContain("full quota detail");
       expect(visitorResponse).not.toContain("full model detail");
       expect(visitorResponse).not.toContain("full connection detail");
@@ -2675,8 +2676,7 @@ describe("ATHARA Cloudflare Worker", () => {
 
       expect(response.status).toBe(200);
       expect(run).toHaveBeenCalledTimes(1);
-      expect(body.analysis).toContain("الحصص اليومية");
-      expect(body.analysis).toContain("لم يتم تحليل الصورة أو مطابقتها");
+      expect(body.analysis).toBe("النظام مشغول دلوقتي. جرّب تاني بعد دقيقة.");
       expect(body.visionDiagnostics.failedAttempts.map((attempt: { category: string }) => attempt.category))
         .toEqual(["daily_quota_exhausted", "rate_limited", "rate_limited"]);
     } finally {
@@ -4168,7 +4168,7 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(await response.json()).toMatchObject({
       resultType: "unverified",
       reverseImageSearchStatus: "unavailable",
-      analysis: expect.stringContaining("وصلت الصورة لكن تعذر تحليلها الآن"),
+      analysis: expect.stringContaining("النظام مشغول دلوقتي. جرّب تاني بعد دقيقة."),
     });
   }, 15_000);
 
