@@ -44,6 +44,34 @@ it("uses embeddings for preview before vision providers", async () => {
   }
 });
 
+it("accepts multi-megabyte upload and comparison images without the old 500 KB rejection", async () => {
+  const uploadedPngBytes = Buffer.concat([
+    Buffer.from(png.split(",")[1], "base64"),
+    Buffer.alloc(3_100_000),
+  ]);
+  const uploadedPng = `data:image/png;base64,${uploadedPngBytes.toString("base64")}`;
+  const run = vi.fn().mockResolvedValue({
+    response: JSON.stringify({ visualDescription: "نقش هيروغليفي واضح" }),
+  });
+  const response = await worker.fetch(
+    post("/api/scan", {
+      image: uploadedPng,
+      originalImage: uploadedPng,
+      images: [uploadedPng],
+      preview: true,
+      language: "ar",
+      mode: "hieroglyphs",
+    }),
+    { AI: { run } },
+  );
+
+  expect(response.status).toBe(200);
+  expect(run).toHaveBeenCalledOnce();
+  const modelImage = run.mock.calls[0][1].image as string;
+  expect(modelImage.startsWith("data:image/webp;base64,")).toBe(true);
+  expect(Buffer.from(modelImage.split(",")[1], "base64").length).toBeLessThanOrEqual(1_000_000);
+});
+
 it("does not query the physical-artifact index for hieroglyph previews", async () => {
   const fetchMock = vi.fn();
   const run = vi.fn().mockResolvedValue({

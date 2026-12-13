@@ -1,5 +1,10 @@
 import curatedCatalogData from "./data/egypt-monuments-curated.json";
 import visualFingerprintData from "./data/athara-visual-fingerprints.json";
+import {
+  compressImageForAI,
+  MAX_IMAGE_INPUT_BYTES,
+  MAX_IMAGE_OUTPUT_BYTES,
+} from "./lib/worker-image-processing.js";
 
 const EMBEDDED_CURATED_RECORDS = Array.isArray(curatedCatalogData?.records)
   ? curatedCatalogData.records
@@ -24,8 +29,8 @@ const OPENROUTER_VISION_MODELS = [
   "google/gemma-4-31b-it:free",
   "openrouter/free",
 ];
-const MAX_IMAGE_CHARS = 8_500_000;
-const MAX_COMPARISON_IMAGE_BYTES = 500_000;
+const MAX_IMAGE_CHARS = 28_000_000;
+const MAX_COMPARISON_IMAGE_BYTES = MAX_IMAGE_OUTPUT_BYTES;
 const DEFAULT_SCANNER_MATCH_THRESHOLD = 0.86;
 const SCANNER_IMAGE_HOSTS = new Set([
   "images.metmuseum.org",
@@ -136,6 +141,14 @@ function bytesToBase64(bytes) {
     binary += String.fromCharCode(...bytes.slice(offset, offset + chunkSize));
   }
   return btoa(binary);
+}
+
+function isByteSequence(value) {
+  return Array.isArray(value) || value instanceof Uint8Array;
+}
+
+function isImageBytesCollection(imageBytes) {
+  return isByteSequence(imageBytes?.[0]);
 }
 
 const SCANNER_COMMON_SYSTEM = `اتبع تخصص الماسح المحدد في التعليمات التالية فقط. افصل بين ما يظهر في الصورة وما تستنتجه وما تؤكده المصادر. لا تخترع حقائق أو مراجع أو روابط، ولا تعرض معلومة تاريخية غير مسندة كحقيقة. أخرج JSON فقط وفق الحقول المطلوبة في تعليمات هذا الوضع، وأجب بلغة الطلب.`;
@@ -628,6 +641,19 @@ function json(data, status = 200) {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+function scannerImageProcessingError(error) {
+  const code = error?.code;
+  const status = code === "image_too_large" || code === "image_dimensions_too_large" ? 413 : 400;
+  const message =
+    code === "image_too_large"
+      ? "حجم الصورة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)."
+      : code === "image_dimensions_too_large"
+        ? "أبعاد الصورة أكبر من قدرة المعالجة الآمنة. جرّب صورة أصغر."
+        : "تعذر تجهيز الصورة. تأكد من سلامة الملف وحاول مرة أخرى.";
+  console.error("[Image scanner] Image compression failed:", String(error?.message || error).slice(0, 180));
+  return json({ error: message }, status);
 }
 
 async function withScannerTimeout(operation, timeoutMs, label) {
@@ -3286,7 +3312,7 @@ function cosineSimilarity(left, right) {
 }
 
 async function rankScannerCandidateImagesWithEmbeddings(ai, imageBytes, candidates) {
-  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
+  const inputImages = isImageBytesCollection(imageBytes) ? imageBytes : [imageBytes];
   const selected = candidates.filter((candidate) => candidate?.imageBytes?.length).slice(0, 5);
   if (!ai || typeof ai.run !== "function" || !selected.length) {
     return { ranked: [], model: "", available: false };
@@ -3468,10 +3494,10 @@ async function searchMuseumImagesWithoutVision(env, imageBytes, language, vision
 }
 
 async function compareImageCandidatesWithGroq(imageBytes, candidates, apiKey, model, threshold) {
-  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
+  const inputImages = isImageBytesCollection(imageBytes) ? imageBytes : [imageBytes];
   const selected = candidates.slice(0, 6);
   if (!apiKey || !selected.length ||
-      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+      inputImages.some((bytes) => !isByteSequence(bytes) || bytes.length > 2_000_000)) {
     return { ranked: [], match: null };
   }
 
@@ -3551,10 +3577,10 @@ async function compareOpenScannerCandidatesWithGroq(imageBytes, candidates, apiK
 }
 
 async function compareOpenScannerCandidatesWithWorkersAI(ai, imageBytes, candidates, threshold) {
-  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
+  const inputImages = isImageBytesCollection(imageBytes) ? imageBytes : [imageBytes];
   const selected = candidates.filter((candidate) => candidate?.imageBytes?.length).slice(0, 5);
   if (!ai || typeof ai.run !== "function" || !selected.length ||
-      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+      inputImages.some((bytes) => !isByteSequence(bytes) || bytes.length > 2_000_000)) {
     return { ranked: [], match: null };
   }
   const imageUrl = (bytes) => `data:${detectImageMimeType(bytes)};base64,${bytesToBase64(bytes)}`;
@@ -3629,10 +3655,10 @@ async function compareOfficialCatalogPhotosWithGroq(imageBytes, candidates, apiK
 }
 
 async function compareImageCandidatesWithOpenRouterOnce(imageBytes, candidates, apiKey, model, threshold) {
-  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
+  const inputImages = isImageBytesCollection(imageBytes) ? imageBytes : [imageBytes];
   const selected = candidates.slice(0, 6);
   if (!apiKey || !selected.length ||
-      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+      inputImages.some((bytes) => !isByteSequence(bytes) || bytes.length > 2_000_000)) {
     return { ranked: [], match: null };
   }
   const content = [
@@ -3758,9 +3784,9 @@ async function compareOfficialCatalogPhotosWithOpenRouter(imageBytes, candidates
 }
 
 async function compareOpenScannerCandidates(imageBytes, candidates, apiKey, model, threshold) {
-  const inputImages = Array.isArray(imageBytes?.[0]) ? imageBytes : [imageBytes];
+  const inputImages = isImageBytesCollection(imageBytes) ? imageBytes : [imageBytes];
   if (!apiKey || !candidates.length ||
-      inputImages.some((bytes) => !Array.isArray(bytes) || bytes.length > 2_000_000)) {
+      inputImages.some((bytes) => !isByteSequence(bytes) || bytes.length > 2_000_000)) {
     return { ranked: [], match: null };
   }
   const parts = [{
@@ -4542,64 +4568,90 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       let enhancedImageMatch = null;
       let enhancedImageBytes = null;
       if (enhancedImage !== undefined) {
-        if (typeof enhancedImage !== "string" || enhancedImage.length > MAX_IMAGE_CHARS)
-          return json({ error: "نسخة تحسين الصورة غير صالحة أو حجمها كبير." }, 400);
+        if (typeof enhancedImage !== "string")
+          return json({ error: "نسخة تحسين الصورة غير صالحة." }, 400);
+        if (enhancedImage.length > MAX_IMAGE_CHARS)
+          return json({ error: "حجم الصورة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)." }, 413);
         enhancedImageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(
           enhancedImage,
         );
         if (!enhancedImageMatch) return json({ error: "نسخة تحسين الصورة بصيغة غير مدعومة." }, 400);
         try {
-          enhancedImageBytes = Array.from(atob(enhancedImageMatch[2]), (character) =>
+          enhancedImageBytes = Uint8Array.from(atob(enhancedImageMatch[2]), (character) =>
             character.charCodeAt(0),
           );
         } catch {
           return json({ error: "نسخة تحسين الصورة تالفة أو غير صالحة." }, 400);
         }
         if (!enhancedImageBytes.length) return json({ error: "نسخة تحسين الصورة فاضية." }, 400);
+        try {
+          enhancedImageBytes = await compressImageForAI(enhancedImageBytes);
+        } catch (error) {
+          return scannerImageProcessingError(error);
+        }
       }
       let documentImageMatch = null;
       let documentImageBytes = null;
       if (documentImage !== undefined) {
-        if (typeof documentImage !== "string" || documentImage.length > MAX_IMAGE_CHARS)
-          return json({ error: "نسخة تجهيز النقش غير صالحة أو حجمها كبير." }, 400);
+        if (typeof documentImage !== "string")
+          return json({ error: "نسخة تجهيز النقش غير صالحة." }, 400);
+        if (documentImage.length > MAX_IMAGE_CHARS)
+          return json({ error: "حجم الصورة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)." }, 413);
         documentImageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(
           documentImage,
         );
         if (!documentImageMatch) return json({ error: "نسخة تجهيز النقش بصيغة غير مدعومة." }, 400);
         try {
-          documentImageBytes = Array.from(atob(documentImageMatch[2]), (character) =>
+          documentImageBytes = Uint8Array.from(atob(documentImageMatch[2]), (character) =>
             character.charCodeAt(0),
           );
         } catch {
           return json({ error: "نسخة تجهيز النقش تالفة أو غير صالحة." }, 400);
         }
         if (!documentImageBytes.length) return json({ error: "نسخة تجهيز النقش فاضية." }, 400);
+        try {
+          documentImageBytes = await compressImageForAI(documentImageBytes);
+        } catch (error) {
+          return scannerImageProcessingError(error);
+        }
       }
       let imageBytes;
       try {
-        imageBytes = Array.from(atob(imageMatch[2]), (character) => character.charCodeAt(0));
+        imageBytes = Uint8Array.from(atob(imageMatch[2]), (character) => character.charCodeAt(0));
       } catch {
         return json({ error: "ملف الصورة تالف أو غير صالح." }, 400);
       }
       if (!imageBytes.length) return json({ error: "الصورة فاضية." }, 400);
+      const uploadedImageBytes = imageBytes;
+      try {
+        imageBytes = await compressImageForAI(imageBytes);
+      } catch (error) {
+        return scannerImageProcessingError(error);
+      }
       // Preserve the original uploaded file separately from the resized/compressed
       // canvas image used by vision providers. Exact catalogue fingerprints must
       // be checked against the original bytes, not a lossy derivative.
-      let exactMatchImageBytes = imageBytes;
+      let exactMatchImageBytes = uploadedImageBytes;
       const originalImage = body?.originalImage;
       if (originalImage !== undefined) {
-        if (typeof originalImage !== "string" || originalImage.length > 700_000) {
+        if (typeof originalImage !== "string") {
           return json({ error: "الصورة الأصلية للمطابقة غير صالحة أو كبيرة." }, 400);
+        }
+        if (originalImage.length > MAX_IMAGE_CHARS) {
+          return json({ error: "حجم الصورة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)." }, 413);
         }
         const originalImageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(originalImage);
         if (!originalImageMatch) return json({ error: "صيغة الصورة الأصلية غير مدعومة." }, 400);
         try {
-          exactMatchImageBytes = Array.from(atob(originalImageMatch[2]), (character) => character.charCodeAt(0));
+          exactMatchImageBytes = Uint8Array.from(atob(originalImageMatch[2]), (character) => character.charCodeAt(0));
         } catch {
           return json({ error: "الصورة الأصلية للمطابقة تالفة." }, 400);
         }
-        if (!exactMatchImageBytes.length || exactMatchImageBytes.length > MAX_COMPARISON_IMAGE_BYTES) {
-          return json({ error: "الصورة الأصلية للمطابقة يجب ألا تتجاوز 500 كيلوبايت." }, 413);
+        if (!exactMatchImageBytes.length) {
+          return json({ error: "الصورة الأصلية للمطابقة فاضية." }, 400);
+        }
+        if (exactMatchImageBytes.length > MAX_IMAGE_INPUT_BYTES) {
+          return json({ error: "حجم الصورة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)." }, 413);
         }
       }
       let comparisonImageBytes = imageBytes.length <= MAX_COMPARISON_IMAGE_BYTES ? imageBytes : null;
@@ -4610,12 +4662,12 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         const searchImageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(body.searchImage);
         if (!searchImageMatch) return json({ error: "نسخة البحث البصري بصيغة غير مدعومة." }, 400);
         try {
-          comparisonImageBytes = Array.from(atob(searchImageMatch[2]), (character) => character.charCodeAt(0));
+          comparisonImageBytes = Uint8Array.from(atob(searchImageMatch[2]), (character) => character.charCodeAt(0));
         } catch {
           return json({ error: "نسخة البحث البصري تالفة أو غير صالحة." }, 400);
         }
         if (!comparisonImageBytes.length || comparisonImageBytes.length > MAX_COMPARISON_IMAGE_BYTES) {
-          return json({ error: "نسخة المقارنة البصرية يجب ألا تتجاوز 500 كيلوبايت." }, 413);
+          return json({ error: "نسخة المقارنة البصرية يجب ألا تتجاوز 1 ميجابايت." }, 413);
         }
       }
       let preScanHieroglyphReading = null;
@@ -4671,8 +4723,11 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         : [];
       const additionalComparisonImages = [];
       for (const suppliedImage of suppliedImages) {
-        if (typeof suppliedImage !== "string" || suppliedImage.length > MAX_IMAGE_CHARS) {
-          return json({ error: "إحدى صور المقارنة غير صالحة أو حجمها كبير." }, 400);
+        if (typeof suppliedImage !== "string") {
+          return json({ error: "إحدى صور المقارنة غير صالحة." }, 400);
+        }
+        if (suppliedImage.length > MAX_IMAGE_CHARS) {
+          return json({ error: "حجم صورة المقارنة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)." }, 413);
         }
         const suppliedImageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(
           suppliedImage,
@@ -4682,14 +4737,26 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         }
         let suppliedImageBytes;
         try {
-          suppliedImageBytes = Array.from(atob(suppliedImageMatch[2]), (character) =>
+          suppliedImageBytes = Uint8Array.from(atob(suppliedImageMatch[2]), (character) =>
             character.charCodeAt(0),
           );
         } catch {
           return json({ error: "إحدى صور المقارنة تالفة أو غير صالحة." }, 400);
         }
-        if (!suppliedImageBytes.length || suppliedImageBytes.length > MAX_COMPARISON_IMAGE_BYTES) {
-          return json({ error: "كل صورة مقارنة يجب ألا تتجاوز 500 كيلوبايت." }, 413);
+        if (!suppliedImageBytes.length) {
+          return json({ error: "إحدى صور المقارنة فاضية." }, 400);
+        }
+        if (suppliedImageBytes.length > MAX_IMAGE_INPUT_BYTES) {
+          return json({ error: "حجم صورة المقارنة يتجاوز الحد الأقصى المدعوم (20 ميجابايت)." }, 413);
+        }
+        try {
+          suppliedImageBytes = await compressImageForAI(suppliedImageBytes);
+        } catch (error) {
+          if (error?.code === "image_dimensions_too_large") {
+            console.warn("[Image scanner] Skipping a supplemental image above the safe decode dimensions.");
+            continue;
+          }
+          return scannerImageProcessingError(error);
         }
         if (!additionalComparisonImages.some((existing) =>
           existing.length === suppliedImageBytes.length &&
@@ -4700,7 +4767,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       }
       const comparisonImages = [...new Map(
         [comparisonImageBytes, ...additionalComparisonImages]
-          .filter(Array.isArray)
+          .filter((bytes) => isByteSequence(bytes) && bytes.length > 0)
           .map((bytes) => [bytes.join(","), bytes]),
       ).values()];
       const visualFingerprints = Array.isArray(body?.visualFingerprints)
@@ -4851,7 +4918,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                 );
                 const variants = [exactMatchImageBytes, imageBytes, ...comparisonImages]
                   .filter((bytes, index, all) =>
-                    Array.isArray(bytes) && bytes.length > 0 &&
+                    isByteSequence(bytes) && bytes.length > 0 &&
                     all.findIndex((candidate) => candidate === bytes) === index,
                   );
                 for (const variant of variants) {
@@ -5024,7 +5091,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             imageBytes,
             comparisonImageBytes,
           ].filter((bytes, index, all) =>
-            Array.isArray(bytes) && bytes.length > 0 &&
+            isByteSequence(bytes) && bytes.length > 0 &&
             all.findIndex((candidate) => candidate === bytes) === index,
           );
           let directOfficialMatch = null;
