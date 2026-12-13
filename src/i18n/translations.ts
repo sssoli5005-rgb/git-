@@ -811,6 +811,7 @@ export const scannerResultCopy = {
     notIdentified: "",
     visualReadingUnavailable: "تم تحميل الصورة بوضوح؛ جاري تحليل التفاصيل بصريًا.",
     visualOnlyLabel: "وصف بصري فقط، لم يتم التحقق من هوية القطعة",
+    visualOnlyRecoveryTip: "لم نتعرف على القطعة. جرّب: 1) إبعاد الكاميرا 2) تحسين الإضاءة 3) تصوير مباشر",
     sourceLabel: "المصدر",
   },
   en: {
@@ -833,6 +834,7 @@ export const scannerResultCopy = {
     notIdentified: "No trusted source identified the artifact and its location.",
     visualReadingUnavailable: "The image loaded clearly; visual details are being analyzed.",
     visualOnlyLabel: "Visual description only; artifact identity has not been verified",
+    visualOnlyRecoveryTip: "We couldn't identify the artifact. Try: 1) Move the camera farther away 2) Improve the lighting 3) Take a new photo.",
     sourceLabel: "Source",
   },
   fr: {
@@ -855,6 +857,7 @@ export const scannerResultCopy = {
     notIdentified: "Aucune source fiable n’a identifié l’objet et son lieu.",
     visualReadingUnavailable: "L’image est chargée clairement ; les détails visuels sont en cours d’analyse.",
     visualOnlyLabel: "Description visuelle uniquement ; l’identité de l’objet n’a pas été vérifiée",
+    visualOnlyRecoveryTip: "L’objet n’a pas été identifié. Essayez : 1) éloignez l’appareil photo 2) améliorez l’éclairage 3) prenez une nouvelle photo.",
   },
   es: {
     title: "Resultado del análisis de imagen",
@@ -876,6 +879,7 @@ export const scannerResultCopy = {
     notIdentified: "Ninguna fuente fiable identificó el objeto y su ubicación.",
     visualReadingUnavailable: "La imagen se cargó claramente; se están analizando los detalles visuales.",
     visualOnlyLabel: "Solo descripción visual; la identidad del objeto no ha sido verificada",
+    visualOnlyRecoveryTip: "No pudimos identificar el objeto. Prueba: 1) aleja la cámara 2) mejora la iluminación 3) toma otra foto.",
   },
   it: {
     title: "Risultato dell’analisi dell’immagine",
@@ -897,6 +901,7 @@ export const scannerResultCopy = {
     notIdentified: "Nessuna fonte attendibile ha identificato il reperto e il luogo.",
     visualReadingUnavailable: "L’immagine è stata caricata chiaramente; i dettagli visivi sono in fase di analisi.",
     visualOnlyLabel: "Solo descrizione visiva; l’identità del reperto non è stata verificata",
+    visualOnlyRecoveryTip: "Non siamo riusciti a identificare il reperto. Prova: 1) allontana la fotocamera 2) migliora l’illuminazione 3) scatta un’altra foto.",
   },
   de: {
     title: "Ergebnis der Bildanalyse",
@@ -918,6 +923,7 @@ export const scannerResultCopy = {
     notIdentified: "Keine vertrauenswürdige Quelle hat das Objekt und den Ort identifiziert.",
     visualReadingUnavailable: "Das Bild wurde klar geladen; die visuellen Details werden analysiert.",
     visualOnlyLabel: "Nur visuelle Beschreibung; die Identität des Artefakts wurde nicht verifiziert",
+    visualOnlyRecoveryTip: "Das Artefakt wurde nicht erkannt. Versuchen Sie: 1) die Kamera weiter zu entfernen 2) die Beleuchtung zu verbessern 3) ein neues Foto aufzunehmen.",
   },
   ru: {
     title: "Результат анализа изображения",
@@ -939,6 +945,7 @@ export const scannerResultCopy = {
     notIdentified: "Надёжный источник не определил предмет и его местоположение.",
     visualReadingUnavailable: "Изображение загружено ясно; визуальные детали сейчас анализируются.",
     visualOnlyLabel: "Только визуальное описание; личность объекта не подтверждена",
+    visualOnlyRecoveryTip: "Не удалось определить артефакт. Попробуйте: 1) отодвинуть камеру 2) улучшить освещение 3) сделать новый снимок.",
   },
   ja: {
     title: "画像分析の結果",
@@ -960,6 +967,7 @@ export const scannerResultCopy = {
     notIdentified: "信頼できる資料から遺物と場所を特定できませんでした。",
     visualReadingUnavailable: "画像は鮮明に読み込まれました。現在、視覚的な詳細を分析しています。",
     visualOnlyLabel: "視覚的な説明のみです。遺物の身元は確認されていません",
+    visualOnlyRecoveryTip: "遺物を特定できませんでした。お試しください：1) カメラを少し離す 2) 明るくする 3) 撮り直す。",
   },
   zh: {
     title: "图像分析结果",
@@ -981,6 +989,7 @@ export const scannerResultCopy = {
     notIdentified: "没有可信来源确认文物及其地点。",
     visualReadingUnavailable: "图像已清晰加载，正在分析视觉细节。",
     visualOnlyLabel: "仅为视觉描述；文物身份尚未核实",
+    visualOnlyRecoveryTip: "未能识别文物。请尝试：1）将相机稍微移远 2）改善光线 3）重新拍摄。",
   },
 } as const;
 

@@ -40,7 +40,10 @@ describe("TouristHome original homepage layout", () => {
     expect(screen.queryByRole("button", { name: "تشغيل الكاميرا" })).not.toBeInTheDocument();
     const nativeCameraClick = vi.spyOn(cameraCaptureInput, "click");
     expect(screen.getByLabelText(/ارفع صورة/)).not.toHaveAttribute("capture");
-    fireEvent.click(screen.getByRole("button", { name: "افتح الكاميرا" }));
+    const cameraButton = screen.getByRole("button", { name: "افتح الكاميرا" });
+    fireEvent.touchStart(cameraButton);
+    fireEvent.touchEnd(cameraButton);
+    fireEvent.click(cameraButton);
     expect(nativeCameraClick).toHaveBeenCalledOnce();
   });
 
@@ -142,6 +145,7 @@ describe("TouristHome original homepage layout", () => {
     expect(requestBody.images).toHaveLength(2);
     expect(await screen.findByText("تُعدّ نفتيس من أهم الربّات الحاميات للمتوفى.")).toBeInTheDocument();
     expect(screen.queryByText(/الاسم مرجّح؛ يحتاج المطابقة/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/لم نتعرف على القطعة/)).not.toBeInTheDocument();
     expect(fetchMock.mock.calls.some(([url]) => String(url) === "/api/guide")).toBe(false);
     expect(screen.queryByRole("link", { name: "Wikipedia" })).not.toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "المصادر" })).toBeInTheDocument();
@@ -484,6 +488,7 @@ describe("TouristHome original homepage layout", () => {
     expect(document.querySelector('a[href="https://egymonuments.gov.eg/ar/collections/object-123/"]'))
       .toBeInTheDocument();
     expect(screen.getByText(/وصف بصري فقط، لم يتم التحقق من هوية القطعة/)).toBeInTheDocument();
+    expect(await screen.findByText(/لم نتعرف على القطعة/)).toBeInTheDocument();
   });
 
   it.each([

@@ -1583,6 +1583,10 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(prompt).toContain('"identity_evidence"');
       expect(prompt).toContain("trusted matching source");
       expect(prompt).toContain("blue flat-topped crown");
+      expect(prompt).toContain("70%");
+      expect(prompt).toContain("نفرتيتي");
+      expect(prompt).toContain("رمسيس الثاني");
+      expect(prompt).toContain("لا ترفض تحليل الصورة");
       expect(prompt).toContain("Tutankhamun funerary mask");
       expect(prompt).toContain("قناع توت عنخ آمون الذهبي");
       expect(prompt).toContain("لا ترفض التحليل ولا تُخرج UNKNOWN");

@@ -1,12 +1,66 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   createDocumentImageVariant,
   createPerceptualFingerprint,
+  enhanceImageBeforeUpload,
   enhanceImageContrast,
   isLikelyMonochrome,
   sharpenImage,
 } from "./image-enhancement";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+describe("enhanceImageBeforeUpload", () => {
+  it.each([
+    {
+      label: "encodes WebP when supported",
+      webpResult: "data:image/webp;base64,d2VicA==",
+      expectedMime: "image/webp",
+      expectedEncodings: ["image/webp"],
+    },
+    {
+      label: "falls back to JPEG when WebP is unsupported",
+      webpResult: "data:image/png;base64,cG5n",
+      expectedMime: "image/jpeg",
+      expectedEncodings: ["image/webp", "image/jpeg"],
+    },
+  ])("$label and upscales a small image", ({ webpResult, expectedMime, expectedEncodings }) => {
+    const source = document.createElement("img");
+    const drawImage = vi.fn();
+    const putImageData = vi.fn();
+    const context = {
+      imageSmoothingEnabled: false,
+      drawImage,
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData,
+    } as unknown as CanvasRenderingContext2D;
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context);
+    const encode = vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockImplementation(
+      (type?: string) =>
+        type === "image/webp" ? webpResult : "data:image/jpeg;base64,anBlZw==",
+    );
+
+    const result = enhanceImageBeforeUpload(source, 320, 240, "Image preparation failed.");
+
+    expect(result).toMatch(new RegExp(`^data:${expectedMime};base64,`));
+    expect(drawImage).toHaveBeenCalledWith(source, 0, 0, 560, 420);
+    expect(putImageData).toHaveBeenCalledOnce();
+    expect(encode.mock.calls.map(([type]) => type)).toEqual(expectedEncodings);
+  });
+
+  it("reports an unavailable canvas context", () => {
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
+
+    expect(() =>
+      enhanceImageBeforeUpload(document.createElement("img"), 320, 240, "Image preparation failed."),
+    ).toThrow("Image preparation failed.");
+  });
+});
 
 describe("enhanceImageContrast", () => {
   it("improves a dark, low-contrast grayscale image without mutating the original", () => {

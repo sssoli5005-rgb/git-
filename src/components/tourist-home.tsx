@@ -21,9 +21,8 @@ import {
 import {
   createDocumentImageVariant,
   createPerceptualFingerprint,
-  enhanceImageContrast,
+  enhanceImageBeforeUpload,
   isLikelyMonochrome,
-  sharpenImage,
 } from "@/lib/image-enhancement";
 import {
   extractScannerStory,
@@ -316,11 +315,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           if (!context) throw new Error("تعذر تجهيز الصورة للتحليل.");
           context.drawImage(source, 0, 0, width, height);
           const image = canvas.toDataURL("image/jpeg", 0.9);
-          const enhancedCanvas = document.createElement("canvas");
-          enhancedCanvas.width = width;
-          enhancedCanvas.height = height;
-          const enhancedContext = enhancedCanvas.getContext("2d");
-          if (!enhancedContext) throw new Error("تعذر تحسين تباين الصورة للتحليل.");
           const imageData = context.getImageData(0, 0, width, height);
           const documentImage =
             scanMode === "hieroglyphs"
@@ -339,11 +333,12 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                   return documentCanvas.toDataURL("image/png");
                 })()
               : undefined;
-          imageData.data.set(
-            sharpenImage(enhanceImageContrast(imageData.data), width, height),
+          const enhancedImage = enhanceImageBeforeUpload(
+            source,
+            sourceWidth,
+            sourceHeight,
+            scanCopy.analysisRequestFailed,
           );
-          enhancedContext.putImageData(imageData, 0, 0);
-          const enhancedImage = enhancedCanvas.toDataURL("image/jpeg", 0.88);
           const searchCanvas = document.createElement("canvas");
           let searchScale = Math.min(1, 1200 / Math.max(sourceWidth, sourceHeight));
           let searchImage: string | undefined;
@@ -677,6 +672,14 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               } else if (!sourceBackedLead && !specialistFallback) {
                 analysis = [resultCopy.visualReadingUnavailable, resultCopy.visualOnlyLabel].filter(Boolean).join("\n\n");
               }
+            }
+            if (
+              data.identificationStatus === "unverified" &&
+              analysis.includes(resultCopy.visualOnlyLabel) &&
+              (specialistFallback ||
+                /الوصف|ما الذي نراه|Description|What are we seeing/i.test(sourceAnalysis))
+            ) {
+              analysis = [analysis, resultCopy.visualOnlyRecoveryTip].filter(Boolean).join("\n\n");
             }
             if (translationUnavailable) {
               analysis = [analysis, resultCopy.translationUnavailable].filter(Boolean).join("\n\n");

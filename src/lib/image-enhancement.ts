@@ -8,6 +8,45 @@ function percentile(histogram: Uint32Array, pixelCount: number, fraction: number
   return histogram.length - 1;
 }
 
+export function enhanceImageBeforeUpload(
+  source: CanvasImageSource,
+  sourceWidth: number,
+  sourceHeight: number,
+  errorMessage: string,
+): string {
+  if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0) {
+    throw new Error(errorMessage);
+  }
+
+  const maxDimension = Math.max(sourceWidth, sourceHeight);
+  const upscale = maxDimension < 960 ? 960 / maxDimension : 1;
+  const scale = Math.min(1.75, 1800 / maxDimension, upscale);
+  const width = Math.max(1, Math.round(sourceWidth * scale));
+  const height = Math.max(1, Math.round(sourceHeight * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error(errorMessage);
+
+  context.imageSmoothingEnabled = true;
+  context.drawImage(source, 0, 0, width, height);
+  const imageData = context.getImageData(0, 0, width, height);
+  imageData.data.set(sharpenImage(enhanceImageContrast(imageData.data), width, height));
+  context.putImageData(imageData, 0, 0);
+
+  try {
+    const webp = canvas.toDataURL("image/webp", 0.88);
+    if (/^data:image\/webp;base64,/i.test(webp)) return webp;
+  } catch {
+    // Some browsers reject WebP encoding; JPEG below is the compatibility path.
+  }
+
+  const jpeg = canvas.toDataURL("image/jpeg", 0.9);
+  if (!/^data:image\/jpeg;base64,/i.test(jpeg)) throw new Error(errorMessage);
+  return jpeg;
+}
+
 export function enhanceImageContrast(pixels: Uint8ClampedArray): Uint8ClampedArray {
   const enhanced = new Uint8ClampedArray(pixels);
   const histogram = new Uint32Array(256);

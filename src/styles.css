@@ -804,6 +804,9 @@ body {
   color: #e4c98f;
 }
 .egypt-camera-view {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: min(52vh, 380px);
   position: relative;
   display: flex;
@@ -821,6 +824,7 @@ body {
   object-fit: contain;
   object-position: center;
   display: block;
+  image-orientation: from-image;
   z-index: 1;
 }
 .egypt-camera-fallback {
