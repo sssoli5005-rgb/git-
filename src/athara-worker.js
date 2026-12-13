@@ -792,7 +792,7 @@ function hasRunawayRepetition(value) {
 
 function isUsableGuideText(value) {
   const cleaned = cleanGuideText(value);
-  return Boolean(cleaned) && cleaned.length <= 2_500 && !hasRunawayRepetition(cleaned);
+  return Boolean(cleaned) && cleaned.length <= 6_000 && !hasRunawayRepetition(cleaned);
 }
 
 function extractOpenRouterMessageText(message) {

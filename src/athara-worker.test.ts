@@ -4248,6 +4248,37 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
+  it("keeps a detailed Arabic guide response instead of rejecting it for length", async () => {
+    const answer = "تفصيل عن تاريخ الموقع وأهميته للزائر. ".repeat(100);
+    expect(answer.length).toBeGreaterThan(2_500);
+    const fetchMock = vi.fn<typeof fetch>(async () =>
+      Response.json({
+        candidates: [{ content: { parts: [{ text: answer }] } }],
+      }),
+    );
+    const aiRun = vi.fn().mockResolvedValue({ response: "Cloudflare fallback answer." });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const response = await worker.fetch(
+        post("/api/guide", {
+          artifact: "هضبة الجيزة",
+          language: "ar",
+          mode: "story",
+          reference: "الجيزة، مجمع هرمي من الدولة القديمة.",
+        }),
+        { AI: { run: aiRun }, SCANNER_GEMINI_API_KEY: "gemini-test-key" },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.answer).toBe(answer.trim());
+      expect(body.model).toContain("gemini");
+      expect(aiRun).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("falls back to Workers AI when Gemini returns a repetitive guide translation", async () => {
     const fetchMock = vi.fn(async () =>
       Response.json({
