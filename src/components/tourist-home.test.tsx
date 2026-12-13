@@ -47,6 +47,69 @@ describe("TouristHome original homepage layout", () => {
     expect(nativeCameraClick).toHaveBeenCalledOnce();
   });
 
+  it("bounds the fallback canvas for large iPhone HEIC uploads without createImageBitmap", async () => {
+    class TestImage {
+      naturalWidth = 4032;
+      naturalHeight = 3024;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage,
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:iphone-heic-test");
+    const revokeObjectURL = vi.spyOn(URL, "revokeObjectURL");
+    const fetchMock = vi.fn(async () => Response.json({
+      ok: true,
+      identificationStatus: "probable",
+      analysis: "أقرب احتمال تدعمه الصورة: قطعة أثرية مصرية قديمة.",
+      visualHypotheses: ["قطعة أثرية مصرية قديمة"],
+      visualDescription: { object_type: "قطعة أثرية" },
+      confidenceByField: { identity: "low" },
+    }));
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("createImageBitmap", undefined);
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    const upload = screen.getByLabelText("افتح الكاميرا");
+    fireEvent.change(upload, {
+      target: {
+        files: [new File(["heic-photo"], "artifact.heic", { type: "image/heic" })],
+      },
+    });
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
+    expect(drawImage).toHaveBeenCalledWith(
+      expect.any(TestImage),
+      0,
+      0,
+      1800,
+      1350,
+    );
+    expect(revokeObjectURL).toHaveBeenCalledWith("blob:iphone-heic-test");
+  });
+
   it("preserves uploaded image bytes and uses the official Arabic description", async () => {
     class TestImage {
       naturalWidth = 640;

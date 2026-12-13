@@ -280,7 +280,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           await new Promise<void>((resolve, reject) => {
             const decodeTimeout = window.setTimeout(() => {
               reject(new Error(scanCopy.analysisRequestFailed));
-            }, 3000);
+            }, 15000);
             source.onload = () => {
               window.clearTimeout(decodeTimeout);
               resolve();
@@ -873,7 +873,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
         }
         if (
           typeof createImageBitmap === "function" &&
-          /(?:heic|heif|avif)$/i.test(selectedFile.type || selectedFile.name)
+          /(?:heic|heif|avif)/i.test(`${selectedFile.type} ${selectedFile.name}`)
         ) {
           try {
             const bitmap = await createImageBitmap(selectedFile);
@@ -892,20 +892,29 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           }
         }
         const imageUrl = URL.createObjectURL(selectedFile);
-        const image = await new Promise<HTMLImageElement>((resolve, reject) => {
-          const loadedImage = new Image();
-          loadedImage.onload = () => resolve(loadedImage);
-          loadedImage.onerror = () => reject(new Error("تعذر فتح الصورة."));
-          loadedImage.src = imageUrl;
-        });
-        URL.revokeObjectURL(imageUrl);
-        const canvas = document.createElement("canvas");
-        canvas.width = image.naturalWidth;
-        canvas.height = image.naturalHeight;
-        const context = canvas.getContext("2d");
-        if (!context) throw new Error("تعذر تجهيز الصورة للتحليل.");
-        context.drawImage(image, 0, 0);
-        return canvas.toDataURL("image/jpeg", 0.92);
+        try {
+          const image = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const loadedImage = new Image();
+            loadedImage.onload = () => resolve(loadedImage);
+            loadedImage.onerror = () => reject(new Error("تعذر فتح الصورة."));
+            loadedImage.src = imageUrl;
+          });
+          const sourceWidth = image.naturalWidth || image.width;
+          const sourceHeight = image.naturalHeight || image.height;
+          if (!sourceWidth || !sourceHeight) throw new Error("تعذر قراءة أبعاد الصورة.");
+          // HEIC/HEIF fall back here on browsers without createImageBitmap support.
+          // Bound the decoded canvas before allocating its pixel buffer on iPhones.
+          const scale = Math.min(1, 1800 / Math.max(sourceWidth, sourceHeight));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.round(sourceWidth * scale));
+          canvas.height = Math.max(1, Math.round(sourceHeight * scale));
+          const context = canvas.getContext("2d");
+          if (!context) throw new Error("تعذر تجهيز الصورة للتحليل.");
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          return canvas.toDataURL("image/jpeg", 0.92);
+        } finally {
+          URL.revokeObjectURL(imageUrl);
+        }
       }));
       resetInput();
       setCaptured(dataUrls[0] || null);
