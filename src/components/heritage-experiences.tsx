@@ -287,15 +287,15 @@ const sites: Site[] = [
 
 const mapPins = [
   { id: "tanis", number: 1, left: 62, top: 19 },
-  { id: "giza", number: 2, left: 36, top: 21 },
-  { id: "saqqara", number: 3, left: 36, top: 30 },
-  { id: "memphis", number: 4, left: 32, top: 36 },
-  { id: "dahshur", number: 5, left: 40, top: 37 },
-  { id: "hawara", number: 6, left: 32, top: 42 },
-  { id: "amarna", number: 7, left: 54, top: 34 },
-  { id: "abydos", number: 8, left: 65, top: 42 },
-  { id: "karnak", number: 9, left: 37, top: 52 },
-  { id: "luxor-west-bank", number: 10, left: 31, top: 59 },
+  { id: "giza", number: 2, left: 40, top: 21 },
+  { id: "saqqara", number: 3, left: 37, top: 27 },
+  { id: "memphis", number: 4, left: 34, top: 35 },
+  { id: "dahshur", number: 5, left: 40, top: 31 },
+  { id: "hawara", number: 6, left: 32, top: 39 },
+  { id: "amarna", number: 7, left: 53, top: 40 },
+  { id: "abydos", number: 8, left: 65, top: 47 },
+  { id: "karnak", number: 9, left: 36, top: 51 },
+  { id: "luxor-west-bank", number: 10, left: 31, top: 56 },
   { id: "deir-el-medina", number: 11, left: 34, top: 62 },
   { id: "edfu", number: 12, left: 59, top: 72 },
   { id: "philae", number: 13, left: 50, top: 81 },
@@ -670,7 +670,13 @@ export function HeritageExperiences() {
         </div>
         <div className="athara-experience-grid">
           {features.map(({ id, icon: Icon, titleKey, descKey, art }) => (
-            <button key={id} type="button" className={`athara-experience-card athara-art-${art}`} onClick={() => setActive(id)} aria-label={`${c[titleKey]}: ${c[descKey]}`}>
+            <button key={id} type="button" className={`athara-experience-card athara-art-${art}`} onClick={() => {
+              if (id === "map") {
+                setPeriod("all");
+                setMapCategory("all");
+              }
+              setActive(id);
+            }} aria-label={`${c[titleKey]}: ${c[descKey]}`}>
               <span className="athara-experience-icon" aria-hidden="true"><Icon size={24} strokeWidth={1.8} /></span>
               <span className="athara-experience-copy">
                 <strong>{c[titleKey]}</strong>
@@ -752,7 +758,7 @@ export function HeritageExperiences() {
                   {visibleMapPins.map(({ pin, site }) => {
                     const siteName = optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name;
                     return (
-                      <button key={pin.id} type="button" className={`athara-illustrated-map-pin ${selectedMapSite.id === pin.id ? "is-selected" : ""}`} data-category={siteMapCategories[site.id]} style={{ left: `${pin.left}%`, top: `${pin.top}%` }} onClick={() => {
+                      <button key={pin.id} type="button" className={`athara-illustrated-map-pin ${selectedMapSite.id === pin.id ? "is-selected" : ""}`} data-site-id={pin.id} data-category={siteMapCategories[site.id]} style={{ left: `${pin.left}%`, top: `${pin.top}%` }} onClick={() => {
                         setSelectedMapSiteId(pin.id);
                         setSelectedSite(pin.id);
                         setMapAiText("");

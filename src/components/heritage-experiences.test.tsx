@@ -5,19 +5,43 @@ import { LanguageProvider } from "@/i18n/language";
 import { HeritageExperiences } from "./heritage-experiences";
 
 describe("HeritageExperiences map categories", () => {
-  it("keeps all 14 interactive sites and the AI explanation on the illustrated map", () => {
+  it("restores all 14 sites when the map is reopened after filtering", () => {
     const { container } = render(
       <LanguageProvider>
         <HeritageExperiences />
       </LanguageProvider>,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: /خريطة مصر القديمة/ }));
+    const mapCard = screen.getByRole("button", { name: /خريطة مصر القديمة/ });
+    fireEvent.click(mapCard);
+    fireEvent.change(screen.getByRole("combobox"), {
+      target: { value: "latePeriods" },
+    });
+    expect(container.querySelectorAll(".athara-illustrated-map-pin")).toHaveLength(3);
+
+    fireEvent.click(screen.getByRole("button", { name: "إغلاق" }));
+    fireEvent.click(mapCard);
 
     expect(container.querySelectorAll(".athara-illustrated-map-pin")).toHaveLength(14);
+    expect(screen.getByRole("combobox")).toHaveValue("all");
     expect(
       screen.getByRole("button", { name: "اشرح لي الموقع بالذكاء الاصطناعي" }),
     ).toBeInTheDocument();
+
+    const position = (siteId: string) => {
+      const marker = container.querySelector<HTMLButtonElement>(
+        `[data-site-id="${siteId}"]`,
+      );
+      expect(marker).not.toBeNull();
+      return Number.parseFloat(marker?.style.top || "0");
+    };
+
+    expect(position("giza")).toBeLessThan(position("hawara"));
+    expect(position("hawara")).toBeLessThan(position("amarna"));
+    expect(position("amarna")).toBeLessThan(position("abydos"));
+    expect(position("abydos")).toBeLessThan(position("edfu"));
+    expect(position("edfu")).toBeLessThan(position("philae"));
+    expect(position("philae")).toBeLessThan(position("abu-simbel"));
   });
 
   it("keeps Abu Simbel's category and number consistent between filters and site list", () => {

@@ -29,7 +29,6 @@
 .athara-illustrated-map {
   position: relative;
   width: 100%;
-  max-width: 620px;
   aspect-ratio: 768 / 1145;
   margin-inline: auto;
   overflow: hidden;
