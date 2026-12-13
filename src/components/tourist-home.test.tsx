@@ -418,6 +418,65 @@ describe("TouristHome original homepage layout", () => {
       .toBeInTheDocument();
   });
 
+  it("shows a supported visual candidate without calling it a visual-only result", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:visual-candidate-test");
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      ok: true,
+      identificationStatus: "unverified",
+      analysis: [
+        "أقرب احتمال تدعمه الصورة: تمثال نفرتيتي.",
+        "القرينة البصرية: التاج الأزرق المسطح وتماثل الوجه.",
+      ].join("\n\n"),
+      visualHypotheses: ["تمثال نفرتيتي"],
+      visualDescription: {
+        object_type: "تمثال نصفي",
+        possibilities: ["تمثال نفرتيتي"],
+        visualDescription: "تمثال أنثوي بتاج أزرق مسطح.",
+      },
+      sources: [],
+    })));
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /أدوات وتماثيل/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "nefertiti.jpg", { type: "image/jpeg" })] },
+    });
+
+    expect(await screen.findByText(/تمثال نفرتيتي/)).toBeInTheDocument();
+    expect(screen.getByText(/التاج الأزرق المسطح/)).toBeInTheDocument();
+    expect(screen.queryByText(/وصف بصري فقط، لم يتم التحقق من هوية القطعة/))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText(/لم نتعرف على القطعة/)).not.toBeInTheDocument();
+  });
+
   it("hides location guesses when an unverified scan has no story", async () => {
     class TestImage {
       naturalWidth = 640;

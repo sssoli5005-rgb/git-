@@ -469,6 +469,10 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             );
           }
           const sourceAnalysis = data.analysis || "";
+          const providerUnavailable =
+            /تعذر تحليلها الآن|تعذر تحليلها|daily quota|quota exhausted|rate.?limit|الحصص اليومية|حدود الاستخدام|No vision engine completed/i.test(
+              sourceAnalysis,
+            );
           const specialistFallback = [
             formatVisualDescription(
               data.visualDescription,
@@ -501,6 +505,22 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               })
               .filter(Boolean)),
           ].filter(Boolean).join("\n\n").trim();
+          const hasSupportedVisualCandidate =
+            scanMode === "objects" &&
+            data.identificationStatus === "unverified" &&
+            Array.isArray(data.visualHypotheses) &&
+            data.visualHypotheses.some((candidate) =>
+              typeof candidate === "string" &&
+              candidate.trim() &&
+              sourceAnalysis.toLocaleLowerCase().includes(candidate.trim().toLocaleLowerCase()),
+            );
+          const visualReading = data.visualDescription &&
+            typeof data.visualDescription === "object"
+            ? data.visualDescription as ScanVisualDescription
+            : null;
+          const hasHieroglyphIdentityAttempt =
+            scanMode === "hieroglyphs" &&
+            Boolean(visualReading?.interpretation?.trim());
           let analysis = sourceAnalysis;
           let localizedOfficialGuide = data.localizedDescription?.trim() || "";
           let translationUnavailable = false;
@@ -632,6 +652,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 specialistFallback,
                 resultCopy.visualOnlyLabel,
               ].filter(Boolean).join("\n\n");
+            } else if (providerUnavailable || hasSupportedVisualCandidate) {
+              analysis = sourceAnalysis || specialistFallback || resultCopy.visualReadingUnavailable;
             } else {
               const lead = data.researchCandidate;
               const leadSource = lead?.url
@@ -675,6 +697,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
             }
             if (
               data.identificationStatus === "unverified" &&
+              !providerUnavailable &&
+              !hasSupportedVisualCandidate &&
               analysis.includes(resultCopy.visualOnlyLabel) &&
               (specialistFallback ||
                 /الوصف|ما الذي نراه|Description|What are we seeing/i.test(sourceAnalysis))
@@ -712,10 +736,6 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
               (!needsOfficialArtifactTranslation(referenceSource.url, lang) ||
                 Boolean(localizedOfficialGuide)),
             );
-            const providerUnavailable =
-              /تعذر تحليلها الآن|تعذر تحليلها|daily quota|quota exhausted|الحصص اليومية|No vision engine completed/i.test(
-                sourceAnalysis,
-              );
             analysis = [
               completeReference ? `${resultCopy.nameLabel}: ${reference?.name}` : "",
               completeReference &&
@@ -735,8 +755,8 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                 ? `${resultCopy.inscriptionLabel}: ${readingSummary}`
                 : "",
               completeReference ? "" : (
-                providerUnavailable
-                  ? sourceAnalysis
+                providerUnavailable || hasHieroglyphIdentityAttempt
+                  ? sourceAnalysis || specialistFallback
                   : readingSummary
                   ? ""
                   : specialistFallback
