@@ -4342,6 +4342,10 @@ describe("ATHARA Cloudflare Worker", () => {
       expect(response.status).toBe(502);
       expect(await response.json()).toMatchObject({
         error: expect.stringContaining("ترجمة موثوقة"),
+        providers: {
+          gemini: "repetitive_response",
+          workersAi: "repetitive_response",
+        },
       });
       expect(aiRun).toHaveBeenCalledOnce();
       expect(warning).toHaveBeenCalledOnce();

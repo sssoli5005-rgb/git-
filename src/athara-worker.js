@@ -790,9 +790,12 @@ function hasRunawayRepetition(value) {
   );
 }
 
-function isUsableGuideText(value) {
+function guideTextFailureReason(value) {
   const cleaned = cleanGuideText(value);
-  return Boolean(cleaned) && cleaned.length <= 6_000 && !hasRunawayRepetition(cleaned);
+  if (!cleaned) return "empty_response";
+  if (cleaned.length > 6_000) return "response_too_long";
+  if (hasRunawayRepetition(cleaned)) return "repetitive_response";
+  return null;
 }
 
 function extractOpenRouterMessageText(message) {
@@ -4444,6 +4447,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
 في وضع الترجمة الرسمية، أعد ترجمة النص الأصلي فقط، ولا تكتب الاسم الرسمي أو موقع العرض لأن التطبيق يضيفهما من بيانات المتحف. اكتب الإجابة فقط ولا تضف مصادر غير متاحة.`;
       let answer = "";
       let model = "";
+      let geminiFailureCategory = geminiKey ? "not_attempted" : "not_configured";
+      let workersAiFailureCategory = workersAiAvailable ? "not_attempted" : "not_configured";
 
       if (geminiKey) {
         try {
@@ -4462,19 +4467,30 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             { provider: "Gemini guide", timeoutMs: 15_000, retries: 1 },
           );
           const result = await response.json();
+          if (!response.ok) {
+            const error = new Error(`Gemini guide returned HTTP ${response.status}.`);
+            error.guideFailureCategory = `http_${response.status}`;
+            throw error;
+          }
           const candidateText = Array.isArray(result?.candidates?.[0]?.content?.parts)
             ? result.candidates[0].content.parts
                 .map((part) => (typeof part?.text === "string" ? part.text : ""))
                 .join("")
             : "";
-          if (!isUsableGuideText(candidateText))
-            throw new Error("Gemini returned an unusable guide translation.");
+          const failureReason = guideTextFailureReason(candidateText);
+          if (failureReason) {
+            const error = new Error("Gemini returned unusable guide text.");
+            error.guideFailureCategory = failureReason;
+            throw error;
+          }
           answer = cleanGuideText(candidateText);
           model = geminiModel;
         } catch (error) {
+          geminiFailureCategory =
+            error?.guideFailureCategory || safeVisionFailureCategory(error?.message || error);
           console.warn(
             "[guide] Gemini guide generation failed; falling back to Workers AI.",
-            safeVisionFailureCategory(error?.message || error),
+            geminiFailureCategory,
           );
         }
       }
@@ -4490,13 +4506,19 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             temperature: 0.1,
           });
           const candidateText = extractText(result);
-          if (!isUsableGuideText(candidateText))
-            throw new Error("Workers AI returned an unusable guide translation.");
+          const failureReason = guideTextFailureReason(candidateText);
+          if (failureReason) {
+            const error = new Error("Workers AI returned unusable guide text.");
+            error.guideFailureCategory = failureReason;
+            throw error;
+          }
           answer = cleanGuideText(candidateText);
           model = "Cloudflare Workers AI · Llama 3.1 8B";
         } catch (error) {
-          console.error("[guide] Workers AI translation failed.", {
-            reason: String(error?.message || error).slice(0, 180),
+          workersAiFailureCategory =
+            error?.guideFailureCategory || safeVisionFailureCategory(error?.message || error);
+          console.error("[guide] Workers AI guide generation failed.", {
+            reason: workersAiFailureCategory,
           });
         }
       }
@@ -4508,6 +4530,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
               mode === "official"
                 ? "مش قادرين نولّد ترجمة موثوقة دلوقتي."
                 : "مش قادرين نولّد شرح موثوق دلوقتي.",
+            providers: {
+              gemini: geminiFailureCategory,
+              workersAi: workersAiFailureCategory,
+            },
           },
           502,
         );
