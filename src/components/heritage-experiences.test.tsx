@@ -5,6 +5,21 @@ import { LanguageProvider } from "@/i18n/language";
 import { HeritageExperiences } from "./heritage-experiences";
 
 describe("HeritageExperiences map categories", () => {
+  it("keeps all 14 interactive sites and the AI explanation on the illustrated map", () => {
+    const { container } = render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /خريطة مصر القديمة/ }));
+
+    expect(container.querySelectorAll(".athara-illustrated-map-pin")).toHaveLength(14);
+    expect(
+      screen.getByRole("button", { name: "اشرح لي الموقع بالذكاء الاصطناعي" }),
+    ).toBeInTheDocument();
+  });
+
   it("keeps Abu Simbel's category and number consistent between filters and site list", () => {
     render(
       <LanguageProvider>
