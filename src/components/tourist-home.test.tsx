@@ -269,6 +269,67 @@ describe("TouristHome original homepage layout", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
+  it("shows the busy message instead of a visual-only result when all vision providers fail", async () => {
+    class TestImage {
+      naturalWidth = 640;
+      naturalHeight = 480;
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+
+      set src(_value: string) {
+        queueMicrotask(() => this.onload?.());
+      }
+    }
+
+    class TestImageData {
+      constructor(
+        public readonly data: Uint8ClampedArray,
+        public readonly width: number,
+        public readonly height: number,
+      ) {}
+    }
+
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage: vi.fn(),
+      getImageData: vi.fn((_x: number, _y: number, width: number, height: number) => ({
+        data: new Uint8ClampedArray(width * height * 4),
+      })),
+      putImageData: vi.fn(),
+    } as unknown as CanvasRenderingContext2D);
+    vi.spyOn(HTMLCanvasElement.prototype, "toDataURL").mockReturnValue(
+      "data:image/jpeg;base64,dGVzdA==",
+    );
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:busy-provider-test");
+    vi.stubGlobal("Image", TestImage);
+    vi.stubGlobal("ImageData", TestImageData);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({
+      ok: true,
+      identificationStatus: "unverified",
+      analysis: "النظام مشغول دلوقتي. جرّب تاني بعد دقيقة.",
+      confidenceByField: { inscription: "low", translation: "low", place: "low" },
+      visionDiagnostics: { provider: "No vision engine completed" },
+      sources: [],
+    })));
+
+    render(
+      <LanguageProvider>
+        <TouristHome onStartChat={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /الكتابة الهيروغليفية/ }));
+    fireEvent.click(screen.getByRole("button", { name: /الماسح الضوئي/ }));
+    fireEvent.change(screen.getByLabelText("افتح الكاميرا"), {
+      target: { files: [new File(["photo"], "inscription.jpg", { type: "image/jpeg" })] },
+    });
+
+    expect(await screen.findByText("النظام مشغول دلوقتي. جرّب تاني بعد دقيقة."))
+      .toBeInTheDocument();
+    expect(screen.queryByText(/وصف بصري فقط، لم يتم التحقق من هوية القطعة/))
+      .not.toBeInTheDocument();
+    expect(screen.queryByText(/درجة الثقة التقديرية لكل معلومة/)).not.toBeInTheDocument();
+  });
+
   it("shows a close-up tip and probable status for an uncertain inscription scan", async () => {
     class TestImage {
       naturalWidth = 640;

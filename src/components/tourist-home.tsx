@@ -265,7 +265,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     const requestTimeout = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 60000);
+    }, 120000);
     setScanResult(null);
     setScanConfidence(null);
     setScanSources([]);
@@ -434,6 +434,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
           }
           const sourceAnalysis = data.analysis || "";
           const providerUnavailable =
+            data.visionDiagnostics?.provider === "No vision engine completed" ||
             /تعذر تحليلها الآن|تعذر تحليلها|daily quota|quota exhausted|rate.?limit|الحصص اليومية|حدود الاستخدام|No vision engine completed/i.test(
               sourceAnalysis,
             );
