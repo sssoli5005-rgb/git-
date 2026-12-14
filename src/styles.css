@@ -1759,3 +1759,5 @@ body {
 @media(max-width:760px) { .athara-schematic-map { height:390px; background-size:100% 100%; } .athara-map-site-list { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:430px) { .athara-schematic-map { height:310px; } .athara-map-pin { width:23px; height:23px; } .athara-map-pin.is-selected { width:28px; height:28px; } .athara-map-pin small { font-size:10px; } .athara-map-site-list { grid-template-columns:1fr; } }
 @media(max-width:600px) { .egypt-start-menu { grid-template-columns:1fr; width:calc(100% - 32px); } }
+.athara-feature-panel.athara-map-panel { max-height:calc(100dvh - 36px); }
+.athara-feature-panel.athara-map-panel .athara-illustrated-map { width:min(100%,35dvh); }

@@ -690,7 +690,7 @@ export function HeritageExperiences() {
 
       {active && (
         <div className="athara-feature-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActive(null); }}>
-          <section className="athara-feature-panel" role="dialog" aria-modal="true" aria-label={c[features.find((f) => f.id === active)!.titleKey]}>
+          <section className={`athara-feature-panel ${active === "map" ? "athara-map-panel" : ""}`} role="dialog" aria-modal="true" aria-label={c[features.find((f) => f.id === active)!.titleKey]}>
             <header className="athara-feature-header">
               <div>
                 <span>𓂀 ATHARA</span>
