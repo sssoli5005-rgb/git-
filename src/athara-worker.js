@@ -5,6 +5,7 @@ import {
   MAX_IMAGE_INPUT_BYTES,
   MAX_IMAGE_OUTPUT_BYTES,
 } from "./lib/worker-image-processing.js";
+import { scannerResultCopy } from "./i18n/translations.ts";
 
 const EMBEDDED_CURATED_RECORDS = Array.isArray(curatedCatalogData?.records)
   ? curatedCatalogData.records
@@ -2439,7 +2440,7 @@ function officialVisualMatchResponse(
     referenceId: item.id,
     referenceImages: Array.isArray(item.localImageUrls) ? item.localImageUrls : [],
     matchedOfficialUrl: officialVisualMatch.url,
-    visualDescription: observation ? scannerVisualDescription(observation) : "",
+    visualDescription: observation ? scannerVisualDescription(observation, language) : "",
     completeIdentification,
     ...(completeIdentification
       ? {
@@ -2715,7 +2716,14 @@ function configuredGeminiVisionModel(env) {
     : "gemini-3.5-flash-lite";
 }
 
-function scannerVisualDescription(observation) {
+function scannerTranslationForLanguage(value, language) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) return "";
+  const containsArabic = /[\u0600-\u06FF]/u.test(text);
+  return language === "ar" || !containsArabic ? text : "";
+}
+
+function scannerVisualDescription(observation, language = "en") {
   return {
     object_type: observation.objectType || observation.visualDescription || "",
     material: observation.material || "",
@@ -2728,10 +2736,10 @@ function scannerVisualDescription(observation) {
       ? observation.possibilities.slice(0, 3)
       : [],
     printedLabels: observation.printedLabels || "",
-    printedTextTranslation: observation.printedTextTranslation || "",
+    printedTextTranslation: scannerTranslationForLanguage(observation.printedTextTranslation, language),
     visibleText: observation.visibleText || "",
     transliteration: observation.transliteration || "",
-    translation: observation.translation || "",
+    translation: scannerTranslationForLanguage(observation.translation, language),
     signAnalysis: observation.signAnalysis || "",
     interpretation: observation.interpretation || "",
     identityEvidence: observation.identityEvidence || "",
@@ -4243,6 +4251,7 @@ function unverifiedLocationText(language) {
 
 function formatScannerResult(observation, sources, mode, language, confidenceByField = {}) {
   const [seeing, location, story, highlights, , , uncertain, periodUnconfirmed, typeUnspecified] = scanOutputLabels(language);
+  const resultLabels = scannerResultCopy[language] || scannerResultCopy.en;
   const identity = String(observation.identity || "").trim();
   const visualCandidateIdentity = identity
     ? ""
@@ -4310,29 +4319,30 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     observation.publicationDate && !unconfirmedAttribution.test(observation.publicationDate) ? (language === "ar" ? "تاريخ النشر: " : "Publication date: ") + observation.publicationDate : "",
   ].filter(Boolean) : [];
   if (provenanceFacts.length) storyText = [storyText, ...provenanceFacts].filter(Boolean).join("\n");
-  const arabicHieroglyphScan = mode === "hieroglyphs" && language === "ar";
-  const captionText = observation.printedLabels ||
-    (arabicHieroglyphScan && /[A-Za-z]/u.test(observation.visibleText || "")
-      ? observation.visibleText
-      : "");
-  const captionTranslation = observation.printedTextTranslation || observation.translation || "";
-  const captionHasLatin = /[A-Za-z]/u.test(captionText);
-  const captionHasArabicTranslation = /[\u0600-\u06FF]/u.test(captionTranslation);
-  const captionNeedsTranslation = arabicHieroglyphScan && captionHasLatin;
-  const translatedCaption = arabicHieroglyphScan && captionHasLatin
-    ? captionHasArabicTranslation
-      ? `النص المطبوع: ${captionText}\nترجمته: ${captionTranslation}`
-      : ""
+  const captionText = mode === "hieroglyphs"
+    ? observation.printedLabels ||
+      (/[A-Za-z]/u.test(observation.visibleText || "") ? observation.visibleText : "")
     : "";
-  if (observation.printedTextTranslation) {
+  const captionTranslation = [
+    observation.printedTextTranslation,
+    observation.translation,
+  ].map((value) => scannerTranslationForLanguage(value, language)).find(Boolean) || "";
+  const captionHasLatin = /[A-Za-z]/u.test(captionText);
+  const captionNeedsTranslation = Boolean(captionText) &&
+    (language === "ar" ? captionHasLatin : language === "en" ? !captionHasLatin : true);
+  const translatedCaption = captionNeedsTranslation && captionTranslation
+    ? `${language === "ar" ? "النص المطبوع" : resultLabels.printedTextLabel}: ${captionText}\n${language === "ar" ? "ترجمته" : resultLabels.printedTextTranslationLabel}: ${captionTranslation}`
+    : "";
+  const printedTextTranslation = scannerTranslationForLanguage(observation.printedTextTranslation, language);
+  if (printedTextTranslation && !translatedCaption) {
     storyText = (storyText ? storyText + "\n" : "") +
-      "ترجمة النص الظاهر في الصورة: " + observation.printedTextTranslation;
+      `${language === "ar" ? "ترجمة النص الظاهر في الصورة" : resultLabels.printedTextTranslationLabel}: ${printedTextTranslation}`;
   }
-  if (mode === "hieroglyphs" && observation.translation &&
-      !(translatedCaption && captionTranslation === observation.translation)) {
+  const localizedTranslation = scannerTranslationForLanguage(observation.translation, language);
+  if (mode === "hieroglyphs" && localizedTranslation &&
+      !(translatedCaption && captionTranslation === localizedTranslation)) {
     storyText = (storyText ? storyText + "\n" : "") +
-      (language === "ar" ? "الترجمة الحرفية المقترحة: " : "Suggested literal translation: ") +
-      observation.translation;
+      `${language === "ar" ? "الترجمة الحرفية المقترحة" : resultLabels.proposedTranslationLabel}: ${localizedTranslation}`;
   }
   if (mode === "hieroglyphs" && observation.signAnalysis) {
     storyText = [storyText, observation.signAnalysis].filter(Boolean).join("\n");
@@ -4369,12 +4379,12 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
   if (!identity && translatedCaption) {
     finalSeeingText += "\n" + translatedCaption;
   } else if (!identity && observation.printedLabels && (!captionNeedsTranslation || !captionHasLatin)) {
-    finalSeeingText += "\n" + (language === "ar" ? "البيانات المطبوعة: " : "Printed labels: ") + observation.printedLabels;
+    finalSeeingText += "\n" + `${language === "ar" ? "البيانات المطبوعة" : resultLabels.printedTextLabel}: ${observation.printedLabels}`;
   }
   if (!identity && observation.visibleText &&
       observation.visibleText !== captionText &&
-      !(arabicHieroglyphScan && /[A-Za-z]/u.test(observation.visibleText))) {
-    const visibleText = `${language === "ar" ? "العلامات المقروءة: " : "Visible text: "}${observation.visibleText}`;
+      !(language === "ar" && /[A-Za-z]/u.test(observation.visibleText))) {
+    const visibleText = `${resultLabels.readableSignsLabel}: ${observation.visibleText}`;
     finalSeeingText += "\n" + visibleText;
   }
   const hasLikelyHieroglyphIdentity = mode === "hieroglyphs" && [
@@ -5055,7 +5065,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         if (readingServiceUrl) {
           try {
             const readingPrompt =
-              `اقرأ النقش الظاهر في الصورة. أعد JSON فقط بالحقول visibleText وtransliteration وtranslation وconfidence وconfidenceByField وreading_direction وuncertainties. اكتب الشرح والترجمة بلغة ${LANGUAGES[language]}. إذا ظهر نص مطبوع بلغة أجنبية، انقله فقط إذا كان مقروءًا وأضف ترجمته كاملة بلغة الإجابة في translation؛ عند الإجابة بالعربية، لا تترك أي كلمة إنجليزية داخل الشرح بلا مقابل عربي، ولا تعتبر العناوين الإنجليزية نقشًا هيروغليفيًا. لا تصف المشهد ولا تخترع علامات.`;
+              `اقرأ النقش الظاهر في الصورة. أعد JSON فقط بالحقول visibleText وtransliteration وtranslation وconfidence وconfidenceByField وreading_direction وuncertainties. اكتب كل الشرح والترجمة بلغة ${LANGUAGES[language]} فقط؛ لا تستخدم العربية إلا إذا كانت هي اللغة المختارة. أبقِ النص المقروء كما يظهر في visibleText، وضع ترجمته إلى اللغة المختارة في translation؛ إذا كان النص بالفعل بلغة الإجابة، اترك translation فارغاً. لا تعتبر العناوين المطبوعة نقشاً هيروغليفياً. لا تصف المشهد ولا تخترع علامات.`;
             const analysisImage = documentImageBytes || enhancedImageBytes || comparisonImageBytes || imageBytes;
             const response = await fetch(readingServiceUrl, {
               method: "POST",
@@ -5492,7 +5502,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         let rawVisual = "";
         let visionUsed = "";
         const antiquitiesPrompt = `أخرج استجابة واحدة فقط بصيغة JSON؛ ضعف الثقة ليس خطأ تقنياً ولا مبرراً للاعتذار. ابدأ بأفضل مرشح هوية تدعمه عدة سمات مميزة قبل الوصف، ولا تنتظر دقة 100% في التفاصيل. عند ثقة تقارب 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقوى مرشح مدعوم بصياغة احتمالية. مثال: تمثال نصفي بتاج أزرق مسطح وملامح دقيقة ورقبة طويلة يدعم نفرتيتي حتى لو كانت الجودة متوسطة. عنوان النتيجة الذي يرتبه التطبيق يجب أن يكون: [نوع القطعة] | [الاسم أو المرشح التاريخي] | [العصر]. لا تجعل الوصف العام مثل "تمثال لامرأة" العنوان؛ اتركه لتوضيح السمات بعد العنوان. املأ object_type بالنوع المحدد، وcandidate_identity بأفضل اسم تدعمه الصورة، وcandidate_period بالعصر إذا دعمته القرائن أو المعرفة التاريخية الموثوقة؛ اتركه فارغاً إذا لم يتأكد. أخرج JSON بالمفاتيح المطلوبة فقط: image_type، object_type، visual_description، candidate_identity، candidate_period، identity_evidence، possible_identities، visible_text، hieroglyph_signs_visible، search_queries، uncertainties. لا تجعل غياب تطابق كتالوج مطابق سبباً لإخفاء المرشح. لا تنقل أو تترجم الهيروغليفية؛ اذكر وجود النقش فقط إذا لزم. لا تدّعِ متحفاً أو موقعاً أو قصة كحقيقة دون مصدر مناسب. تجاهل العلامات المائية والشعارات والإطارات والخلفيات الحديثة مثل RT وCNN.`;
-        const hieroglyphPrompt = `أخرج استجابة واحدة فقط بصيغة JSON؛ ضعف الثقة ليس خطأ تقنياً ولا مبرراً للاعتذار. ابدأ بمحاولة تحديد الرمز أو النص أو المشهد قبل الشرح. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقرب قراءة أو هوية تدعمها العلامات والسياق مع درجة الثقة والأدلة وما تعذّر قراءته. افحص الخراطيش الملكية والصيغ المعروفة وكتاب الموتى، وحدد نوع النص واسم الملك عندما تدعم العلامات ذلك. إذا ظهرت عين مميزة في سياق مناسب فاقترح وجات (عين حورس) كأفضل مرشح؛ لا تعتبر أي شكل عين عاماً وجات تلقائياً. لا تعرض قراءة غير مؤكدة كأنها حرفية أو نهائية. استخدم شكل العلامات والتكوين في الصور المضغوطة ولا تتخذ الجودة عذراً لوصف عام. تجاهل العلامات المائية والشعارات والإطارات والخلفيات الحديثة. أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. اكتب الشرح والتفسير بلغة ${LANGUAGES[language]} فقط. إذا ظهر نص مطبوع بلغة أجنبية، لا تخلطه بقراءة الهيروغليفية: ضعه في visibleText وأضف ترجمته كاملة بلغة الإجابة في translation؛ عند الإجابة بالعربية، لا تعرض نصاً إنجليزياً من دون ترجمته العربية، ولا تترك كلمة إنجليزية داخل الشرح بلا مقابل عربي. لا تضف وصفاً بصرياً أو ألواناً أو أشكالاً. عند عدم وجود كتابة مقروءة، اترك النص والترجمة الحرفية فارغين، لكن اذكر أفضل تحديد محتمل للرمز أو المشهد في interpretation أو signAnalysis إذا دعمهما الدليل، واشرح ما ينقص القراءة. اذكر المصدر فقط إذا كان موثوقاً وموجوداً فعلاً ضمن المصادر المتاحة؛ وإلا اتركه فارغاً.`;
+        const hieroglyphPrompt = `أخرج استجابة واحدة فقط بصيغة JSON؛ ضعف الثقة ليس خطأ تقنياً ولا مبرراً للاعتذار. ابدأ بمحاولة تحديد الرمز أو النص أو المشهد قبل الشرح. استخدم 80% كعتبة تقريبية: عند ثقة 80% أو أكثر اذكر الاسم مباشرة؛ وما دون ذلك قدّم أقرب قراءة أو هوية تدعمها العلامات والسياق مع درجة الثقة والأدلة وما تعذّر قراءته. افحص الخراطيش الملكية والصيغ المعروفة وكتاب الموتى، وحدد نوع النص واسم الملك عندما تدعم العلامات ذلك. إذا ظهرت عين مميزة في سياق مناسب فاقترح وجات (عين حورس) كأفضل مرشح؛ لا تعتبر أي شكل عين عاماً وجات تلقائياً. لا تعرض قراءة غير مؤكدة كأنها حرفية أو نهائية. استخدم شكل العلامات والتكوين في الصور المضغوطة ولا تتخذ الجودة عذراً لوصف عام. تجاهل العلامات المائية والشعارات والإطارات والخلفيات الحديثة. أخرج JSON فقط بهذه الحقول: image_type، visibleText، transliteration، translation، interpretation، contextualStory، signAnalysis، noInscriptionMessage، source، confidence، confidenceByField، uncertainties، searchTerms. اكتب كل الشرح والتفسير والترجمة وحقول uncertainties بلغة ${LANGUAGES[language]} فقط؛ لا تستخدم العربية إلا إذا كانت هي اللغة المختارة. أبقِ النص المقروء كما يظهر في visibleText والنقل الصوتي كما هو، وضع ترجمة النص إلى اللغة المختارة في translation. إذا كان النص المقروء بالفعل بلغة الإجابة، اترك translation فارغاً بدلاً من إرجاع ترجمة بلغة أخرى. لا تخلط النص المطبوع بقراءة الهيروغليفية. لا تضف وصفاً بصرياً أو ألواناً أو أشكالاً. عند عدم وجود كتابة مقروءة، اترك النص والترجمة الحرفية فارغين، لكن اذكر أفضل تحديد محتمل للرمز أو المشهد في interpretation أو signAnalysis إذا دعمهما الدليل، واشرح ما ينقص القراءة بلغة الإجابة. اذكر المصدر فقط إذا كان موثوقاً وموجوداً فعلاً ضمن المصادر المتاحة؛ وإلا اتركه فارغاً.`;
         const modePrompt = mode === "hieroglyphs" ? hieroglyphPrompt : antiquitiesPrompt;
         const groundedDescriptionPrompt = mode === "hieroglyphs"
           ? `IDENTITY FIRST: return one JSON answer only; low confidence is not a technical failure. Identify the best-supported text, sign, or historical scene before explanation. Use 80% as an approximate confidence threshold: at or above it, name the identity directly; below it, state the best-supported candidate, confidence, visible evidence, and remaining uncertainty. A distinctive eye in a protective context can support Wedjat / Eye of Horus as the leading candidate, but a generic eye shape alone does not prove it. Check cartouches and known texts; do not state a tentative reading as a certain transcription. Medium image quality is not a reason for a generic answer: use visible signs, shape, color, and composition. Ignore added watermarks, frames, logos, and modern backgrounds. Return ONLY JSON using the hieroglyph reading schema. Do not include visualDescription, visual_description, objectType, or sceneDescription. Transcribe and translate only readable signs; when text is unreadable, leave literal transcription empty but put a supported likely sign or scene in interpretation or signAnalysis. When Arabic is requested, write every explanation field in Arabic; any English text copied from the image must have its complete Arabic translation in translation, and no English word may appear alone in Arabic prose. Do not mislabel a printed English caption as a hieroglyphic reading.`
@@ -5510,8 +5520,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           `Output language: ${LANGUAGES[language]}.`,
         ].join("\n\n");
         const providerSpecificGuidance = mode === "hieroglyphs"
-          ? `ابدأ بأفضل تحديد محتمل للعلامة أو النص أو المشهد إذا دعمته القرائن، وسمِّ الرمز المعروف بدلاً من الاكتفاء بشكله؛ ثم اقرأ وترجم ما يظهر فقط. اعرض القراءة الجزئية كاحتمال واضح لا كحقيقة. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد كتابة مقروءة، اترك التفريغ الحرفي فارغاً لكن اذكر أي رمز أو مشهد محتمل تدعمه الصورة. عند الإجابة بالعربية، اكتب الشرح بالعربية، وأرفق الترجمة العربية كاملة مع أي نص إنجليزي ظاهر؛ لا تترك كلمات إنجليزية غير مترجمة. وفي اللغات الأخرى، أرفق الترجمة بلغة الإجابة.`
-          : `حلل القطعة المادية من سماتها المرئية، ولا تترجم النقوش. أخرج JSON فقط.`;
+          ? `ابدأ بأفضل تحديد محتمل للعلامة أو النص أو المشهد إذا دعمته القرائن، وسمِّ الرمز المعروف بدلاً من الاكتفاء بشكله؛ ثم اقرأ وترجم ما يظهر فقط. اعرض القراءة الجزئية كاحتمال واضح لا كحقيقة. أخرج JSON فقط حسب مخطط قراءة الهيروغليفية. إذا لم توجد كتابة مقروءة، اترك التفريغ الحرفي فارغاً لكن اذكر أي رمز أو مشهد محتمل تدعمه الصورة. اكتب كل الشرح والمعنى والترجمة بلغة ${LANGUAGES[language]} فقط؛ لا تستخدم العربية إلا إذا اختيرت العربية.`
+          : `حلل القطعة المادية من سماتها المرئية، ولا تترجم النقوش. أخرج JSON فقط، واكتب كل الحقول الوصفية بلغة ${LANGUAGES[language]} فقط.`;
         const visionResponseSchema = mode === "hieroglyphs"
           ? HIEROGLYPH_READING_SCHEMA
           : GROUNDED_DESCRIPTION_SCHEMA;
@@ -6487,7 +6497,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
                       place: candidate.currentLocation || candidate.museum ? "medium" : "low",
                       period: candidate.period ? "medium" : "low",
                     },
-                    visualDescription: scannerVisualDescription(observation),
+                    visualDescription: scannerVisualDescription(observation, language),
                     matchedArtifact,
                     matchedArtifacts,
                     candidates: [],
@@ -6940,7 +6950,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           resultType: mode === "objects" ? identificationStatus : "ai_guess",
           identificationStatus: mode === "objects" ? identificationStatus : "unverified",
           reverseImageSearchStatus,
-          visualDescription: scannerVisualDescription(resultObservation),
+          visualDescription: scannerVisualDescription(resultObservation, language),
           ...(mode === "hieroglyphs"
             ? {
                 hieroglyphsNeedCloseup: protectedSceneRecord ? false :
@@ -6951,7 +6961,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             : {}),
           ...(mode === "objects"
             ? {
-                visualDescription: scannerVisualDescription(resultObservation),
+                visualDescription: scannerVisualDescription(resultObservation, language),
                 visualHypotheses: Array.isArray(resultObservation.possibilities)
                   ? resultObservation.possibilities.slice(0, 3)
                   : [],

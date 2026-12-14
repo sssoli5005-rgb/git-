@@ -3494,6 +3494,35 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
+  it("keeps non-Arabic hieroglyph translations in the selected scanner language", async () => {
+    stubEmptyHeritageSearch();
+    const englishCaption = "THE HEART OF ANI BEING WEIGHED IN THE BALANCE";
+    const run = vi.fn().mockResolvedValue({
+      response: JSON.stringify({
+        visibleText: englishCaption,
+        translation: "قلب أني يُوزن في الميزان",
+        interpretation: "The scene shows the weighing of Ani's heart.",
+        confidence: "medium",
+        confidenceByField: { inscription: "low", translation: "medium" },
+      }),
+    });
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "en", mode: "hieroglyphs" }),
+        { AI: { run }, ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) } },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(run.mock.calls[0][1].question).toContain("بلغة English فقط");
+      expect(body.analysis).toContain("The scene shows the weighing of Ani's heart.");
+      expect(body.analysis).not.toContain("قلب أني يُوزن في الميزان");
+      expect(body.visualDescription.translation).toBe("");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not identify an object when Gemini finds no strong match in ministry photos", async () => {
     const catalogUrl = "https://egymonuments.gov.eg/ar/monuments/abu-simbel/";
     const officialImageUrl = "https://egymonuments.gov.eg/media/abu-simbel.jpg";
