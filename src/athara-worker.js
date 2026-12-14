@@ -1185,6 +1185,28 @@ function resolveVisionProviderOrder(env) {
   return order;
 }
 
+// Each scanner has its own provider credentials and model overrides. The legacy
+// scanner-wide keys remain a compatibility fallback for existing deployments.
+function resolveScannerVisionCredentials(env, mode) {
+  const prefix = mode === "hieroglyphs" ? "SCANNER_HIEROGLYPH" : "SCANNER_ARTIFACT";
+  const read = (name, legacyName) => {
+    const preferred = env?.[prefix + "_" + name];
+    if (typeof preferred === "string" && preferred.trim()) return preferred.trim();
+    const legacy = env?.[legacyName];
+    return typeof legacy === "string" ? legacy.trim() : "";
+  };
+  return {
+    geminiKey: read("GEMINI_API_KEY", "SCANNER_GEMINI_API_KEY"),
+    groqKey: read("GROQ_API_KEY", "SCANNER_GROQ_API_KEY"),
+    geminiModel: read("GEMINI_VISION_MODEL", "SCANNER_GEMINI_VISION_MODEL") ||
+      configuredGeminiVisionModel(env),
+    groqModel: read("GROQ_VISION_MODEL", "SCANNER_GROQ_VISION_MODEL") ||
+      (typeof env?.SCANNER_GROQ_MODEL === "string" && env.SCANNER_GROQ_MODEL.trim()
+        ? env.SCANNER_GROQ_MODEL.trim()
+        : "qwen/qwen3.8-27b"),
+  };
+}
+
 function stripHtml(html) {
   if (!html) return "";
   return String(html)
@@ -4840,9 +4862,6 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
     }
 
     if (url.pathname === "/api/scan" && request.method === "POST") {
-      const geminiConfigured = typeof env.SCANNER_GEMINI_API_KEY === "string" && Boolean(env.SCANNER_GEMINI_API_KEY.trim());
-      const groqVisionConfigured = typeof env.SCANNER_GROQ_API_KEY === "string" && Boolean(env.SCANNER_GROQ_API_KEY.trim());
-      const localOllama = !geminiConfigured && !env.AI && typeof env.SCANNER_OLLAMA_BASE_URL === "string";
       const visionProviderOrder = resolveVisionProviderOrder(env);
       let body;
       try {
@@ -4856,6 +4875,10 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       const language =
         typeof body?.language === "string" && LANGUAGES[body.language] ? body.language : "ar";
       const mode = body?.mode === "hieroglyphs" ? "hieroglyphs" : "objects";
+      const scannerVisionCredentials = resolveScannerVisionCredentials(env, mode);
+      const geminiConfigured = Boolean(scannerVisionCredentials.geminiKey);
+      const groqVisionConfigured = Boolean(scannerVisionCredentials.groqKey);
+      const localOllama = !geminiConfigured && !env.AI && typeof env.SCANNER_OLLAMA_BASE_URL === "string";
       const openRouterConfigured = typeof env.SCANNER_OPENROUTER_API_KEY === "string" && Boolean(env.SCANNER_OPENROUTER_API_KEY.trim());
       const readingServiceConfigured =
         (typeof env.SCANNER_READING_SERVICE_URL === "string" && Boolean(env.SCANNER_READING_SERVICE_URL.trim())) ||
@@ -5438,8 +5461,8 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       }
 
       const visionAttempts = [];
-      const geminiVisionKey = typeof env.SCANNER_GEMINI_API_KEY === "string" ? env.SCANNER_GEMINI_API_KEY.trim() : "";
-      const groqVisionKey = typeof env.SCANNER_GROQ_API_KEY === "string" ? env.SCANNER_GROQ_API_KEY.trim() : "";
+      const geminiVisionKey = scannerVisionCredentials.geminiKey;
+      const groqVisionKey = scannerVisionCredentials.groqKey;
       try {
         let rawVisual = "";
         let visionUsed = "";
@@ -5471,7 +5494,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         const ollamaModel =
           typeof env.SCANNER_OLLAMA_VISION_MODEL === "string" ? env.SCANNER_OLLAMA_VISION_MODEL : "gemma3:4b";
         const visionModels = localOllama ? [ollamaModel] : [VISION_MODEL];
-        const geminiVisionModels = [configuredGeminiVisionModel(env)];
+        const geminiVisionModels = [scannerVisionCredentials.geminiModel];
         const independentObservations = [];
         let visionProviderUsed = "";
         const imageDataUrl = `data:${detectImageMimeType(imageForAnalysis)};base64,${bytesToBase64(imageForAnalysis)}`;
@@ -5603,12 +5626,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
           }
         }
 
-        const groqVisionModel =
-          typeof env.SCANNER_GROQ_VISION_MODEL === "string" && env.SCANNER_GROQ_VISION_MODEL.trim()
-            ? env.SCANNER_GROQ_VISION_MODEL.trim()
-            : typeof env.SCANNER_GROQ_MODEL === "string" && env.SCANNER_GROQ_MODEL.trim()
-              ? env.SCANNER_GROQ_MODEL.trim()
-              : "qwen/qwen3.8-27b";
+        const groqVisionModel = scannerVisionCredentials.groqModel;
         if (groqVisionKey && needsAdditionalArtifactVision(independentObservations, mode)) {
           try {
             const groqResponse = await fetchVisionWithRetry(
