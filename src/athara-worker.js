@@ -2712,7 +2712,7 @@ async function summarizeTrustedSourceText(env, sourceText, language) {
 function configuredGeminiVisionModel(env) {
   return typeof env.SCANNER_GEMINI_VISION_MODEL === "string" && env.SCANNER_GEMINI_VISION_MODEL.trim()
     ? env.SCANNER_GEMINI_VISION_MODEL.trim()
-    : "gemini-3.8-flash";
+    : "gemini-3.5-flash-lite";
 }
 
 function scannerVisualDescription(observation) {

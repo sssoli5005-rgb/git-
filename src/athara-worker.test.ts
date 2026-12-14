@@ -1496,8 +1496,8 @@ describe("ATHARA Cloudflare Worker", () => {
     });
     const body = await response.json();
 
-    expect(body.visionModel).toBe("gemini-3.8-flash");
-    expect(body.visionEngines[0].model).toBe("gemini-3.8-flash");
+    expect(body.visionModel).toBe("gemini-3.5-flash-lite");
+    expect(body.visionEngines[0].model).toBe("gemini-3.5-flash-lite");
   });
 
   it("confirms a FAISS match only when the top two results share a source entity", async () => {
