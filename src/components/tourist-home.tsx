@@ -26,6 +26,7 @@ import {
 } from "@/lib/image-enhancement";
 import {
   extractScannerStory,
+  formatHieroglyphReading,
   hasRepeatedScannerGuideContent,
   needsOfficialArtifactTranslation,
 } from "@/lib/scanner-language";
@@ -162,27 +163,6 @@ function formatVisualDescription(
     visual.interpretation ? `${labels.interpretation}: ${visual.interpretation}` : "",
     visual.identityEvidence ? `${labels.identityEvidence}: ${visual.identityEvidence}` : "",
     visual.objectOrTextPurpose ? `${labels.purpose}: ${visual.objectOrTextPurpose}` : "",
-  ].filter(Boolean).join("\n");
-}
-
-function formatHieroglyphReading(value: unknown, language: string): string {
-  if (!value || typeof value !== "object") return "";
-  const visual = value as ScanVisualDescription;
-  const labels = language === "ar"
-    ? {
-        visibleText: "العلامات المقروءة",
-        transliteration: "النقل الصوتي",
-        translation: "الترجمة",
-      }
-    : {
-        visibleText: "Readable signs",
-        transliteration: "Transliteration",
-        translation: "Translation",
-      };
-  return [
-    visual.visibleText ? `${labels.visibleText}: ${visual.visibleText}` : "",
-    visual.transliteration ? `${labels.transliteration}: ${visual.transliteration}` : "",
-    visual.translation ? `${labels.translation}: ${visual.translation}` : "",
   ].filter(Boolean).join("\n");
 }
 

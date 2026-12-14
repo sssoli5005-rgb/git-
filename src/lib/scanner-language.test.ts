@@ -1,6 +1,26 @@
 import { describe, expect, it } from "vitest";
 
-import { hasRepeatedScannerGuideContent } from "./scanner-language";
+import {
+  formatHieroglyphReading,
+  hasRepeatedScannerGuideContent,
+} from "./scanner-language";
+
+describe("formatHieroglyphReading", () => {
+  it("pairs visible English text with an Arabic translation", () => {
+    expect(formatHieroglyphReading({
+      visibleText: "THE HEART OF ANI BEING WEIGHED IN THE BALANCE",
+      translation: "قلب أني يُوزن في الميزان",
+    }, "ar")).toBe(
+      "النص المطبوع: THE HEART OF ANI BEING WEIGHED IN THE BALANCE\nترجمة النص المطبوع: قلب أني يُوزن في الميزان",
+    );
+  });
+
+  it("does not display English text without an Arabic translation", () => {
+    expect(formatHieroglyphReading({
+      visibleText: "THE HEART OF ANI BEING WEIGHED IN THE BALANCE",
+    }, "ar")).toBe("");
+  });
+});
 
 describe("hasRepeatedScannerGuideContent", () => {
   it("rejects repeated guide sentences", () => {

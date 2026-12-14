@@ -1,3 +1,5 @@
+import { scannerResultCopy } from "@/i18n/translations";
+
 export function extractScannerStory(analysis: string): string {
   const text = analysis.trim();
   const sections = text.split(/(?=^\d+\.\s)/m);
@@ -12,6 +14,38 @@ export function extractScannerStory(analysis: string): string {
     /(?:^|\n)(?:الوصف|Description)\s*[:：]\s*([\s\S]*)$/i,
   );
   return visualDescription?.[1]?.trim() || "";
+}
+
+export function formatHieroglyphReading(
+  value: unknown,
+  language: keyof typeof scannerResultCopy,
+): string {
+  if (!value || typeof value !== "object") return "";
+  const visual = value as {
+    visibleText?: string;
+    transliteration?: string;
+    translation?: string;
+  };
+  const visibleText = typeof visual.visibleText === "string" ? visual.visibleText.trim() : "";
+  const transliteration = typeof visual.transliteration === "string" ? visual.transliteration.trim() : "";
+  const translation = typeof visual.translation === "string" ? visual.translation.trim() : "";
+  const visibleTextIsLatin = /[A-Za-z]/u.test(visibleText);
+  const translationIsArabic = /[\u0600-\u06FF]/u.test(translation);
+  const canShowForeignText = language === "en" ||
+    (Boolean(translation) && (language !== "ar" || translationIsArabic));
+  const resultLabels = scannerResultCopy[language];
+
+  return [
+    visibleText && (!visibleTextIsLatin || canShowForeignText)
+      ? `${visibleTextIsLatin ? resultLabels.printedTextLabel : resultLabels.readableSignsLabel}: ${visibleText}`
+      : "",
+    transliteration && (!/[A-Za-z]/u.test(transliteration) || canShowForeignText)
+      ? `${resultLabels.transliterationLabel}: ${transliteration}`
+      : "",
+    translation && canShowForeignText
+      ? `${visibleTextIsLatin ? resultLabels.printedTextTranslationLabel : resultLabels.proposedTranslationLabel}: ${translation}`
+      : "",
+  ].filter(Boolean).join("\n");
 }
 
 export function hasRepeatedScannerGuideContent(text: string): boolean {
