@@ -1761,13 +1761,44 @@ body {
 @media(max-width:600px) { .egypt-start-menu { grid-template-columns:1fr; width:calc(100% - 32px); } }
 .athara-feature-panel.athara-map-panel { max-height:calc(100dvh - 36px); }
 @media (min-width: 761px) {
+  .athara-feature-panel.athara-map-panel {
+    width: min(100%, 1040px);
+  }
+  .athara-feature-panel.athara-map-panel .athara-feature-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 22px;
+    align-items: start;
+  }
+  .athara-feature-panel.athara-map-panel .athara-map-toolbar,
+  .athara-feature-panel.athara-map-panel .athara-map-legend {
+    grid-column: 1 / -1;
+  }
   .athara-feature-panel.athara-map-panel .athara-illustrated-map {
-    width: min(100%, 52dvh, 560px);
+    grid-column: 1;
+    grid-row: 3 / span 5;
+    width: 100%;
     max-width: 100%;
-    max-height: 76dvh;
+    max-height: 68dvh;
     aspect-ratio: 768 / 1145;
     flex: 0 0 auto;
   }
+  .athara-feature-panel.athara-map-panel .athara-map-list-heading,
+  .athara-feature-panel.athara-map-panel .athara-map-site-list,
+  .athara-feature-panel.athara-map-panel .athara-map-detail,
+  .athara-feature-panel.athara-map-panel .athara-map-ai-button,
+  .athara-feature-panel.athara-map-panel .athara-map-ai-error,
+  .athara-feature-panel.athara-map-panel .athara-map-ai-answer,
+  .athara-feature-panel.athara-map-panel .athara-feature-note {
+    grid-column: 2;
+  }
+  .athara-feature-panel.athara-map-panel .athara-map-list-heading { grid-row: 3; margin-top: 0; }
+  .athara-feature-panel.athara-map-panel .athara-map-site-list { grid-row: 4; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .athara-feature-panel.athara-map-panel .athara-map-detail { grid-row: 5; }
+  .athara-feature-panel.athara-map-panel .athara-map-ai-button { grid-row: 6; justify-self: start; }
+  .athara-feature-panel.athara-map-panel .athara-map-ai-error,
+  .athara-feature-panel.athara-map-panel .athara-map-ai-answer { grid-row: 7; }
+  .athara-feature-panel.athara-map-panel .athara-feature-note { grid-row: 8; }
 }
 @media (max-width: 760px) {
   .athara-feature-panel.athara-map-panel .athara-illustrated-map {
