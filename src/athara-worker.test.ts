@@ -3461,6 +3461,39 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
+  it("pairs a printed English caption with its Arabic translation and meaning", async () => {
+    stubEmptyHeritageSearch();
+    const englishCaption = "THE HEART OF ANI BEING WEIGHED IN THE BALANCE";
+    const run = vi.fn().mockResolvedValue({
+      response: JSON.stringify({
+        visibleText: englishCaption,
+        translation: "قلب أني يُوزن في الميزان",
+        interpretation: "مشهد وزن القلب في كتاب الموتى.",
+        confidence: "medium",
+        confidenceByField: { inscription: "low", translation: "medium" },
+      }),
+    });
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "hieroglyphs" }),
+        { AI: { run }, ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) } },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body.analysis).not.toContain("العلامات المقروءة:");
+      expect(body.analysis).toContain(`النص المطبوع: ${englishCaption}`);
+      expect(body.analysis).toContain("ترجمته: قلب أني يُوزن في الميزان");
+      expect(body.analysis).toContain("مشهد وزن القلب في كتاب الموتى");
+      expect(body.visualDescription).toMatchObject({
+        visibleText: englishCaption,
+        translation: "قلب أني يُوزن في الميزان",
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("does not identify an object when Gemini finds no strong match in ministry photos", async () => {
     const catalogUrl = "https://egymonuments.gov.eg/ar/monuments/abu-simbel/";
     const officialImageUrl = "https://egymonuments.gov.eg/media/abu-simbel.jpg";

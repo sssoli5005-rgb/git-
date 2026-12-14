@@ -25,6 +25,9 @@ export function formatHieroglyphReading(
     visibleText?: string;
     transliteration?: string;
     translation?: string;
+    printedLabels?: string;
+    printedTextTranslation?: string;
+    interpretation?: string;
   };
   const visibleText = typeof visual.visibleText === "string" ? visual.visibleText.trim() : "";
   const transliteration = typeof visual.transliteration === "string" ? visual.transliteration.trim() : "";
@@ -34,18 +37,39 @@ export function formatHieroglyphReading(
   const canShowForeignText = language === "en" ||
     (Boolean(translation) && (language !== "ar" || translationIsArabic));
   const resultLabels = scannerResultCopy[language];
+  const printedLabels = typeof visual.printedLabels === "string" ? visual.printedLabels.trim() : "";
+  const printedTextTranslation = typeof visual.printedTextTranslation === "string"
+    ? visual.printedTextTranslation.trim()
+    : "";
+  const interpretation = typeof visual.interpretation === "string" ? visual.interpretation.trim() : "";
+  const printedText = printedLabels || (visibleTextIsLatin ? visibleText : "");
+  const printedTextHasLatin = /[A-Za-z]/u.test(printedText);
+  const printedTranslation = printedTextTranslation || translation;
+  const canShowPrintedText = language === "en" ||
+    !printedTextHasLatin ||
+    (Boolean(printedTranslation) &&
+      (language !== "ar" || /[\u0600-\u06FF]/u.test(printedTranslation)));
 
-  return [
-    visibleText && (!visibleTextIsLatin || canShowForeignText)
-      ? `${visibleTextIsLatin ? resultLabels.printedTextLabel : resultLabels.readableSignsLabel}: ${visibleText}`
-      : "",
-    transliteration && (!/[A-Za-z]/u.test(transliteration) || canShowForeignText)
-      ? `${resultLabels.transliterationLabel}: ${transliteration}`
-      : "",
-    translation && canShowForeignText
-      ? `${visibleTextIsLatin ? resultLabels.printedTextTranslationLabel : resultLabels.proposedTranslationLabel}: ${translation}`
-      : "",
-  ].filter(Boolean).join("\n");
+  const lines: string[] = [];
+  if (printedText && canShowPrintedText) {
+    lines.push(`${resultLabels.printedTextLabel}: ${printedText}`);
+  }
+  if (visibleText && !visibleTextIsLatin && visibleText !== printedText) {
+    lines.push(`${resultLabels.readableSignsLabel}: ${visibleText}`);
+  }
+  if (transliteration && (!/[A-Za-z]/u.test(transliteration) || canShowForeignText)) {
+    lines.push(`${resultLabels.transliterationLabel}: ${transliteration}`);
+  }
+  if (printedText && printedTranslation && canShowPrintedText) {
+    lines.push(`${resultLabels.printedTextTranslationLabel}: ${printedTranslation}`);
+  } else if (translation && canShowForeignText && !printedText) {
+    lines.push(`${resultLabels.proposedTranslationLabel}: ${translation}`);
+  }
+  if (interpretation && (language !== "ar" || !/[A-Za-z]/u.test(interpretation))) {
+    lines.push(`${resultLabels.interpretationLabel}: ${interpretation}`);
+  }
+
+  return lines.join("\n");
 }
 
 export function hasRepeatedScannerGuideContent(text: string): boolean {

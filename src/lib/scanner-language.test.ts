@@ -10,8 +10,9 @@ describe("formatHieroglyphReading", () => {
     expect(formatHieroglyphReading({
       visibleText: "THE HEART OF ANI BEING WEIGHED IN THE BALANCE",
       translation: "قلب أني يُوزن في الميزان",
+      interpretation: "مشهد وزن القلب في كتاب الموتى",
     }, "ar")).toBe(
-      "النص المطبوع: THE HEART OF ANI BEING WEIGHED IN THE BALANCE\nترجمة النص المطبوع: قلب أني يُوزن في الميزان",
+      "النص المطبوع: THE HEART OF ANI BEING WEIGHED IN THE BALANCE\nترجمة النص المطبوع: قلب أني يُوزن في الميزان\nالمعنى: مشهد وزن القلب في كتاب الموتى",
     );
   });
 

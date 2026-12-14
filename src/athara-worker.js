@@ -4310,11 +4310,26 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     observation.publicationDate && !unconfirmedAttribution.test(observation.publicationDate) ? (language === "ar" ? "تاريخ النشر: " : "Publication date: ") + observation.publicationDate : "",
   ].filter(Boolean) : [];
   if (provenanceFacts.length) storyText = [storyText, ...provenanceFacts].filter(Boolean).join("\n");
+  const arabicHieroglyphScan = mode === "hieroglyphs" && language === "ar";
+  const captionText = observation.printedLabels ||
+    (arabicHieroglyphScan && /[A-Za-z]/u.test(observation.visibleText || "")
+      ? observation.visibleText
+      : "");
+  const captionTranslation = observation.printedTextTranslation || observation.translation || "";
+  const captionHasLatin = /[A-Za-z]/u.test(captionText);
+  const captionHasArabicTranslation = /[\u0600-\u06FF]/u.test(captionTranslation);
+  const captionNeedsTranslation = arabicHieroglyphScan && captionHasLatin;
+  const translatedCaption = arabicHieroglyphScan && captionHasLatin
+    ? captionHasArabicTranslation
+      ? `النص المطبوع: ${captionText}\nترجمته: ${captionTranslation}`
+      : ""
+    : "";
   if (observation.printedTextTranslation) {
     storyText = (storyText ? storyText + "\n" : "") +
       "ترجمة النص الظاهر في الصورة: " + observation.printedTextTranslation;
   }
-  if (mode === "hieroglyphs" && observation.translation) {
+  if (mode === "hieroglyphs" && observation.translation &&
+      !(translatedCaption && captionTranslation === observation.translation)) {
     storyText = (storyText ? storyText + "\n" : "") +
       (language === "ar" ? "الترجمة الحرفية المقترحة: " : "Suggested literal translation: ") +
       observation.translation;
@@ -4328,7 +4343,13 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
     ? `${uncertain}\n${observation.possibilities.join("\n")}`
     : !identity ? uncertain : "";
   const seeingText = identity
-    ? `${mode === "objects" ? identityTitle : `${identity}${objectType ? " — " + objectType : ""}`}${observation.printedLabels ? "\n" + observation.printedLabels : ""}`
+    ? `${mode === "objects" ? identityTitle : `${identity}${objectType ? " — " + objectType : ""}`}${
+      translatedCaption
+        ? "\n" + translatedCaption
+        : observation.printedLabels && (!captionNeedsTranslation || !captionHasLatin)
+          ? "\n" + observation.printedLabels
+          : ""
+    }`
     : [
         visualCandidateIdentity
           ? visualCandidateLabel(language, observation.visualCandidateConfidence || observation.confidenceByField?.identity) +
@@ -4345,10 +4366,14 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
           : "",
       ].filter(Boolean).join("\n");
   let finalSeeingText = seeingText;
-  if (!identity && observation.printedLabels) {
+  if (!identity && translatedCaption) {
+    finalSeeingText += "\n" + translatedCaption;
+  } else if (!identity && observation.printedLabels && (!captionNeedsTranslation || !captionHasLatin)) {
     finalSeeingText += "\n" + (language === "ar" ? "البيانات المطبوعة: " : "Printed labels: ") + observation.printedLabels;
   }
-  if (!identity && observation.visibleText) {
+  if (!identity && observation.visibleText &&
+      observation.visibleText !== captionText &&
+      !(arabicHieroglyphScan && /[A-Za-z]/u.test(observation.visibleText))) {
     const visibleText = `${language === "ar" ? "العلامات المقروءة: " : "Visible text: "}${observation.visibleText}`;
     finalSeeingText += "\n" + visibleText;
   }
