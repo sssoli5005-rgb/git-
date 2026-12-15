@@ -3,6 +3,7 @@ import { handleAtharaApiRequest } from "./lib/athara-api";
 import { isValidSession } from "./lib/auth";
 import { handleChatPost } from "./routes/api.chat";
 import { handleSpeechTranscription } from "./lib/speech-transcription-api";
+import { handleCatalogApiRequest, refreshCatalogKv } from "./lib/catalog-api";
 
 import { consumeLastCapturedError } from "./lib/error-capture";
 import { renderErrorPage } from "./lib/error-page";
@@ -70,6 +71,9 @@ export default {
     // TanStack/Nitro may create a different Request object for route handlers, so
     // mutating request.runtime is not a reliable way to expose Worker bindings.
     const url = new URL(request.url);
+    const catalogResponse = await handleCatalogApiRequest(request, env, fetch);
+    if (catalogResponse) return catalogResponse;
+
     if (url.pathname === "/api/voice/transcribe" && request.method === "POST") {
       if (!isValidSession(request.headers.get("cookie"))) {
         return Response.json({ code: "unauthorized" }, { status: 401 });
@@ -189,6 +193,30 @@ export default {
         status: 500,
         headers: { "content-type": "text/html; charset=utf-8" },
       });
+    }
+  },
+
+  async scheduled(_event: unknown, env: unknown, ctx: unknown) {
+    const runtimeEnv = env && typeof env === "object" ? env as Record<string, unknown> : {};
+    const catalogKv = runtimeEnv.CATALOG_KV as {
+      get?: (key: string) => Promise<string | null>;
+    } | undefined;
+    if (!catalogKv?.get) return;
+
+    const task = (async () => {
+      const lastRefresh = await catalogKv.get("catalog:last-refresh");
+      if (lastRefresh) {
+        const elapsedMs = Date.now() - Date.parse(lastRefresh);
+        if (Number.isFinite(elapsedMs) && elapsedMs < 21 * 24 * 60 * 60 * 1000) return;
+      }
+      await refreshCatalogKv(env);
+    })();
+
+    if (ctx && typeof ctx === "object" && "waitUntil" in ctx &&
+      typeof (ctx as { waitUntil?: unknown }).waitUntil === "function") {
+      (ctx as { waitUntil: (promise: Promise<unknown>) => void }).waitUntil(task);
+    } else {
+      await task;
     }
   },
 };

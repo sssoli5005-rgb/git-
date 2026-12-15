@@ -21,6 +21,13 @@ binding = "AI"
 binding = "SCANNER_CACHE"
 id = "842c6c4a3a4144a090dca5ad940ec737"
 
+[[kv_namespaces]]
+binding = "CATALOG_KV"
+id = "842c6c4a3a4144a090dca5ad940ec737"
+
+[triggers]
+crons = ["0 0 * * *"]
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
