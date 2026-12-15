@@ -769,8 +769,8 @@ export function HeritageExperiences() {
                   <p className="athara-feature-note">{visitorCopy.lawNote}</p>
                   <h3>{visitorCopy.official}</h3>
                   <div className="athara-source-links">
-                    <a href="https://www.experienceegypt.eg/en/home/faq" target="_blank" rel="noreferrer">Experience Egypt – Official visitor FAQs ↗</a>
-                    <a href="https://www.mota.gov.eg/ar/الخدمات-الرقمية/المواقع-الأثرية-والمتاحف/استخراج-تصاريح-التصوير/" target="_blank" rel="noreferrer">Ministry of Tourism & Antiquities – Photography permits ↗</a>
+                    <a href="https://www.experienceegypt.eg/en/UsefulInfo" target="_blank" rel="noreferrer">Experience Egypt – Official visitor FAQs ↗</a>
+                    <a href="https://egymonuments.gov.eg/ar/news/egyptian-government-decided-to-allow-egyptians-and-tourists-to-take-photographs-for-free/" target="_blank" rel="noreferrer">Ministry of Tourism & Antiquities – Photography permits ↗</a>
                     <a href="https://www.unesco.org/en/cultnatlaws/law-no-117-1983-promulgating-antiquities-protection-law" target="_blank" rel="noreferrer">UNESCO – Egypt Antiquities Protection Law ↗</a>
                     <a href="https://www.loc.gov/item/global-legal-monitor/2022-09-08/egypt-prime-minister-issues-new-rules-on-personal-photography-in-public-places/" target="_blank" rel="noreferrer">Library of Congress – Decree 2720/2022 ↗</a>
                   </div>
