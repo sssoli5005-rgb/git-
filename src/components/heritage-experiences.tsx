@@ -708,7 +708,7 @@ export function HeritageExperiences() {
                 setMapCategory("all");
               }
               setActive(id);
-            }} aria-label={`${visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? id}: ${visitorCopy[id as "souvenirs" | "discoveries"]?.desc ?? ""}`}>
+            }} aria-label={`${visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? c[id as keyof typeof c] ?? id}: ${visitorCopy[id as "souvenirs" | "discoveries"]?.desc ?? c[`${id}Desc` as keyof typeof c] ?? ""}`}>
               <span className="athara-experience-icon" aria-hidden="true"><Icon size={24} strokeWidth={1.8} /></span>
               <span className="athara-experience-copy">
                 <strong>{visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? c[id as keyof typeof c]}</strong>
