@@ -4716,7 +4716,118 @@ async function readLimitedHtml(response, maxBytes) {
 }
 
 
-const DISCOVERY_CACHE_KEY = "athara:archaeology-discoveries:v1";
+
+const SOUVENIR_PRICE_CACHE_KEY = "athara:souvenir-prices:v1";
+const SOUVENIR_STORE_FEEDS = [
+  { name: "Egypt Online Bazar", url: "https://egyptonlinebazar.com/en/product-category/small-souvenirs/" },
+];
+const SOUVENIR_PRODUCT_MATCHES = [
+  { id: "keychain", terms: ["key chain", "keychain"] },
+  { id: "magnet", terms: ["metal magnet", "wood magnets", "fridge magnet"] },
+  { id: "nefertiti", terms: ["bust of nefertiti", "nefertiti bust"] },
+  { id: "tutankhamun", terms: ["bust of tutankhamun", "tutankhamun bust"] },
+  { id: "anubis", terms: ["anubis"] },
+  { id: "solar-boat", terms: ["pharaoh's solar boat", "solar boat"] },
+  { id: "papyrus", terms: ["papyrus pictures", "papyrus picture"] },
+  { id: "cartouche", terms: ["silver pendant nefertiti", "cartouche pendant"] },
+  { id: "towel", terms: ["towels 140", "cotton towel"] },
+];
+function souvenirText(html) {
+  return String(html || "").replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;|&ndash;/g, "–").replace(/&#8217;|&rsquo;/g, "'").replace(/\\s+/g, " ").trim();
+}
+function extractSouvenirProducts(html, source) {
+  const blocks = [...String(html).matchAll(/<li\\b(?=[^>]*class=["'][^"']*product)[^>]*>[\\s\\S]*?<\\/li>/gi)].map((match) => match[0]);
+  const products = [];
+  for (const block of blocks) {
+    const title = souvenirText(block.match(/<(?:h2|h3)[^>]*class=["'][^"']*woocommerce-loop-product__title[^"']*["'][^>]*>([\\s\\S]*?)<\\/(?:h2|h3)>/i)?.[1] || block.match(/<a[^>]+class=["'][^"']*woocommerce-LoopProduct-link[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/i)?.[1] || "");
+    const href = block.match(/<a[^>]+href=["']([^"']+)["']/i)?.[1] || "";
+    const priceHtml = block.match(/<span[^>]*class=["'][^"']*price[^"']*["'][^>]*>([\\s\\S]*?)<\\/span>/i)?.[1] || "";
+    const numbers = [...souvenirText(priceHtml).matchAll(/(?:EGP|LE|£)?\\s*([0-9][0-9,.]*)/gi)].map((x) => Number(x[1].replace(/,/g, ""))).filter((x) => Number.isFinite(x) && x > 0);
+    const image = block.match(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/i)?.[1] || "";
+    if (!title || !href || !numbers.length) continue;
+    const normalized = title.toLowerCase();
+    const match = SOUVENIR_PRODUCT_MATCHES.find((item) => item.terms.some((term) => normalized.includes(term)));
+    if (!match) continue;
+    products.push({
+      id: match.id,
+      title,
+      price: numbers.length > 1 ? Math.min(...numbers) : numbers[0],
+      source: source.name,
+      sourceUrl: new URL(href, source.url).href,
+      image: /^https?:\\/\\//i.test(image) ? image : image.startsWith("//") ? "https:" + image : image.startsWith("/") ? new URL(image, source.url).href : "",
+    });
+  }
+  return products;
+}
+async function collectSouvenirPriceRecords() {
+  const collected = [];
+  const failures = [];
+  for (const source of SOUVENIR_STORE_FEEDS) {
+    try {
+      const response = await fetch(source.url, { headers: { accept: "text/html", "user-agent": "ATHARA-Souvenir-Price-Watch/1.0" }, signal: AbortSignal.timeout(12000) });
+      if (!response.ok) throw new Error("HTTP " + response.status);
+      const html = await readLimitedHtml(response, 1_000_000);
+      const products = extractSouvenirProducts(html, source);
+      collected.push(...products);
+      if (!products.length) failures.push(source.name + ": no matching live listings");
+    } catch (error) {
+      failures.push(source.name + ": " + String(error?.message || error).slice(0, 100));
+    }
+  }
+  return { products: collected, failures };
+}
+async function refreshSouvenirPriceWatch(env) {
+  if (!env.SCANNER_CACHE?.put) return { updated: false, reason: "cache unavailable" };
+  const previous = await env.SCANNER_CACHE.get(SOUVENIR_PRICE_CACHE_KEY, "json").catch(() => null);
+  const { products, failures } = await collectSouvenirPriceRecords();
+  const now = new Date().toISOString();
+  const records = { ...(previous?.records || {}) };
+  let changedProducts = 0;
+  for (const product of products) {
+    const old = records[product.id];
+    const changed = old && Number(old.price) !== Number(product.price);
+    const history = Array.isArray(old?.history) ? old.history.slice(-5) : [];
+    if (changed) {
+      changedProducts++;
+      history.push({ price: Number(old.price), observedAt: old.checkedAt || now });
+    }
+    records[product.id] = {
+      ...product,
+      price: Number(product.price),
+      currency: "EGP",
+      checkedAt: now,
+      previousPrice: changed ? Number(old.price) : old?.previousPrice ?? null,
+      changedAt: changed ? now : old?.changedAt ?? null,
+      history,
+      status: "shop-listed",
+    };
+  }
+  const payload = {
+    records,
+    updatedAt: products.length ? now : previous?.updatedAt || null,
+    lastAttemptAt: now,
+    changedProducts,
+    sourceStatus: products.length ? "fresh" : failures.length ? "unavailable" : "no-matching-products",
+    sourceFailures: failures,
+  };
+  if (products.length || previous) {
+    await env.SCANNER_CACHE.put(SOUVENIR_PRICE_CACHE_KEY, JSON.stringify(payload), { expirationTtl: 60 * 60 * 24 * 120 });
+  }
+  if (!products.length && !previous) throw new Error("No live souvenir price records could be verified");
+  return { updated: products.length > 0, count: products.length, changedProducts, sourceStatus: payload.sourceStatus };
+}
+async function getSouvenirPriceWatch(env) {
+  let cached = null;
+  try { cached = await env.SCANNER_CACHE?.get?.(SOUVENIR_PRICE_CACHE_KEY, "json") || null; } catch { cached = null; }
+  const checkedRecently = cached?.lastAttemptAt && Date.now() - Date.parse(cached.lastAttemptAt) < 6 * 60 * 60 * 1000;
+  if (cached && checkedRecently) return cached;
+  try { await refreshSouvenirPriceWatch(env); } catch (error) {
+    console.warn("ATHARA souvenir price refresh failed:", String(error?.message || error).slice(0, 160));
+  }
+  try { return await env.SCANNER_CACHE.get(SOUVENIR_PRICE_CACHE_KEY, "json") || cached || { records: {}, updatedAt: null, changedProducts: 0 }; }
+  catch { return cached || { records: {}, updatedAt: null, changedProducts: 0 }; }
+}
+\nconst DISCOVERY_CACHE_KEY = "athara:archaeology-discoveries:v1";
 const DISCOVERY_FEED_URL = "https://news.google.com/rss/search?q=(Egypt+archaeology+discovery+OR+new+tomb+OR+pharaoh+OR+temple+excavation)+when:30d&hl=en-US&gl=US&ceid=US:en";
 
 function decodeXmlText(value) {
@@ -4796,7 +4907,7 @@ export default {
   },
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/api/discoveries" && request.method === "GET") {
+    if (url.pathname === "/api/souvenir-prices" && request.method === "GET") {\n      const payload = await getSouvenirPriceWatch(env);\n      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });\n    }\n    if (url.pathname === "/api/discoveries" && request.method === "GET") {
       const payload = await getArchaeologyDiscoveries(env);
       return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
     }
