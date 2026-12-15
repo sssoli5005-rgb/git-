@@ -1895,3 +1895,15 @@ body {
 .athara-discovery-news-image { display:block; height:210px; overflow:hidden; background:#1d160e; }
 .athara-discovery-news-image img { width:100%; height:100%; display:block; object-fit:cover; }
 @media(max-width:600px) { .athara-souvenir-grid { grid-template-columns:1fr; } .athara-souvenir-card > img { height:220px; } }
+
+/* Source-backed souvenir price monitoring */
+.athara-price-watch { display:grid; gap:8px; padding:14px; margin:14px 0 18px; border:1px solid #b98a45; background:linear-gradient(120deg,#21170d,#302211); }
+.athara-price-watch > div:first-child { display:grid; gap:4px; }
+.athara-price-watch strong { color:#f6d89d; }
+.athara-price-watch small { color:#d6c3a0; font-size:12px; }
+.athara-price-watch-stats { display:flex; flex-wrap:wrap; gap:8px; }
+.athara-price-watch-stats span { border:1px solid #8d6a39; padding:5px 8px; color:#f0dfbf; font-size:12px; }
+.athara-price-live-label { color:#a9dfb5 !important; font-weight:700; }
+.athara-price-estimate-label { color:#e6c27f !important; font-weight:700; }
+.athara-price-change { color:#ffcf79 !important; font-size:12px; font-weight:700; }
+.athara-souvenir-card-copy a { color:#e7c27d; font-size:12px; text-decoration:underline; }
