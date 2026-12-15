@@ -12,6 +12,15 @@ describe("HeritageExperiences map categories", () => {
     expect(screen.getByRole("button", { name: /خريطة مصر القديمة/ })).toBeInTheDocument();
   });
 
+  it("shows souvenir photos with Egyptian-pound and live-dollar price ranges", () => {
+    render(<LanguageProvider><HeritageExperiences /></LanguageProvider>);
+    fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
+    expect(screen.getByRole("heading", { name: "تمثال فرعوني صغير" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "لوحة بردي صغيرة" })).toBeInTheDocument();
+    expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
+    expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(7);
+  });
+
   it("restores all 14 sites when the map is reopened after filtering", () => {
     const { container } = render(
       <LanguageProvider>
