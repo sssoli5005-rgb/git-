@@ -603,13 +603,13 @@ const visitorFeatureCopy = {
 
 
 const souvenirCatalog = [
-  { id: "mini-statue", ar: "تمثال فرعوني صغير", en: "Small pharaonic statue", detailAr: "راتنج أو حجر صناعي؛ السعر يتغير حسب الارتفاع والتشطيب.", detailEn: "Resin or carved-stone style; price varies by height and finish.", min: 250, max: 900, image: "https://img.hotels24.ua/photos/ria/new_images/1123/112324/11232426/11232426m.jpg" },
-  { id: "alabaster", ar: "تمثال أو قطعة مرمر صغيرة", en: "Small alabaster carving", detailAr: "افحص شفافية الحجر ووزنه واسأل عن نوع الخامة.", detailEn: "Check the stone's translucency and weight; ask the seller to confirm the material.", min: 200, max: 600, image: "https://i.etsystatic.com/22314949/c/2250/2250/0/374/il/d1f73a/4182573275/il_600x600.4182573275_5bex.jpg" },
-  { id: "papyrus", ar: "لوحة بردي صغيرة", en: "Small papyrus painting", detailAr: "اللوحات الصغيرة؛ البردي الطبيعي المرسوم يدويًا قد يكون أعلى سعرًا.", detailEn: "Small format; genuine hand-painted papyrus can cost more.", min: 150, max: 400, image: "https://tyrannostorus.com/cdn/shop/files/A_34eb9896-f465-48b0-a08a-4da3097151df.jpg?v=1747177708&width=1445" },
-  { id: "cap", ar: "كاب أو طاقية بطباعة فرعونية", en: "Pharaonic cap", detailAr: "السعر حسب جودة القماش والطباعة.", detailEn: "Price depends on fabric and print quality.", min: 150, max: 350, image: "https://i5.walmartimages.com/seo/Trucker-Hat-King-Pharaoh-Tutankhamun-Egypt-Tut-Egyptian-Structured-Mesh-Baseball-Cap-Adjustable-Classic-Men-Women-Hat_7a595530-fbe4-4c51-b9bd-506654dfc8c7.b54a6234b27185265d915fe5998c8840.jpeg" },
-  { id: "mug", ar: "مج بطابع مصري قديم", en: "Ancient-Egyptian design mug", detailAr: "مج خزف أو سيراميك بطباعة فرعونية.", detailEn: "Ceramic mug with an Egyptian-themed print.", min: 120, max: 300, image: "https://i5.walmartimages.com/seo/Gold-Ancient-Egyptian-Scarab-Beetle-Hieroglyph-Art-Design-15oz-Two-Tone-Blue-Mug_33c07f36-227e-4fd1-99da-c51957f57835.053849ebe9be471fa5ff934abec224a7.jpeg" },
-  { id: "magnet-keyring", ar: "مغناطيس أو ميدالية مفاتيح", en: "Fridge magnet or key ring", detailAr: "قطع صغيرة خفيفة مناسبة للهدايا المتعددة.", detailEn: "Small, lightweight keepsakes suitable as gifts.", min: 30, max: 120, image: "https://i.ebayimg.com/images/g/h00AAeSwR4Fo5qqg/s-l400.png" },
-  { id: "cartouche", ar: "إكسسوار أو قلادة خرطوش", en: "Cartouche pendant or accessory", detailAr: "الفضة الحقيقية تختلف كثيرًا؛ تأكد من الدمغة والوزن قبل الدفع.", detailEn: "Genuine silver varies substantially; check the hallmark and weight before paying.", min: 300, max: 800, image: "https://www.giftshop.uk.com/user/products/large/his/egyptian-scarab-beetle-keyring.jpg" }
+  { id: "mini-statue", ar: "تمثال فرعوني صغير", en: "Small pharaonic statue", detailAr: "راتنج أو حجر صناعي؛ السعر يتغير حسب الارتفاع والتشطيب.", detailEn: "Resin or carved-stone style; price varies by height and finish.", min: 250, max: 900, image: "https://i.etsystatic.com/22314949/c/2250/2250/0/374/il/d1f73a/4182573275/il_600x600.4182573275_5bex.jpg" },
+  { id: "alabaster", ar: "تمثال أو قطعة مرمر صغيرة", en: "Small alabaster carving", detailAr: "افحص شفافية الحجر ووزنه واسأل عن نوع الخامة.", detailEn: "Check the stone's translucency and weight; ask the seller to confirm the material.", min: 200, max: 600, image: "https://s.alicdn.com/@sc04/kf/H51de976248984635a21fe27bc3274040a/Egyptian-Pyramid-Statue-3D-Model-for-Tourist-Souvenirs.jpg" },
+  { id: "papyrus", ar: "لوحة بردي صغيرة", en: "Small papyrus painting", detailAr: "اللوحات الصغيرة؛ البردي الطبيعي المرسوم يدويًا قد يكون أعلى سعرًا.", detailEn: "Small format; genuine hand-painted papyrus can cost more.", min: 150, max: 400, image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/bf/63/3a/artwork-on-papyrus.jpg?h=1100&s=1&w=1100" },
+  { id: "cap", ar: "كاب أو طاقية بطباعة فرعونية", en: "Pharaonic cap", detailAr: "السعر حسب جودة القماش والطباعة.", detailEn: "Price depends on fabric and print quality.", min: 150, max: 350, image: "https://kingsofny.com/cdn/shop/files/Pharaoh-Egyptian-Mens-Mesh-Trucker-Hat-Brown_daf6238a-3a0c-41fb-b6e8-7ba54e889ca5.jpg?v=1748071628&width=1100" },
+  { id: "mug", ar: "مج بطابع مصري قديم", en: "Ancient-Egyptian design mug", detailAr: "مج خزف أو سيراميك بطباعة فرعونية.", detailEn: "Ceramic mug with an Egyptian-themed print.", min: 120, max: 300, image: "https://www.gamesandstuffonline.com/cdn/shop/files/29d2af002c676a4a0d0c304b14b75b3570abb8a1704845cf975413f844e4d91a.jpg?v=1761318876" },
+  { id: "magnet-keyring", ar: "مغناطيس أو ميدالية مفاتيح", en: "Fridge magnet or key ring", detailAr: "قطع صغيرة خفيفة مناسبة للهدايا المتعددة.", detailEn: "Small, lightweight keepsakes suitable as gifts.", min: 30, max: 120, image: "https://www.puckator.it/media/catalog/product/E/S/ESP18_001_1599518056.jpg" },
+  { id: "cartouche", ar: "إكسسوار أو قلادة خرطوش", en: "Cartouche pendant or accessory", detailAr: "الفضة الحقيقية تختلف كثيرًا؛ تأكد من الدمغة والوزن قبل الدفع.", detailEn: "Genuine silver varies substantially; check the hallmark and weight before paying.", min: 300, max: 800, image: "https://egyptianimports.com/cdn/shop/files/18k-ILU-Life.jpg?v=1764108887" }
 ] as const;
 
 export function HeritageExperiences() {
@@ -703,7 +703,7 @@ export function HeritageExperiences() {
         if (cancelled) return;
         const items = Array.isArray(data?.items) ? data.items.filter((item: unknown) => {
           const value = item as Record<string, unknown>;
-          return typeof value.title === "string" && typeof value.url === "string" && /^https?:\/\//i.test(value.url);
+          return typeof value.title === "string" && typeof value.url === "string" && /^https?:\/\//i.test(value.url) && typeof value.image === "string" && /^https:\/\//i.test(value.image);
         }) : [];
         setDiscoveryItems(items);
         setDiscoveryUpdatedAt(typeof data?.updatedAt === "string" ? data.updatedAt : "");
