@@ -1181,6 +1181,46 @@ describe("ATHARA Cloudflare Worker", () => {
     }
   });
 
+  it("uses the Ministry's Theban triad photo as a quota-independent visual reference", async () => {
+    const record = curatedCatalog.records.find((item) => item.id === "mota-theban-triad-amulet");
+    if (!record) throw new Error("Theban triad Ministry reference is missing.");
+    const referenceUrl = record.imageUrls[0];
+    if (!referenceUrl) throw new Error("Theban triad Ministry reference image is missing.");
+    const imageBytes = Buffer.from(png.split(",")[1], "base64");
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === referenceUrl) {
+        return new Response(imageBytes, { status: 200, headers: { "content-type": "image/png" } });
+      }
+      return Response.json({ data: [], objectIDs: [], query: { pages: {} }, search: [], entities: [] });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const assetsFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.endsWith("/egypt-monuments-curated.json")) return Response.json(curatedCatalog);
+      if (url.endsWith("/egypt-monuments-official.json")) return Response.json(officialCatalog);
+      return new Response("", { status: 404 });
+    });
+    try {
+      const response = await worker.fetch(
+        post("/api/scan", { image: png, language: "ar", mode: "objects" }),
+        { ASSETS: { fetch: assetsFetch } },
+      );
+      const body = await response.json();
+
+      expect(response.status).toBe(200);
+      expect(body).toMatchObject({
+        resultType: "reference_match",
+        identificationStatus: "confirmed",
+        matchedArtifact: { name: record.titleAr },
+      });
+      expect(body.sources).toContainEqual(expect.objectContaining({ url: record.sourceUrl, trusted: true }));
+      expect(fetchMock).toHaveBeenCalledWith(referenceUrl, expect.anything());
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("checks multiple official catalogue angles and can match the third reference view", async () => {
     const imageBytes = Buffer.from(png.split(",")[1], "base64");
     const imageUrls = [

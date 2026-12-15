@@ -1,7 +1,47 @@
 {
   "source": "https://egymonuments.gov.eg",
-  "note": "Curated official English collection records that are not yet present in the Arabic sitemap import. Each record is linked to its official page and original Ministry image.",
+  "note": "Curated official Ministry records that are not reliably matched through the sitemap import. Each record is linked to its official page and original Ministry image.",
   "records": [
+    {
+      "id": "mota-theban-triad-amulet",
+      "title": "Small gold triad statuette of Amun, Mut and Khonsu",
+      "titleAr": "تمثال ثلاثي ذهبي صغير لآمون وموت وخونسو",
+      "mode": "objects",
+      "keywords": [
+        "Theban triad",
+        "Theban triad amulet",
+        "Amun",
+        "Amun-Ra",
+        "Mut",
+        "Khonsu",
+        "gold triad statuette",
+        "three gilded figures",
+        "blue inscribed pedestal",
+        "lunar disk and crescent",
+        "ثالوث طيبة",
+        "تميمة ثلاثية",
+        "تمثال ثلاثي",
+        "آمون",
+        "آمون رع",
+        "موت",
+        "خونسو",
+        "ثلاثة تماثيل مذهبة",
+        "قاعدة زرقاء مزخرفة",
+        "قرص القمر والهلال"
+      ],
+      "description": "The Ministry of Tourism and Antiquities reports a small golden triad statuette depicting Amun, Mut and Khonsu among jewelry discovered in the northwestern sector of Karnak Temples. The group dates to the beginning of the 26th Dynasty, and the Ministry reported that the finds would be displayed at Luxor Museum. The accompanying official photograph includes the small triad statuette; use image comparison before treating a visually similar group as the exact find.",
+      "descriptionAr": "يذكر خبر وزارة السياحة والآثار تمثالاً ثلاثياً ذهبياً صغيراً لآمون وموت وخونسو ضمن حُلي عُثر عليها في القطاع الشمالي الغربي بمعابد الكرنك. يعود تاريخ المجموعة إلى بداية الأسرة السادسة والعشرين، وذكر الخبر أن المكتشفات ستُعرض بمتحف الأقصر. تتضمن صورة الخبر الرسمية التمثال الثلاثي الصغير؛ لذا يجب مقارنة الصورة بصرياً قبل اعتبار مجموعة مشابهة هي القطعة نفسها.",
+      "location": "Northwestern sector of Karnak Temples; the Ministry reported the finds would be displayed at Luxor Museum",
+      "locationAr": "القطاع الشمالي الغربي بمعابد الكرنك؛ وذكرت الوزارة أن المكتشفات ستُعرض بمتحف الأقصر",
+      "museum": "Luxor Museum (planned display, according to the Ministry report)",
+      "sourceTitle": "Ministry of Tourism and Antiquities, Egypt",
+      "sourceTitleAr": "وزارة السياحة والآثار المصرية",
+      "sourceUrl": "https://egymonuments.gov.eg/ar/news/discovering-a-group-of-rings-amulets-and-gold-jewelry-from-the-26th-dynasty-in-karnak-temples/",
+      "imageUrls": [
+        "https://egymonuments.gov.eg/media/8606/whatsapp-image-2025-03-09-at-22534-pm.jpeg"
+      ],
+      "imageUrl": "https://egymonuments.gov.eg/media/8606/whatsapp-image-2025-03-09-at-22534-pm.jpeg"
+    },
     {
       "id": "mota-nephthys-statue",
       "title": "Statue of Nephthys",
