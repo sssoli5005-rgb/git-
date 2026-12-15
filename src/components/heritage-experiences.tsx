@@ -610,6 +610,10 @@ export function HeritageExperiences() {
   const [usdPerEgp, setUsdPerEgp] = useState<number | null>(null);
   const [exchangeRateDate, setExchangeRateDate] = useState("");
   const [exchangeRateError, setExchangeRateError] = useState(false);
+  const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
+  const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState(false);
   const optionNames = researcherOptionNames[lang as keyof typeof researcherOptionNames] ?? null;
   const [active, setActive] = useState<FeatureId | null>(null);
   const [selectedSite, setSelectedSite] = useState(sites[0].id);
@@ -677,6 +681,27 @@ export function HeritageExperiences() {
   const visibleMapCategories = mapCategories.filter((category) =>
     visibleSites.some((site) => siteMapCategories[site.id] === category),
   );
+
+  useEffect(() => {
+    if (active !== "discoveries" || visitorTab !== "news") return;
+    let cancelled = false;
+    setDiscoveryLoading(true);
+    fetch("/api/discoveries")
+      .then((response) => { if (!response.ok) throw new Error("news unavailable"); return response.json(); })
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data?.items) ? data.items.filter((item: unknown) => {
+          const value = item as Record<string, unknown>;
+          return typeof value.title === "string" && typeof value.url === "string" && /^https?:\/\//i.test(value.url);
+        }) : [];
+        setDiscoveryItems(items);
+        setDiscoveryUpdatedAt(typeof data?.updatedAt === "string" ? data.updatedAt : "");
+        setDiscoveryError(false);
+      })
+      .catch(() => { if (!cancelled) setDiscoveryError(true); })
+      .finally(() => { if (!cancelled) setDiscoveryLoading(false); });
+    return () => { cancelled = true; };
+  }, [active, visitorTab]);
 
   useEffect(() => {
     if (active !== "souvenirs" || usdPerEgp !== null) return;
@@ -756,6 +781,22 @@ export function HeritageExperiences() {
                 </div>
                 {visitorTab === "news" ? <>
                   <p>{visitorCopy.discoveriesText}</p>
+                  {discoveryLoading && <p role="status">{lang === "ar" ? "جاري تحميل أحدث الأخبار..." : "Loading the latest archaeology news..."}</p>}
+                  {discoveryError && <p role="status">{lang === "ar" ? "تعذر تحديث الأخبار الآن. سنحتفظ بآخر نسخة محفوظة عند توفرها." : "News could not be refreshed. The last saved edition is kept when available."}</p>}
+                  <div className="athara-discovery-news-grid">
+                    {discoveryItems.map((item) => (
+                      <article className="athara-discovery-news-card" key={item.id || item.url}>
+                        {item.image && <a href={item.url} target="_blank" rel="noreferrer" className="athara-discovery-news-image"><img src={item.image} alt={item.title} loading="lazy" /></a>}
+                        <div className="athara-discovery-news-copy">
+                          <small>{item.source} · {item.publishedAt}</small>
+                          <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></h3>
+                          {item.description && <p>{item.description}</p>}
+                          <a href={item.url} target="_blank" rel="noreferrer">{lang === "ar" ? "اقرأ الخبر الأصلي" : "Read original story"} ↗</a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  {discoveryUpdatedAt && <p className="athara-feature-note">{lang === "ar" ? "آخر تحديث للأخبار: " : "News last updated: "}{new Date(discoveryUpdatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")}</p>}
                   <div className="athara-source-links">
                     <a href="https://egymonuments.gov.eg/news/" target="_blank" rel="noreferrer">Ministry of Tourism & Antiquities – News ↗</a>
                     <a href="https://sis.gov.eg/en/media-center/news/" target="_blank" rel="noreferrer">State Information Service – News ↗</a>
