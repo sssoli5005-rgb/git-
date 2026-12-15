@@ -815,6 +815,7 @@ export function HeritageExperiences() {
                 {visitorTab === "news" ? <>
                   <p>{visitorCopy.discoveriesText}</p>
                   {discoveryLoading && <p role="status">{lang === "ar" ? "جاري تحميل أحدث الأخبار..." : "Loading the latest archaeology news..."}</p>}
+                  {!discoveryLoading && !discoveryError && discoveryItems.length === 0 && <p role="status">{lang === "ar" ? "لا توجد حاليًا أخبار أمكن جلب صورتها من الناشر؛ سنعرض الأخبار المصوّرة فقط عند توافر صورة حقيقية." : "No publisher images are currently available. Only stories with real article photos will be shown."}</p>}
                   {discoveryError && <p role="status">{lang === "ar" ? "تعذر تحديث الأخبار الآن. سنحتفظ بآخر نسخة محفوظة عند توفرها." : "News could not be refreshed. The last saved edition is kept when available."}</p>}
                   <div className="athara-discovery-news-grid">
                     {discoveryItems.map((item) => (
