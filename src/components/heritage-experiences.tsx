@@ -711,9 +711,9 @@ export function HeritageExperiences() {
             }} aria-label={`${visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? id}: ${visitorCopy[id as "souvenirs" | "discoveries"]?.desc ?? ""}`}>
               <span className="athara-experience-icon" aria-hidden="true"><Icon size={24} strokeWidth={1.8} /></span>
               <span className="athara-experience-copy">
-                <strong>{c[titleKey]}</strong>
-                <small>{c[descKey]}</small>
-                <span className="athara-experience-open">{c.explore} <ChevronLeft size={15} /></span>
+                <strong>{visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? c[id as keyof typeof c]}</strong>
+                <small>{visitorCopy[id as "souvenirs" | "discoveries"]?.desc ?? c[`${id}Desc` as keyof typeof c]}</small>
+                <span className="athara-experience-open">{visitorCopy.explore} <ChevronLeft size={15} /></span>
               </span>
             </button>
           ))}
