@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { LanguageProvider } from "@/i18n/language";
 import { HeritageExperiences } from "./heritage-experiences";
 
-describe("HeritageExperiences map categories", () => {
+describe("HeritageExperiences map categories", () => {\n  it("shows the new tourist cards and keeps the map accessible", () => {\n    render(<LanguageProvider><HeritageExperiences /></LanguageProvider>);\n    expect(screen.getByRole("button", { name: /دليل أسعار الهدايا/ })).toBeInTheDocument();\n    expect(screen.getByRole("button", { name: /الاكتشافات الأثرية/ })).toBeInTheDocument();\n    expect(screen.getByRole("button", { name: /خريطة مصر القديمة/ })).toBeInTheDocument();\n  });\n
   it("restores all 14 sites when the map is reopened after filtering", () => {
     const { container } = render(
       <LanguageProvider>
