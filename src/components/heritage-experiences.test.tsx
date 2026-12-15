@@ -18,7 +18,10 @@ describe("HeritageExperiences map categories", () => {
     expect(screen.getByRole("heading", { name: "تمثال فرعوني صغير" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "لوحة بردي صغيرة" })).toBeInTheDocument();
     expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
-    expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(21);\n    expect(screen.getByRole("heading", { name: "تمثال نصفي لتوت عنخ آمون" })).toBeInTheDocument();\n    expect(screen.getByRole("heading", { name: "زيت عطر مع زجاجة صغيرة" })).toBeInTheDocument();\n    expect(screen.getByText(/نطاق استرشادي/)).toBeInTheDocument();
+    expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(21);
+    expect(screen.getByRole("heading", { name: "تمثال نصفي لتوت عنخ آمون" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "زيت عطر مع زجاجة صغيرة" })).toBeInTheDocument();
+    expect(screen.getByText(/نطاق استرشادي/)).toBeInTheDocument();
   });
 
   it("restores all 14 sites when the map is reopened after filtering", () => {
