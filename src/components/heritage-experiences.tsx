@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/i18n/language";
 import { heritageExperienceCopy } from "@/i18n/translations";
+import { GIFT_CATALOG } from "@/data/gift-catalog";
 
 const researcherLocaleCopy = {
   ar: heritageExperienceCopy.ar,
@@ -622,11 +623,29 @@ export function HeritageExperiences() {
   const [exchangeRateDate, setExchangeRateDate] = useState("");
   const [exchangeRateError, setExchangeRateError] = useState(false);
   const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
-  const [giftItems, setGiftItems] = useState<Array<{id:string;ar:string;en:string;detailAr:string;detailEn:string;negotiationAr:string;negotiationEn:string;min:number;max:number;image:string}>>([]);
+  const [giftItems, setGiftItems] = useState<Array<{id:string;ar:string;en:string;names?:Record<string,string>;detailAr:string;detailEn:string;negotiationAr:string;negotiationEn:string;min:number;max:number;image:string}>>([]);
   const [giftUpdatedAt, setGiftUpdatedAt] = useState("");
   const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState(false);
+  const catalogGiftItems = GIFT_CATALOG.map((item) => ({
+    id: item.id,
+    ar: item.name.ar,
+    en: item.name.en,
+    names: item.name,
+    detailAr: item.qualityTip.ar,
+    detailEn: item.qualityTip.en,
+    negotiationAr: item.negotiationTip.ar,
+    negotiationEn: item.negotiationTip.en,
+    min: item.priceEGP_min,
+    max: item.priceEGP_max,
+    image: item.image,
+  }));
+  const catalogGiftIds = new Set(catalogGiftItems.map((item) => item.id));
+  const displayGiftItems = [
+    ...catalogGiftItems,
+    ...giftItems.filter((item) => !catalogGiftIds.has(item.id)),
+  ];
   const optionNames = researcherOptionNames[lang as keyof typeof researcherOptionNames] ?? null;
   const [active, setActive] = useState<FeatureId | null>(null);
   const [selectedSite, setSelectedSite] = useState(sites[0].id);
@@ -796,18 +815,19 @@ export function HeritageExperiences() {
                 <p className="athara-feature-note">{visitorCopy.rateNote}</p>
 
                 <div className="athara-souvenir-grid">
-                  {(giftItems.length ? giftItems : souvenirCatalog).map((item) => {
+                  {(displayGiftItems.length ? displayGiftItems : souvenirCatalog).map((item) => {
                     const usdMin = usdPerEgp === null ? null : item.min * usdPerEgp;
                     const usdMax = usdPerEgp === null ? null : item.max * usdPerEgp;
-                    const title = lang === "ar" ? item.ar : item.en;
+                    const title = ("names" in item && item.names?.[lang]) || (lang === "ar" ? item.ar : item.en);
                     const detail = lang === "ar" ? item.detailAr : item.detailEn;
+                    const negotiation = lang === "ar" ? item.negotiationAr : item.negotiationEn;
                     const money = (value: number) => new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 }).format(value);
                     return <article className="athara-souvenir-card" key={item.id}>
                       <img src={item.image} alt={title} loading="lazy" />
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
                         <p>{detail}</p>
-                        {item.negotiationAr && <small>{lang === "ar" ? "نصيحة للمساومة: " : "Bargaining tip: "}{item.negotiationAr}</small>}
+                        {negotiation && <small>{lang === "ar" ? "نصيحة للمساومة: " : "Bargaining tip: "}{negotiation}</small>}
                         <strong>{money(item.min)}–{money(item.max)} EGP</strong>
                         <span>{usdMin !== null && usdMax !== null ? `≈ ${money(usdMin)}–${money(usdMax)} USD` : "USD —"}</span>
                         <small>{lang === "ar" ? "نطاق تقديري للقطعة" : "Indicative range per item"}</small>
