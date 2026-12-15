@@ -4721,14 +4721,14 @@ const DISCOVERY_FEED_URL = "https://news.google.com/rss/search?q=(Egypt+archaeol
 const DISCOVERY_REFRESH_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function decodeXmlText(value) {
-  return String(value || "").replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+  return String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
     .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
-    .replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim();
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
 }
 
 function discoveryMetaValue(html, names) {
-  const tags = html.match(/<meta\\b[^>]*>/gi) || [];
+  const tags = html.match(/<meta\b[^>]*>/gi) || [];
   for (const tag of tags) {
     const key = tag.match(/(?:property|name)=["']([^"']+)["']/i)?.[1]?.toLowerCase();
     if (!names.includes(key)) continue;
@@ -4756,9 +4756,9 @@ async function collectArchaeologyDiscoveries() {
   });
   if (!response.ok) throw new Error("Discovery news feed unavailable");
   const xml = await response.text();
-  const items = [...xml.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)].slice(0, 12);
+  const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 12);
   const records = await Promise.all(items.map(async ([, item]) => {
-    const field = (tag) => item.match(new RegExp("<" + tag + "(?:\\\\s[^>]*)?>([\\\\s\\\\S]*?)<\\\\/" + tag + ">", "i"))?.[1] || "";
+    const field = (tag) => item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"))?.[1] || "";
     const title = decodeXmlText(field("title"));
     const feedUrl = decodeXmlText(field("link"));
     const description = decodeXmlText(field("description")).slice(0, 420);
@@ -4768,32 +4768,32 @@ async function collectArchaeologyDiscoveries() {
     let image = item.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
       item.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)?.[1] ||
       item.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] || "";
-    if (/^https?:\\/\\//i.test(feedUrl)) {
+    if (/^https?:\/\//i.test(feedUrl)) {
       try {
         const articleResponse = await fetch(feedUrl, {
           headers: { accept: "text/html", "user-agent": "ATHARA-Heritage-News/1.0" },
           redirect: "follow",
           signal: AbortSignal.timeout(7000),
         });
-        if (articleResponse.ok && /text\\/html|application\\/xhtml\\+xml/i.test(articleResponse.headers.get("content-type") || "")) {
+        if (articleResponse.ok && /text\/html|application\/xhtml\+xml/i.test(articleResponse.headers.get("content-type") || "")) {
           articleUrl = articleResponse.url || feedUrl;
           const html = await readLimitedHtml(articleResponse, 300_000);
-          const canonical = html.match(/<link\\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i)?.[1] ||
-            html.match(/<link\\b[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']/i)?.[1];
+          const canonical = html.match(/<link\b[^>]*rel=["']canonical["'][^>]*href=["']([^"']+)["']/i)?.[1] ||
+            html.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["']canonical["']/i)?.[1];
           if (canonical) articleUrl = new URL(canonical, articleUrl).href;
           if (!image) image = discoveryMetaValue(html, ["og:image", "twitter:image", "twitter:image:src"]);
           if (!image) {
-            const jsonLdImage = html.match(/["']image["']\\s*:\\s*(?:["']([^"']+)["']|\\[\\s*["']([^"']+)["'])/i);
+            const jsonLdImage = html.match(/["']image["']\s*:\s*(?:["']([^"']+)["']|\[\s*["']([^"']+)["'])/i);
             image = jsonLdImage?.[1] || jsonLdImage?.[2] || "";
           }
           if (!image) {
-            const article = html.match(/<(?:article|main)\\b[^>]*>([\\s\\S]*?)<\\/(?:article|main)>/i)?.[1] || "";
-            image = article.match(/<img\\b[^>]*src=["']([^"']+)["']/i)?.[1] ||
-              article.match(/<img\\b[^>]*data-src=["']([^"']+)["']/i)?.[1] || "";
+            const article = html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || "";
+            image = article.match(/<img\b[^>]*src=["']([^"']+)["']/i)?.[1] ||
+              article.match(/<img\b[^>]*data-src=["']([^"']+)["']/i)?.[1] || "";
           }
           image = resolveDiscoveryImage(image, articleUrl);
         }
-      } catch { /* An image-less article is omitted rather than shown as a text-only discovery. */ }
+      } catch { /* Keep no image-less story; never invent an event photo. */ }
     }
     image = resolveDiscoveryImage(image, articleUrl);
     return { id: articleUrl, title, description, url: articleUrl, source, publishedAt, image };
