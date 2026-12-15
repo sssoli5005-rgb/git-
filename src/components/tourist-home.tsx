@@ -1260,7 +1260,7 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
                       );
                     })}
                   </div>
-                  {scanConfidence && (
+                  {scanMode !== "hieroglyphs" && scanConfidence && (
                     <p className="mt-3 text-xs leading-5 opacity-80">
                       {scanCopy.confidenceTitle}: {identificationConfidenceField} — {identificationConfidenceLabel}
                     </p>

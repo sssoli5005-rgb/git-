@@ -71,6 +71,8 @@ const OPENROUTER_VISION_MODELS = [
 const MAX_IMAGE_CHARS = 28_000_000;
 const MAX_COMPARISON_IMAGE_BYTES = MAX_IMAGE_OUTPUT_BYTES;
 const DEFAULT_SCANNER_MATCH_THRESHOLD = 0.85;
+const SCANNER_IMAGE_CACHE_LIMIT = 100;
+const scannerImageCache = new Map();
 const SCANNER_IMAGE_HOSTS = new Set([
   "images.metmuseum.org",
   "openaccess-cdn.clevelandart.org",
@@ -872,6 +874,39 @@ function json(data, status = 200) {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+}
+
+async function hashScannerImageCacheInput(value) {
+  if (typeof value !== "string") return value === undefined ? null : `non-string:${typeof value}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function scannerImageCacheKey(body, mode, language, includeVisionDiagnostics) {
+  const imageInputs = [
+    body?.image,
+    body?.enhancedImage,
+    body?.originalImage,
+    mode === "hieroglyphs" ? body?.documentImage : undefined,
+    body?.searchImage,
+    ...(Array.isArray(body?.images) ? body.images.slice(0, 4) : []),
+  ];
+  const imageHashes = [];
+  for (const imageInput of imageInputs) {
+    imageHashes.push(await hashScannerImageCacheInput(imageInput));
+  }
+  return JSON.stringify([
+    mode,
+    language,
+    body?.preview === true,
+    includeVisionDiagnostics,
+    imageHashes,
+    Array.isArray(body?.visualFingerprints) ? body.visualFingerprints.slice(0, 4) : [],
+  ]);
+}
+
+export function clearScannerImageCacheForTests() {
+  scannerImageCache.clear();
 }
 
 function scannerImageProcessingError(error) {
@@ -4406,7 +4441,7 @@ function formatScannerResult(observation, sources, mode, language, confidenceByF
   }
   return [
     section(seeing, finalSeeingText || observation.visualDescription),
-    section(location, placeConfidence === "low"
+    mode === "hieroglyphs" ? "" : section(location, placeConfidence === "low"
       ? (language === "ar" ? "الموقع غير مؤكد بدقة؛ لا توجد مطابقة بصرية مرجعية موثوقة للصورة." : "Location is not confirmed; no reliable visual reference match is available.")
       : [...new Set(locationParts)].join("، ")),
     section(story, storyText),
@@ -4949,6 +4984,11 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
       const imageMatch = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(image);
       if (!imageMatch)
         return json({ error: "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WebP." }, 400);
+      const cacheKey = await scannerImageCacheKey(body, mode, language, includeVisionDiagnostics);
+      if (scannerImageCache.has(cacheKey)) {
+        console.log("Cache hit:", mode, language);
+        return json(scannerImageCache.get(cacheKey));
+      }
       let enhancedImageMatch = null;
       let enhancedImageBytes = null;
       if (enhancedImage !== undefined) {
@@ -6940,7 +6980,7 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
         const protectedSceneConfidenceByField = protectedSceneRecord
           ? { ...confidenceByField, inscription: "high", translation: "high", place: "high" }
           : confidenceByField;
-        return json({
+        const scannerResult = {
           ok: true,
           analysis: reviewedAnalysis,
           sourceStory,
@@ -7034,7 +7074,15 @@ ${mode !== "official" && question ? "سؤال الزائر الإضافي: " + q
             model: "OpenCLIP ViT-B-32 + FAISS",
           },
           photoGps,
-        });
+        };
+        if (scannerResult.ok && independentObservations.length > 0) {
+          scannerImageCache.set(cacheKey, scannerResult);
+          if (scannerImageCache.size > SCANNER_IMAGE_CACHE_LIMIT) {
+            const firstKey = scannerImageCache.keys().next().value;
+            if (firstKey !== undefined) scannerImageCache.delete(firstKey);
+          }
+        }
+        return json(scannerResult);
       } catch (error) {
         const detail = String(error?.message || error).slice(0, 500);
         console.error(`[Image scanner] Vision analysis failed: ${detail}`);

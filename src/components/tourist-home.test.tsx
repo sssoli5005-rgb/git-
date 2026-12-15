@@ -438,6 +438,7 @@ describe("TouristHome original homepage layout", () => {
     expect(await screen.findByText(/العلامات المقروءة: 𓇳 𓏏 𓊹/))
       .toBeInTheDocument();
     expect(await screen.findByText(/الترجمة: تقديم قربان/)).toBeInTheDocument();
+    expect(screen.queryByText(/درجة الثقة التقديرية لكل معلومة/)).not.toBeInTheDocument();
     expect(document.querySelector(
       'a[href="https://egymonuments.gov.eg/ar/monuments/example/"]',
     )).toBeInTheDocument();

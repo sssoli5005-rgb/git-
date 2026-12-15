@@ -102,7 +102,11 @@ export function handleAtharaApiRequest(
     }
   }
   if (!env["SCANNER_GEMINI_VISION_MODEL"] && typeof env["GEMINI_MODEL"] === "string" && env["GEMINI_MODEL"].trim()) {
-    env["SCANNER_GEMINI_VISION_MODEL"] = env["GEMINI_MODEL"].trim();
+    const legacyGeminiModel = env["GEMINI_MODEL"].trim();
+    env["SCANNER_GEMINI_VISION_MODEL"] =
+      legacyGeminiModel.toLowerCase() === "gemini-2.5-flash"
+        ? "gemini-3.5-flash-lite"
+        : legacyGeminiModel;
   }
   if (!env["SCANNER_GROQ_VISION_MODEL"] && typeof env["GROQ_MODEL"] === "string" && env["GROQ_MODEL"].trim()) {
     env["SCANNER_GROQ_VISION_MODEL"] = env["GROQ_MODEL"].trim();

@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import worker from "./athara-worker.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import worker, { clearScannerImageCacheForTests } from "./athara-worker.js";
 import curatedCatalog from "./data/egypt-monuments-curated.json";
 import officialCatalog from "./data/egypt-monuments-official.json";
 import visualFingerprintIndex from "./data/athara-visual-fingerprints.json";
@@ -14,6 +14,42 @@ function post(path: string, body: unknown) {
     body: JSON.stringify(body),
   });
 }
+
+beforeEach(() => {
+  clearScannerImageCacheForTests();
+});
+
+it("reuses a successful scanner result without calling the vision provider again", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(
+    Response.json({ query: { pages: {} }, search: [], entities: {} }),
+  );
+  const run = vi.fn().mockResolvedValue({
+    response: JSON.stringify({
+      visibleText: "𓇳 𓏏 𓊹",
+      transliteration: "rꜥ t nṯr",
+      translation: "تقديم قربان",
+      confidence: "high",
+      confidenceByField: { inscription: "high", translation: "high" },
+    }),
+  });
+  vi.stubGlobal("fetch", fetchMock);
+  try {
+    const body = { image: png, language: "ar", mode: "hieroglyphs" };
+    const environment = {
+      AI: { run },
+      ASSETS: { fetch: vi.fn(async () => new Response("", { status: 404 })) },
+    };
+    const firstResponse = await worker.fetch(post("/api/scan", body), environment);
+    const firstResult = await firstResponse.json();
+    const cachedResponse = await worker.fetch(post("/api/scan", body), environment);
+
+    expect(cachedResponse.status).toBe(200);
+    expect(await cachedResponse.json()).toEqual(firstResult);
+    expect(run).toHaveBeenCalledOnce();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
 
 it("uses embeddings for preview before vision providers", async () => {
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
@@ -113,7 +149,7 @@ it("runs a dedicated hieroglyph reading pass when general vision only describes 
             transliteration: "rꜥ t nṯr",
             translation: "تقديم قربان لأوزيريس",
             confidence: "high",
-            confidenceByField: { inscription: "high", translation: "high" },
+            confidenceByField: { inscription: "high", translation: "high", place: "low" },
           });
 
       return Response.json({
@@ -3454,6 +3490,8 @@ describe("ATHARA Cloudflare Worker", () => {
       });
       expect(body.matchedArtifact).toBeUndefined();
       expect(body.analysis).toContain("تقديم قربان لأوزيريس");
+      expect(body.analysis).not.toContain("2. الموقع");
+      expect(body.analysis).not.toContain("الموقع غير مؤكد بدقة");
       expect(body.hieroglyphsNeedCloseup).toBe(false);
       expect(run).toHaveBeenCalledOnce();
     } finally {

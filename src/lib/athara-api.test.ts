@@ -116,6 +116,25 @@ describe("ATHARA API dispatch in the production server entry", () => {
     }
   });
 
+  it("uses the current scanner Gemini model when inheriting the retired legacy model", async () => {
+    vi.stubEnv("SCANNER_GEMINI_API_KEY", "scanner-test-key");
+    vi.stubEnv("SCANNER_GEMINI_VISION_MODEL", "");
+    vi.stubEnv("GEMINI_MODEL", "gemini-2.5-flash");
+    try {
+      const response = await handleAtharaApiRequest(
+        new Request("https://athara.test/api/health"),
+        {},
+      );
+      expect(response?.status).toBe(200);
+      await expect(response?.json()).resolves.toMatchObject({
+        visionProvider: "Gemini Vision",
+        visionModel: "gemini-3.5-flash-lite",
+      });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("returns a visual description without claiming an artifact identity without reverse-image search", async () => {
     vi.stubEnv("SCANNER_GEMINI_API_KEY", "");
     vi.stubEnv("SCANNER_OLLAMA_BASE_URL", "");
