@@ -587,6 +587,16 @@ const features: { id: FeatureId; icon: typeof ShoppingBag; art: string }[] = [
   { id: "detective", icon: SearchCheck, art: "detective" },
 ];
 
+const souvenirProducts = [
+  { id: "tut-bust", nameAr: "تمثال فرعوني صغير – توت عنخ آمون", nameEn: "Mini Tutankhamun bust", kindAr: "تمثال راتنج صغير", kindEn: "Small resin statue", low: 240, high: 500, image: "https://f.nooncdn.com/p/pzsku/Z0CAF15945E2CAD429581Z/45/_/1707991820/62da3209-9e8f-4060-8108-bbcbfd1ecbcc.jpg" },
+  { id: "sphinx", nameAr: "تمثال أبو الهول المصغر", nameEn: "Mini Sphinx statue", kindAr: "تمثال ديكوري صغير", kindEn: "Small decorative statue", low: 275, high: 450, image: "https://m.media-amazon.com/images/I/41wVoUlZCtL._SL500_.jpg" },
+  { id: "pharaoh-statue", nameAr: "تمثال فرعون واقف", nameEn: "Standing pharaoh figurine", kindAr: "تمثال صغير يدوي أو راتنج", kindEn: "Small handmade or resin figurine", low: 300, high: 700, image: "https://shop.glasgowlife.org.uk/cdn/shop/files/ESP09_005_1599517892.jpg?v=1747839565&width=600" },
+  { id: "papyrus", nameAr: "لوحة بردي برسوم فرعونية", nameEn: "Pharaonic papyrus painting", kindAr: "بردية حسب الحجم والرسم", kindEn: "Papyrus artwork by size and detail", low: 150, high: 600, image: "https://i.etsystatic.com/25183725/r/il/f2ca96/3760903463/il_570xN.3760903463_mqyg.jpg" },
+  { id: "cap", nameAr: "كاب برسمة فرعونية", nameEn: "Pharaoh-print cap", kindAr: "كاب مطبوع", kindEn: "Printed cap", low: 200, high: 450, image: "https://i5.walmartimages.com/seo/Trucker-Hat-King-Pharaoh-Tutankhamun-Egypt-Tut-Egyptian-Structured-Mesh-Baseball-Cap-Adjustable-Classic-Men-Women-Hat_7a595530-fbe4-4c51-b9bd-506654dfc8c7.b54a6234b27185265d915fe5998c8840.jpeg" },
+  { id: "magnets", nameAr: "ميدالية أو مغناطيس ثلاجة فرعوني", nameEn: "Pharaonic keychain or fridge magnet", kindAr: "قطعة صغيرة من الراتنج", kindEn: "Small resin keepsake", low: 50, high: 150, image: "https://travelertopia.com/wp-content/uploads/2025/03/Misir-temali-magnetler-ve-anahtarliklar.jpg" },
+  { id: "mug", nameAr: "مج برسوم مصرية قديمة", nameEn: "Ancient-Egypt design mug", kindAr: "مج مطبوع", kindEn: "Printed mug", low: 120, high: 300, image: "https://img.hotels24.ua/photos/ria/new_images/1123/112324/11232426/11232426m.jpg" },
+];
+
 const visitorFeatureCopy = {
   ar: {
     souvenirs: { title: "دليل أسعار الهدايا", desc: "افهم الجنيه المصري وقارن أسعار التذكارات قبل الشراء." },
@@ -765,10 +775,27 @@ export function HeritageExperiences() {
                 <div className="athara-currency-result"><small>{visitorCopy.usd}</small><strong>{usdPerEgp !== null && Number.isFinite(Number(egpAmount)) ? new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", { style: "currency", currency: "USD" }).format(Math.max(0, Number(egpAmount)) * usdPerEgp) : "—"}</strong><span>{visitorCopy.rate}: {usdPerEgp !== null ? `1 EGP ≈ ${usdPerEgp.toFixed(6)} USD` : "—"}</span>{exchangeRateDate && <small>{exchangeRateDate}</small>}{exchangeRateError && <small role="status">{visitorCopy.rateError}</small>}</div>
                 <p className="athara-feature-note">{visitorCopy.rateNote}</p>
                 <div className="athara-visitor-notice"><strong>{visitorCopy.priceNotice}</strong></div>
+                <h3>{lang === "ar" ? "تذكارات شائعة وأسعارها التقريبية" : "Popular souvenirs and indicative prices"}</h3>
+                <p className="athara-feature-note">{lang === "ar" ? "النطاقات بالجنيه المصري تقديرات استرشادية للبازارات، وليست تسعيرة رسمية أو سعرًا مضمونًا. حوّلها للدولار حسب سعر الصرف الحي أعلى الصفحة، واسأل البائع عن الخامة والحجم قبل الدفع." : "EGP ranges are indicative bazaar estimates, not official or guaranteed prices. Convert them using the live rate above and confirm material and size with the seller."}</p>
+                <div className="athara-souvenir-grid">
+                  {souvenirProducts.map((item) => {
+                    const usdLow = usdPerEgp === null ? null : item.low * usdPerEgp;
+                    const usdHigh = usdPerEgp === null ? null : item.high * usdPerEgp;
+                    const money = (value: number, currency: string) => new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", { style: "currency", currency, maximumFractionDigits: currency === "EGP" ? 0 : 2 }).format(value);
+                    return <article className="athara-souvenir-card" key={item.id}>
+                      <img src={item.image} alt={lang === "ar" ? item.nameAr : item.nameEn} loading="lazy" />
+                      <div className="athara-souvenir-copy"><h4>{lang === "ar" ? item.nameAr : item.nameEn}</h4><small>{lang === "ar" ? item.kindAr : item.kindEn}</small>
+                        <strong>{money(item.low, "EGP")} – {money(item.high, "EGP")}</strong>
+                        <span>{usdLow === null || usdHigh === null ? "USD —" : money(usdLow, "USD") + " – " + money(usdHigh, "USD")}</span>
+                        <small>{lang === "ar" ? "نطاق تقديري" : "Indicative range"}</small>
+                      </div>
+                    </article>;
+                  })}
+                </div>
                 <h3>{visitorCopy.priceSources}</h3>
                 <div className="athara-source-links">
+                  <a href="https://www.noon.com/egypt-en/egyptian-king-tut-face-3d-souvenir-pharaoh-figurine-statue-ancient-handmade-2-sculpture-collectible-mythology/Z0CAF15945E2CAD429581Z/p/" target="_blank" rel="noreferrer">Noon Egypt – مثال سعر تمثال فرعوني منشور ↗</a>
                   <a href="https://madeinegypt.com/retail/arts" target="_blank" rel="noreferrer">Made in Egypt – Arts & Crafts ↗</a>
-                  <a href="https://bazzarka.com/product-category/souvenirs/" target="_blank" rel="noreferrer">Bazzarka – Souvenirs ↗</a>
                 </div>
               </div>
             )}
@@ -786,7 +813,7 @@ export function HeritageExperiences() {
                   <div className="athara-discovery-news-grid">
                     {discoveryItems.map((item) => (
                       <article className="athara-discovery-news-card" key={item.id || item.url}>
-                        {item.image && <a href={item.url} target="_blank" rel="noreferrer" className="athara-discovery-news-image"><img src={item.image} alt={item.title} loading="lazy" /></a>}
+                        <a href={item.url} target="_blank" rel="noreferrer" className="athara-discovery-news-image"><img src={item.image} alt={item.title} loading="lazy" /></a>
                         <div className="athara-discovery-news-copy">
                           <small>{item.source} · {item.publishedAt}</small>
                           <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></h3>
