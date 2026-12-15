@@ -29,3 +29,6 @@ binding = "ASSETS"
 type = "CompiledWasm"
 globs = ["**/*.wasm"]
 fallthrough = true
+
+[triggers]
+crons = ["0 4 1 * *"]
