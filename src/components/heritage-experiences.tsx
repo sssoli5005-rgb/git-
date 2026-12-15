@@ -631,7 +631,7 @@ export function HeritageExperiences() {
   const { lang } = useLanguage();
   const c = researcherLocaleCopy[lang] ?? researcherLocaleCopy.en;
   const visitorCopy = visitorFeatureCopy[lang as keyof typeof visitorFeatureCopy] ?? visitorFeatureCopy.en;
-  const [visitorTab, setVisitorTab] = useState<"news" | "laws">("news");
+  const [visitorTab, setVisitorTab] = useState<"news" | "laws" | "prices">("news");
   const [egpAmount, setEgpAmount] = useState("500");
   const [usdPerEgp, setUsdPerEgp] = useState<number | null>(null);
   const [exchangeRateDate, setExchangeRateDate] = useState("");
@@ -733,7 +733,7 @@ export function HeritageExperiences() {
   }, [active, visitorTab]);
 
   useEffect(() => {
-    if (active !== "souvenirs" || usdPerEgp !== null) return;
+    if (!((active === "souvenirs") || (active === "discoveries" && visitorTab === "prices")) || usdPerEgp !== null) return;
     let cancelled = false;
     fetch("https://open.er-api.com/v6/latest/EGP")
       .then((response) => { if (!response.ok) throw new Error("rate unavailable"); return response.json(); })
@@ -744,7 +744,7 @@ export function HeritageExperiences() {
       })
       .catch(() => { if (!cancelled) setExchangeRateError(true); });
     return () => { cancelled = true; };
-  }, [active, usdPerEgp]);
+  }, [active, visitorTab, usdPerEgp]);
 
   return (
     <>
@@ -856,6 +856,7 @@ export function HeritageExperiences() {
                 <div className="athara-visitor-tabs" role="tablist" aria-label={visitorCopy.lawsTitle}>
                   <button type="button" role="tab" aria-selected={visitorTab === "news"} className={visitorTab === "news" ? "is-active" : ""} onClick={() => setVisitorTab("news")}>{visitorCopy.discoveriesTitle}</button>
                   <button type="button" role="tab" aria-selected={visitorTab === "laws"} className={visitorTab === "laws" ? "is-active" : ""} onClick={() => setVisitorTab("laws")}>{visitorCopy.lawsTitle}</button>
+                  <button type="button" role="tab" aria-selected={visitorTab === "prices"} className={visitorTab === "prices" ? "is-active" : ""} onClick={() => setVisitorTab("prices")}>{lang === "ar" ? "تحديثات أسعار الهدايا" : "Souvenir price updates"}</button>
                 </div>
                 {visitorTab === "news" ? <>
                   <p>{visitorCopy.discoveriesText}</p>
@@ -881,6 +882,32 @@ export function HeritageExperiences() {
                     <a href="https://sis.gov.eg/en/media-center/news/" target="_blank" rel="noreferrer">State Information Service – News ↗</a>
                     <a href="https://english.ahram.org.eg/" target="_blank" rel="noreferrer">Ahram Online ↗</a>
                   </div>
+                </> : visitorTab === "prices" ? <>
+                  <p>{lang === "ar" ? "هنا بنربط أسعار الهدايا بأخبار تغيّرها: السعر لا يُعدّ مؤكداً إلا إذا ظهر في صفحة منتج مباشرة من متجر، ونحتفظ بالسعر السابق وتاريخ التغيير." : "This links souvenir prices to their change history. A price is confirmed only when found on a direct shop product page; the previous price and change date are retained."}</p>
+                  <section className="athara-price-watch">
+                    <strong>{lang === "ar" ? "لوحة متابعة تغيّر الأسعار" : "Souvenir price change monitor"}</strong>
+                    <div className="athara-price-watch-stats">
+                      <span>{lang === "ar" ? `منتجات لها سعر متجر: ${Object.keys(souvenirPriceData?.records ?? {}).length}` : `Products with shop prices: ${Object.keys(souvenirPriceData?.records ?? {}).length}`}</span>
+                      <span>{lang === "ar" ? `تغييرات في آخر فحص: ${souvenirPriceData?.changedProducts ?? 0}` : `Changes on last check: ${souvenirPriceData?.changedProducts ?? 0}`}</span>
+                    </div>
+                    <small>{souvenirPriceData?.updatedAt ? (lang === "ar" ? "آخر تحقق من المتاجر: " : "Last shop verification: ") + new Date(souvenirPriceData.updatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-US") : (lang === "ar" ? "لم يتم التحقق من الأسعار بعد." : "No shop prices verified yet.")}</small>
+                    {souvenirPriceLoading && <small>{lang === "ar" ? "جارٍ التحقق من صفحات المتاجر..." : "Checking shop product pages..."}</small>}
+                    {souvenirPriceError && <small role="status">{lang === "ar" ? "تعذر التحقق الآن؛ لم نستبدل الأسعار القديمة بتخمينات." : "Verification unavailable; old prices were not replaced with guesses."}</small>}
+                  </section>
+                  <div className="athara-price-history-list">
+                    {Object.entries(souvenirPriceData?.records ?? {}).filter(([, record]) => record.previousPrice !== null && record.previousPrice !== undefined && record.previousPrice !== record.price).map(([id, record]) => {
+                      const item = souvenirCatalog.find((entry) => entry.id === id);
+                      const fmt = (value: number) => new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US").format(value);
+                      return <article key={id}>
+                        <strong>{item ? (lang === "ar" ? item.ar : item.en) : id}</strong>
+                        <span>{fmt(record.previousPrice!)} EGP → {fmt(record.price)} EGP</span>
+                        <small>{lang === "ar" ? "تاريخ رصد التغيير: " : "Change detected: "}{record.changedAt ? new Date(record.changedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-US") : "—"}</small>
+                        <a href={record.sourceUrl} target="_blank" rel="noreferrer">{lang === "ar" ? "راجع صفحة المتجر" : "Check shop listing"} ↗</a>
+                      </article>;
+                    })}
+                    {Object.values(souvenirPriceData?.records ?? {}).every((record) => record.previousPrice === null || record.previousPrice === undefined || record.previousPrice === record.price) && <p>{lang === "ar" ? "لا توجد تغييرات مؤكدة في آخر فحص. سنعرض التغيير هنا بمجرد رصد سعر جديد مختلف من المصدر نفسه." : "No confirmed price changes on the latest check. A new verified difference will appear here when detected from the same source."}</p>}
+                  </div>
+                  <div className="athara-source-links"><a href="https://egyptonlinebazar.com/en/product-category/small-souvenirs/" target="_blank" rel="noreferrer">Egypt Online Bazar – Small Souvenirs ↗</a><a href="https://www.madeinegypt.com/retail/arts" target="_blank" rel="noreferrer">Made in Egypt – Arts & Culture directory ↗</a></div>
                 </> : <>
                   <p>{visitorCopy.lawsIntro}</p>
                   <article className="athara-law-card"><Camera/><div><h3>{visitorCopy.photoTitle}</h3><p>{visitorCopy.photo}</p></div></article>
