@@ -1881,3 +1881,81 @@ body {
 .athara-law-card > svg { color:#e7c477; width:22px; height:22px; margin-top:3px; }
 .athara-law-card h3 { margin:0 0 6px; }
 @media(max-width:700px) { .athara-experience-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .athara-experience-card { min-height:210px; padding:14px; } }
+
+
+/* ATHARA souvenir catalog and photographic visitor cards */
+.athara-art-souvenirs {
+  background-image: url("https://egypttoursbylocals.com/wp-content/uploads/2024/09/Great-picture-of-some-souvenirs-in-Egypt.jpg");
+  background-position: center 48%;
+}
+.athara-art-discoveries {
+  background-image: url("https://upload.wikimedia.org/wikipedia/commons/6/6e/Karnak_Temple_Hypostyle_Hall.jpg");
+  background-position: center 42%;
+}
+.athara-souvenir-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+}
+.athara-souvenir-card {
+  min-width:0;
+  overflow:hidden;
+  border:1px solid #b88a3d88;
+  border-radius:12px;
+  background:linear-gradient(150deg,#24190f,#110d09);
+  box-shadow:0 7px 20px #0005;
+}
+.athara-souvenir-card > img {
+  display:block;
+  width:100%;
+  height:180px;
+  object-fit:cover;
+  background:#21180f;
+}
+.athara-souvenir-card-copy {
+  display:grid;
+  gap:7px;
+  padding:13px;
+}
+.athara-souvenir-card-copy h4 {
+  margin:0;
+  color:#f3dfb5;
+  font-size:15px;
+  line-height:1.5;
+}
+.athara-souvenir-card-copy strong {
+  color:#f6d58c;
+  font-size:16px;
+}
+.athara-souvenir-card-copy span {
+  color:#fff0d5;
+  font-weight:700;
+  font-size:14px;
+}
+.athara-souvenir-card-copy small {
+  color:#d6c4a5;
+  line-height:1.65;
+}
+.athara-souvenir-card-copy em {
+  color:#c9a66a;
+  font-size:11px;
+  font-style:normal;
+}
+.athara-discovery-news-image {
+  display:block;
+  overflow:hidden;
+  aspect-ratio:16/9;
+  background:#21180f;
+}
+.athara-discovery-news-image img {
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+}
+@media(max-width:650px) {
+  .athara-souvenir-grid { grid-template-columns:1fr; }
+  .athara-souvenir-card { display:grid; grid-template-columns:112px minmax(0,1fr); }
+  .athara-souvenir-card > img { height:100%; min-height:150px; }
+  .athara-souvenir-card-copy { padding:10px; }
+}
