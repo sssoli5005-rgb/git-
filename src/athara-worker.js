@@ -4733,16 +4733,16 @@ const SOUVENIR_PRODUCT_MATCHES = [
   { id: "towel", terms: ["towels 140", "cotton towel"] },
 ];
 function souvenirText(html) {
-  return String(html || "").replace(/<script[\\s\\S]*?<\\/script>/gi, " ").replace(/<style[\\s\\S]*?<\\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;|&ndash;/g, "–").replace(/&#8217;|&rsquo;/g, "'").replace(/\\s+/g, " ").trim();
+  return String(html || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&#8211;|&ndash;/g, "–").replace(/&#8217;|&rsquo;/g, "'").replace(/\s+/g, " ").trim();
 }
 function extractSouvenirProducts(html, source) {
-  const blocks = [...String(html).matchAll(/<li\\b(?=[^>]*class=["'][^"']*product)[^>]*>[\\s\\S]*?<\\/li>/gi)].map((match) => match[0]);
+  const blocks = [...String(html).matchAll(/<li\b(?=[^>]*class=["'][^"']*product)[^>]*>[\s\S]*?<\/li>/gi)].map((match) => match[0]);
   const products = [];
   for (const block of blocks) {
-    const title = souvenirText(block.match(/<(?:h2|h3)[^>]*class=["'][^"']*woocommerce-loop-product__title[^"']*["'][^>]*>([\\s\\S]*?)<\\/(?:h2|h3)>/i)?.[1] || block.match(/<a[^>]+class=["'][^"']*woocommerce-LoopProduct-link[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/i)?.[1] || "");
+    const title = souvenirText(block.match(/<(?:h2|h3)[^>]*class=["'][^"']*woocommerce-loop-product__title[^"']*["'][^>]*>([\s\S]*?)<\/(?:h2|h3)>/i)?.[1] || block.match(/<a[^>]+class=["'][^"']*woocommerce-LoopProduct-link[^"']*["'][^>]*>([\s\S]*?)<\/a>/i)?.[1] || "");
     const href = block.match(/<a[^>]+href=["']([^"']+)["']/i)?.[1] || "";
-    const priceHtml = block.match(/<span[^>]*class=["'][^"']*price[^"']*["'][^>]*>([\\s\\S]*?)<\\/span>/i)?.[1] || "";
-    const numbers = [...souvenirText(priceHtml).matchAll(/(?:EGP|LE|£)?\\s*([0-9][0-9,.]*)/gi)].map((x) => Number(x[1].replace(/,/g, ""))).filter((x) => Number.isFinite(x) && x > 0);
+    const priceHtml = block.match(/<span[^>]*class=["'][^"']*price[^"']*["'][^>]*>([\s\S]*?)<\/span>/i)?.[1] || "";
+    const numbers = [...souvenirText(priceHtml).matchAll(/(?:EGP|LE|£)?\s*([0-9][0-9,.]*)/gi)].map((x) => Number(x[1].replace(/,/g, ""))).filter((x) => Number.isFinite(x) && x > 0);
     const image = block.match(/<img[^>]+(?:data-src|src)=["']([^"']+)["']/i)?.[1] || "";
     if (!title || !href || !numbers.length) continue;
     const normalized = title.toLowerCase();
@@ -4754,7 +4754,7 @@ function extractSouvenirProducts(html, source) {
       price: numbers.length > 1 ? Math.min(...numbers) : numbers[0],
       source: source.name,
       sourceUrl: new URL(href, source.url).href,
-      image: /^https?:\\/\\//i.test(image) ? image : image.startsWith("//") ? "https:" + image : image.startsWith("/") ? new URL(image, source.url).href : "",
+      image: /^https?:\/\//i.test(image) ? image : image.startsWith("//") ? "https:" + image : image.startsWith("/") ? new URL(image, source.url).href : "",
     });
   }
   return products;
@@ -4827,7 +4827,8 @@ async function getSouvenirPriceWatch(env) {
   try { return await env.SCANNER_CACHE.get(SOUVENIR_PRICE_CACHE_KEY, "json") || cached || { records: {}, updatedAt: null, changedProducts: 0 }; }
   catch { return cached || { records: {}, updatedAt: null, changedProducts: 0 }; }
 }
-\nconst DISCOVERY_CACHE_KEY = "athara:archaeology-discoveries:v1";
+\n
+const DISCOVERY_CACHE_KEY = "athara:archaeology-discoveries:v1";
 const DISCOVERY_FEED_URL = "https://news.google.com/rss/search?q=(Egypt+archaeology+discovery+OR+new+tomb+OR+pharaoh+OR+temple+excavation)+when:30d&hl=en-US&gl=US&ceid=US:en";
 
 function decodeXmlText(value) {
