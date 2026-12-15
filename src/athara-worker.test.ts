@@ -4154,6 +4154,8 @@ describe("ATHARA Cloudflare Worker", () => {
     expect(urls.every((url) => !/vision\.googleapis\.com|serpapi\.com/.test(url))).toBe(true);
     expect(run.mock.calls[0][1].question).toContain("خبير شامل في الآثار المصرية القديمة");
     expect(run.mock.calls[0][1].question).toContain("القائمة الشاملة لأنواع القطع الأثرية");
+    expect(run.mock.calls[0][1].question).toContain("آمون وموت وخونسو");
+    expect(run.mock.calls[0][1].question).not.toContain("لحورس وآمون وموت");
     expect(run.mock.calls[0][1].question).not.toContain("الهيراطيقية والديموطيقية");
     vi.unstubAllGlobals();
   });

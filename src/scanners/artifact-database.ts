@@ -694,6 +694,26 @@ export const PROTECTED_ARTIFACTS: ProtectedArtifact[] = [
     material: 'ألباستر / خشب مذهب',
     story: 'يحمي الأواني الكانوبية الأربعة.',
     sources: ['egyptianmuseum.gov.eg']
+  },
+  {
+    id: 'theban-triad-amulet',
+    nameAr: 'تميمة ثلاثية للثالوث الطيبي',
+    nameEn: 'Theban Triad Amulet',
+    visualSignature: [
+      'ثلاثة تماثيل صغيرة مذهبة',
+      'تميمة تضم ثلاثة آلهة',
+      'قاعدة عرض زرقاء',
+      'ثالوث طيبة',
+      'Theban Triad',
+      'Amun Mut Khonsu',
+    ],
+    disambiguation: 'تذكر وزارة السياحة والآثار تميمة ذهبية صغيرة لآمون وموت وخونسو عُثر عليها في الكرنك. القاعدة الزرقاء أو وجود ثلاثة تماثيل وحدهما لا يثبتان أن الصورة للقطعة نفسها.',
+    confidence: 'medium',
+    location: 'اكتُشفت في القطاع الشمالي الغربي بمعابد الكرنك؛ وذكرت الوزارة أنها ستُعرض بمتحف الأقصر.',
+    era: 'بداية الأسرة السادسة والعشرين (وفق خبر الوزارة)',
+    material: 'ذهب؛ يصف الخبر القطعة بأنها تميمة ذهبية صغيرة ولا يحدد مادة قاعدة العرض.',
+    story: 'ضمن مجموعة حُلي عُثر عليها في معابد الكرنك، ذكر خبر وزارة السياحة والآثار تميمة ثلاثية صغيرة للآلهة آمون وموت وخونسو. لا يثبت المصدر وحده أن كل صورة لثلاثة تماثيل مذهبة تمثل هذه القطعة بعينها.',
+    sources: ['https://egymonuments.gov.eg/ar/news/discovering-a-group-of-rings-amulets-and-gold-jewelry-from-the-26th-dynasty-in-karnak-temples/']
   }
 ];
 
