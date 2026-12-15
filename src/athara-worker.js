@@ -6,6 +6,8 @@ import {
   MAX_IMAGE_OUTPUT_BYTES,
 } from "./lib/worker-image-processing.js";
 import { scannerResultCopy } from "./i18n/translations.ts";
+import { refreshGiftPrices, getGiftPrices } from "./cron/gift-updater.ts";
+import { refreshArchaeologyNews, getArchaeologyNews } from "./cron/news-updater.ts";
 
 const EMBEDDED_CURATED_RECORDS = Array.isArray(curatedCatalogData?.records)
   ? curatedCatalogData.records
@@ -4789,13 +4791,28 @@ async function getArchaeologyDiscoveries(env) {
 }
 
 export default {
-  async scheduled(_controller, env, ctx) {
-    ctx.waitUntil(refreshArchaeologyDiscoveries(env).catch((error) => {
-      console.warn("ATHARA monthly archaeology-news refresh failed:", String(error?.message || error).slice(0, 160));
-    }));
+  async scheduled(controller, env, ctx) {
+    const cron = controller?.cron || "";
+    if (cron === "0 4 * * 1") {
+      ctx.waitUntil(refreshGiftPrices(env).catch((error) => console.warn("ATHARA gift-price refresh failed:", String(error?.message || error).slice(0, 160))));
+    }
+    if (cron === "0 4 1 * *") {
+      ctx.waitUntil(refreshArchaeologyNews(env).catch((error) => console.warn("ATHARA monthly archaeology-news refresh failed:", String(error?.message || error).slice(0, 160))));
+      ctx.waitUntil(refreshArchaeologyDiscoveries(env).catch((error) => console.warn("ATHARA legacy discoveries refresh failed:", String(error?.message || error).slice(0, 160))));
+    }
   },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/gifts" && request.method === "GET") {
+      const requested = url.searchParams.get("lang") || request.headers.get("accept-language")?.split(",")[0]?.split("-")[0] || "en";
+      const payload = await getGiftPrices(env, requested);
+      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+    }
+    if (url.pathname === "/api/news" && request.method === "GET") {
+      const requested = url.searchParams.get("lang") || request.headers.get("accept-language")?.split(",")[0]?.split("-")[0] || "en";
+      const payload = await getArchaeologyNews(env, requested);
+      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+    }
     if (url.pathname === "/api/discoveries" && request.method === "GET") {
       const payload = await getArchaeologyDiscoveries(env);
       return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });

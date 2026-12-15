@@ -622,6 +622,8 @@ export function HeritageExperiences() {
   const [exchangeRateDate, setExchangeRateDate] = useState("");
   const [exchangeRateError, setExchangeRateError] = useState(false);
   const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
+  const [giftItems, setGiftItems] = useState<Array<{id:string;ar:string;en:string;detailAr:string;detailEn:string;negotiationAr:string;negotiationEn:string;min:number;max:number;image:string}>>([]);
+  const [giftUpdatedAt, setGiftUpdatedAt] = useState("");
   const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState(false);
@@ -697,7 +699,7 @@ export function HeritageExperiences() {
     if (active !== "discoveries" || visitorTab !== "news") return;
     let cancelled = false;
     setDiscoveryLoading(true);
-    fetch("/api/discoveries")
+    fetch("/api/news?lang=" + encodeURIComponent(lang))
       .then((response) => { if (!response.ok) throw new Error("news unavailable"); return response.json(); })
       .then((data) => {
         if (cancelled) return;
@@ -712,7 +714,24 @@ export function HeritageExperiences() {
       .catch(() => { if (!cancelled) setDiscoveryError(true); })
       .finally(() => { if (!cancelled) setDiscoveryLoading(false); });
     return () => { cancelled = true; };
-  }, [active, visitorTab]);
+  }, [active, visitorTab, lang]);
+
+  useEffect(() => {
+    if (active !== "souvenirs") return;
+    let cancelled = false;
+    fetch("/api/gifts?lang=" + encodeURIComponent(lang))
+      .then((response) => { if (!response.ok) throw new Error("gift data unavailable"); return response.json(); })
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data?.gifts) ? data.gifts : [];
+        setGiftItems(items.map((item: any) => ({ id: item.id, ar: item.nameAr || item.name, en: item.name || item.nameAr, detailAr: item.qualityTip || item.tip || "", detailEn: item.qualityTip || item.tip || "", negotiationAr: item.negotiationTip || "", negotiationEn: item.negotiationTip || "", min: Number(item.priceEGP?.min || 0), max: Number(item.priceEGP?.max || 0), image: item.image || "" })));
+        setGiftUpdatedAt(typeof data?.updatedAt === "string" ? data.updatedAt : "");
+        const usd = Number(data?.exchangeRates?.USD);
+        if (Number.isFinite(usd) && usd > 0) { setUsdPerEgp(usd); setExchangeRateError(false); }
+      })
+      .catch(() => { if (!cancelled) setExchangeRateError(true); });
+    return () => { cancelled = true; };
+  }, [active, lang]);
 
   useEffect(() => {
     if (active !== "souvenirs" || usdPerEgp !== null) return;
@@ -777,7 +796,7 @@ export function HeritageExperiences() {
                 <p className="athara-feature-note">{visitorCopy.rateNote}</p>
 
                 <div className="athara-souvenir-grid">
-                  {souvenirCatalog.map((item) => {
+                  {(giftItems.length ? giftItems : souvenirCatalog).map((item) => {
                     const usdMin = usdPerEgp === null ? null : item.min * usdPerEgp;
                     const usdMax = usdPerEgp === null ? null : item.max * usdPerEgp;
                     const title = lang === "ar" ? item.ar : item.en;
@@ -788,6 +807,7 @@ export function HeritageExperiences() {
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
                         <p>{detail}</p>
+                        {item.negotiationAr && <small>{lang === "ar" ? "نصيحة للمساومة: " : "Bargaining tip: "}{item.negotiationAr}</small>}
                         <strong>{money(item.min)}–{money(item.max)} EGP</strong>
                         <span>{usdMin !== null && usdMax !== null ? `≈ ${money(usdMin)}–${money(usdMax)} USD` : "USD —"}</span>
                         <small>{lang === "ar" ? "نطاق تقديري للقطعة" : "Indicative range per item"}</small>
@@ -797,6 +817,7 @@ export function HeritageExperiences() {
                 </div>
                 <p className="athara-feature-note">{lang === "ar" ? "تحويل الدولار يعتمد على سعر الصرف الحي عند فتح الدليل؛ أما نطاقات الأسعار بالجنيه فهي تقديرات استرشادية وليست عروض بيع مؤكدة." : "USD equivalents use the live exchange rate when the guide opens; EGP bands are indicative estimates, not confirmed seller offers."}</p>
 
+                {giftUpdatedAt && <p className="athara-feature-note">{lang === "ar" ? "آخر تحديث للأسعار: " : "Gift guide updated: "}{new Date(giftUpdatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")}</p>}
                 <div className="athara-visitor-notice"><strong>{visitorCopy.priceNotice}</strong></div>
                 <h3>{visitorCopy.priceSources}</h3>
                 <div className="athara-source-links">
