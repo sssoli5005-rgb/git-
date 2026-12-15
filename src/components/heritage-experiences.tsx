@@ -603,13 +603,28 @@ const visitorFeatureCopy = {
 
 
 const souvenirCatalog = [
-  { id: "mini-statue", ar: "تمثال فرعوني صغير", en: "Small pharaonic statue", detailAr: "راتنج أو حجر صناعي؛ السعر يتغير حسب الارتفاع والتشطيب.", detailEn: "Resin or carved-stone style; price varies by height and finish.", min: 250, max: 900, image: "https://i.etsystatic.com/22314949/c/2250/2250/0/374/il/d1f73a/4182573275/il_600x600.4182573275_5bex.jpg" },
-  { id: "alabaster", ar: "تمثال أو قطعة مرمر صغيرة", en: "Small alabaster carving", detailAr: "افحص شفافية الحجر ووزنه واسأل عن نوع الخامة.", detailEn: "Check the stone's translucency and weight; ask the seller to confirm the material.", min: 200, max: 600, image: "https://s.alicdn.com/@sc04/kf/H51de976248984635a21fe27bc3274040a/Egyptian-Pyramid-Statue-3D-Model-for-Tourist-Souvenirs.jpg" },
-  { id: "papyrus", ar: "لوحة بردي صغيرة", en: "Small papyrus painting", detailAr: "اللوحات الصغيرة؛ البردي الطبيعي المرسوم يدويًا قد يكون أعلى سعرًا.", detailEn: "Small format; genuine hand-painted papyrus can cost more.", min: 150, max: 400, image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/bf/63/3a/artwork-on-papyrus.jpg?h=1100&s=1&w=1100" },
-  { id: "cap", ar: "كاب أو طاقية بطباعة فرعونية", en: "Pharaonic cap", detailAr: "السعر حسب جودة القماش والطباعة.", detailEn: "Price depends on fabric and print quality.", min: 150, max: 350, image: "https://kingsofny.com/cdn/shop/files/Pharaoh-Egyptian-Mens-Mesh-Trucker-Hat-Brown_daf6238a-3a0c-41fb-b6e8-7ba54e889ca5.jpg?v=1748071628&width=1100" },
-  { id: "mug", ar: "مج بطابع مصري قديم", en: "Ancient-Egyptian design mug", detailAr: "مج خزف أو سيراميك بطباعة فرعونية.", detailEn: "Ceramic mug with an Egyptian-themed print.", min: 120, max: 300, image: "https://www.gamesandstuffonline.com/cdn/shop/files/29d2af002c676a4a0d0c304b14b75b3570abb8a1704845cf975413f844e4d91a.jpg?v=1761318876" },
-  { id: "magnet-keyring", ar: "مغناطيس أو ميدالية مفاتيح", en: "Fridge magnet or key ring", detailAr: "قطع صغيرة خفيفة مناسبة للهدايا المتعددة.", detailEn: "Small, lightweight keepsakes suitable as gifts.", min: 30, max: 120, image: "https://www.puckator.it/media/catalog/product/E/S/ESP18_001_1599518056.jpg" },
-  { id: "cartouche", ar: "إكسسوار أو قلادة خرطوش", en: "Cartouche pendant or accessory", detailAr: "الفضة الحقيقية تختلف كثيرًا؛ تأكد من الدمغة والوزن قبل الدفع.", detailEn: "Genuine silver varies substantially; check the hallmark and weight before paying.", min: 300, max: 800, image: "https://egyptianimports.com/cdn/shop/files/18k-ILU-Life.jpg?v=1764108887" }
+  { id: "mini-statue", ar: "تمثال فرعوني صغير", en: "Small pharaonic statue", detailAr: "نسخة ديكورية من الراتنج أو الحجر الصناعي؛ قارن الحجم والتشطيب.", detailEn: "Decorative resin or stone-style replica; compare size and finish.", min: 250, max: 900, image: "https://i.etsystatic.com/22314949/c/2250/2250/0/374/il/d1f73a/4182573275/il_600x600.4182573275_5bex.jpg" },
+  { id: "nefertiti", ar: "تمثال نصفي للملكة نفرتيتي", en: "Queen Nefertiti bust", detailAr: "توجد أحجام وخامات مختلفة؛ السعر المنشور يتبع المتجر والنسخة المعروضة.", detailEn: "Available in different sizes and materials; listed price belongs to the specific seller item.", min: 300, max: 1400, image: "https://egyptonlinebazar.com/wp-content/uploads/2020/10/IMG_0304.jpg" },
+  { id: "tutankhamun", ar: "تمثال نصفي لتوت عنخ آمون", en: "Tutankhamun bust", detailAr: "نسخة تذكارية حديثة وليست قطعة أثرية أصلية.", detailEn: "A modern souvenir replica, not an original antiquity.", min: 350, max: 1600, image: "https://egyptonlinebazar.com/wp-content/uploads/2020/10/IMG_0302.jpg" },
+  { id: "anubis", ar: "تمثال أنوبيس", en: "Anubis figurine", detailAr: "اسأل عن الخامة والارتفاع قبل الشراء.", detailEn: "Ask about material and height before purchasing.", min: 250, max: 1200, image: "https://egyptonlinebazar.com/wp-content/uploads/2020/10/IMG_0305.jpg" },
+  { id: "solar-boat", ar: "مركب الشمس المصغّر", en: "Miniature solar boat", detailAr: "قطعة ديكورية؛ السعر يتغير حسب الطول والخامة.", detailEn: "Decorative piece; price varies with length and material.", min: 300, max: 1400, image: "https://egyptonlinebazar.com/wp-content/uploads/2020/10/IMG_0306.jpg" },
+  { id: "alabaster", ar: "فازة أو قطعة مرمر صغيرة", en: "Small alabaster vase or carving", detailAr: "افحص شفافية الحجر واسأل إن كان مرمرًا طبيعيًا أم خامة بديلة.", detailEn: "Check translucency and ask whether it is natural alabaster or an alternative material.", min: 250, max: 750, image: "https://i.etsystatic.com/22314949/c/2250/2250/0/374/il/d1f73a/4182573275/il_600x600.4182573275_5bex.jpg" },
+  { id: "papyrus", ar: "لوحة بردي صغيرة", en: "Small papyrus painting", detailAr: "السعر يتأثر بالمقاس والرسم اليدوي وإثبات نوع الورق.", detailEn: "Price depends on size, hand painting and proof of the paper material.", min: 250, max: 750, image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/bf/63/3a/artwork-on-papyrus.jpg?h=1100&s=1&w=1100" },
+  { id: "papyrus-bookmark", ar: "فاصل كتاب أو بطاقة بردي", en: "Papyrus bookmark or greeting card", detailAr: "هدية خفيفة؛ تأكد من نوع الورق قبل الدفع.", detailEn: "A lightweight gift; confirm the paper material before paying.", min: 20, max: 150, image: "https://dynamic-media-cdn.tripadvisor.com/media/photo-o/28/bf/63/3a/artwork-on-papyrus.jpg?h=1100&s=1&w=1100" },
+  { id: "cap", ar: "كاب أو طاقية بطباعة فرعونية", en: "Pharaonic cap", detailAr: "قارن جودة القماش والطباعة ومقاس القبعة.", detailEn: "Compare fabric, print quality and fit.", min: 150, max: 350, image: "https://kingsofny.com/cdn/shop/files/Pharaoh-Egyptian-Mens-Mesh-Trucker-Hat-Brown_daf6238a-3a0c-41fb-b6e8-7ba54e889ca5.jpg?v=1748071628&width=1100" },
+  { id: "mug", ar: "مج بطباعة مصرية قديمة", en: "Ancient-Egyptian design mug", detailAr: "مج سيراميك أو خزف بطباعة مستوحاة من مصر القديمة.", detailEn: "Ceramic mug with an Ancient Egyptian-inspired print.", min: 120, max: 300, image: "https://www.gamesandstuffonline.com/cdn/shop/files/29d2af002c676a4a0d0c304b14b75b3570abb8a1704845cf975413f844e4d91a.jpg?v=1761318876" },
+  { id: "magnet", ar: "مغناطيس ثلاجة فرعوني", en: "Pharaonic fridge magnet", detailAr: "تتوفر خامات خشب ومعدن وأحجام متعددة.", detailEn: "Available in wood and metal, in different sizes.", min: 15, max: 120, image: "https://www.puckator.it/media/catalog/product/E/S/ESP18_001_1599518056.jpg" },
+  { id: "keychain", ar: "ميدالية مفاتيح فرعونية", en: "Pharaonic keychain", detailAr: "اختَر الشكل والخامة؛ بعض المتاجر تعرض سعرًا مباشرًا لكل تصميم.", detailEn: "Choose design and material; some shops list a direct price per design.", min: 15, max: 120, image: "https://i.ebayimg.com/images/g/h00AAeSwR4Fo5qqg/s-l400.png" },
+  { id: "cartouche", ar: "قلادة خرطوش بالاسم", en: "Personalized cartouche pendant", detailAr: "السعر يتغير كثيرًا حسب الفضة والوزن والنقش؛ اطلب فاتورة وبيان الخامة.", detailEn: "Price varies by silver content, weight and engraving; request an itemized receipt.", min: 750, max: 3000, image: "https://egyptianimports.com/cdn/shop/files/18k-ILU-Life.jpg?v=1764108887" },
+  { id: "cotton-scarf", ar: "وشاح أو شال قطني مصري", en: "Egyptian cotton scarf", detailAr: "تحقق من نسبة القطن ومصدر المنتج؛ ليس كل منتج يحمل الاسم مصنوعًا من قطن مصري.", detailEn: "Check the cotton content and origin; not every item labeled Egyptian is made from Egyptian cotton.", min: 400, max: 1000, image: "https://images.unsplash.com/photo-1601924994987-69e26d50dc26?w=900" },
+  { id: "perfume-oil", ar: "زيت عطر مع زجاجة صغيرة", en: "Perfume oil with small bottle", detailAr: "السعر حسب الحجم والتركيبة؛ جرّب الرائحة واسأل عن الحجم بالملليلتر.", detailEn: "Price depends on volume and blend; test the scent and confirm millilitres.", min: 500, max: 1000, image: "https://images.unsplash.com/photo-1594035910387-fea47794261f?w=900" },
+  { id: "spice-pack", ar: "مجموعة توابل مصرية", en: "Egyptian spice selection", detailAr: "السعر حسب الوزن والنوع والتعبئة؛ قارن سعر الكيلو.", detailEn: "Price depends on weight, type and packaging; compare the per-kilogram price.", min: 150, max: 400, image: "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?w=900" },
+  { id: "hibiscus", ar: "كركديه مصري مجفف", en: "Dried Egyptian hibiscus", detailAr: "اسأل عن الوزن الصافي ودرجة النظافة والتعبئة.", detailEn: "Check net weight, cleanliness and packaging.", min: 150, max: 300, image: "https://images.unsplash.com/photo-1544787219-7f47ccb76574?w=900" },
+  { id: "galabeya", ar: "جلابية مصرية تقليدية", en: "Traditional Egyptian galabeya", detailAr: "قارن الخامة والتطريز والمقاس قبل الشراء.", detailEn: "Compare fabric, embroidery and fit before buying.", min: 810, max: 2150, image: "https://images.unsplash.com/photo-1590736969955-71cc94901144?w=900" },
+  { id: "sand-art", ar: "زجاجة رمل ملوّن", en: "Colored sand-art bottle", detailAr: "السعر حسب الحجم ودقة الرسم داخل الزجاجة.", detailEn: "Price depends on bottle size and detail of the sand artwork.", min: 160, max: 540, image: "https://images.unsplash.com/photo-1513519245088-0e12902e5a38?w=900" },
+  { id: "pottery", ar: "قطعة فخار أو خزف نوبي", en: "Nubian pottery or ceramic piece", detailAr: "تأكد من سلامة القطعة وطريقة تغليفها للسفر.", detailEn: "Check for cracks and ask for safe travel packaging.", min: 270, max: 1100, image: "https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?w=900" },
+  { id: "brass-lamp", ar: "فانوس أو قطعة نحاس مزخرفة", en: "Decorative brass lantern or tray", detailAr: "السعر يتغير حسب الوزن والنقش والتشطيب.", detailEn: "Price varies by weight, engraving and finish.", min: 500, max: 1250, image: "https://images.unsplash.com/photo-1603006905003-be475563bc59?w=900" },
+  { id: "towel", ar: "منشفة قطنية مصرية", en: "Egyptian cotton towel", detailAr: "تحقق من المقاس ونسبة القطن والسعر للقطعة.", detailEn: "Check size, cotton content and per-piece price.", min: 400, max: 1000, image: "https://images.unsplash.com/photo-1600369671236-e74521d4b6ad?w=900" }
 ] as const;
 
 export function HeritageExperiences() {
@@ -621,6 +636,9 @@ export function HeritageExperiences() {
   const [usdPerEgp, setUsdPerEgp] = useState<number | null>(null);
   const [exchangeRateDate, setExchangeRateDate] = useState("");
   const [exchangeRateError, setExchangeRateError] = useState(false);
+  const [souvenirPriceData, setSouvenirPriceData] = useState<{ records: Record<string, { price: number; currency: string; source: string; sourceUrl: string; image?: string; checkedAt: string; previousPrice?: number | null; changedAt?: string | null; history?: Array<{ price: number; observedAt: string }> }>; updatedAt?: string; changedProducts?: number; sourceStatus?: string } | null>(null);
+  const [souvenirPriceLoading, setSouvenirPriceLoading] = useState(false);
+  const [souvenirPriceError, setSouvenirPriceError] = useState(false);
   const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
   const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
@@ -776,27 +794,54 @@ export function HeritageExperiences() {
                 <div className="athara-currency-result"><small>{visitorCopy.usd}</small><strong>{usdPerEgp !== null && Number.isFinite(Number(egpAmount)) ? new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", { style: "currency", currency: "USD" }).format(Math.max(0, Number(egpAmount)) * usdPerEgp) : "—"}</strong><span>{visitorCopy.rate}: {usdPerEgp !== null ? `1 EGP ≈ ${usdPerEgp.toFixed(6)} USD` : "—"}</span>{exchangeRateDate && <small>{exchangeRateDate}</small>}{exchangeRateError && <small role="status">{visitorCopy.rateError}</small>}</div>
                 <p className="athara-feature-note">{visitorCopy.rateNote}</p>
 
+                <section className="athara-price-watch" aria-live="polite">
+                  <div><strong>{lang === "ar" ? "مراقبة الأسعار من المتاجر" : "Live shop price watch"}</strong><small>{lang === "ar" ? "نقارن الأسعار المنشورة بالنسخة السابقة ونُظهر التغيير عند رصده." : "We compare published shop prices with the previous snapshot and flag detected changes."}</small></div>
+                  <div className="athara-price-watch-stats">
+                    <span>{lang === "ar" ? `أسعار متجر منشورة: ${Object.keys(souvenirPriceData?.records ?? {}).length}` : `Shop-listed prices: ${Object.keys(souvenirPriceData?.records ?? {}).length}`}</span>
+                    <span>{lang === "ar" ? `تغييرات مرصودة: ${souvenirPriceData?.changedProducts ?? 0}` : `Changes detected: ${souvenirPriceData?.changedProducts ?? 0}`}</span>
+                  </div>
+                  <small>{souvenirPriceData?.updatedAt ? (lang === "ar" ? "آخر فحص للمصادر: " : "Last source check: ") + new Date(souvenirPriceData.updatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-US") : (lang === "ar" ? "لم يكتمل فحص متجر بعد؛ الأسعار غير المنشورة تظل استرشادية." : "No shop check completed yet; unlisted prices remain indicative.")}</small>
+                  {souvenirPriceLoading && <small>{lang === "ar" ? "جارٍ فحص الأسعار المنشورة..." : "Checking published shop prices..."}</small>}
+                  {souvenirPriceError && <small role="status">{lang === "ar" ? "تعذر الوصول لمصدر المتجر الآن؛ نحتفظ بآخر تحديث محفوظ ولا نخترع سعرًا جديدًا." : "Shop source unavailable; the last saved snapshot is retained and no new price is invented."}</small>}
+                </section>
                 <div className="athara-souvenir-grid">
                   {souvenirCatalog.map((item) => {
+                    const live = souvenirPriceData?.records?.[item.id];
                     const usdMin = usdPerEgp === null ? null : item.min * usdPerEgp;
                     const usdMax = usdPerEgp === null ? null : item.max * usdPerEgp;
+                    const usdLive = usdPerEgp === null || !live ? null : live.price * usdPerEgp;
                     const title = lang === "ar" ? item.ar : item.en;
                     const detail = lang === "ar" ? item.detailAr : item.detailEn;
                     const money = (value: number) => new Intl.NumberFormat(lang === "ar" ? "ar-EG" : "en-US", { maximumFractionDigits: 2 }).format(value);
                     return <article className="athara-souvenir-card" key={item.id}>
-                      <img src={item.image} alt={title} loading="lazy" />
+                      <img src={live?.image || item.image} alt={title} loading="lazy" />
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
                         <p>{detail}</p>
-                        <strong>{money(item.min)}–{money(item.max)} EGP</strong>
-                        <span>{usdMin !== null && usdMax !== null ? `≈ ${money(usdMin)}–${money(usdMax)} USD` : "USD —"}</span>
-                        <small>{lang === "ar" ? "نطاق تقديري للقطعة" : "Indicative range per item"}</small>
+                        {live ? <>
+                          <span className="athara-price-live-label">{lang === "ar" ? "سعر منشور لدى متجر" : "Price currently listed by a shop"}</span>
+                          <strong>{money(live.price)} EGP</strong>
+                          <span>{usdLive !== null ? `≈ ${money(usdLive)} USD` : "USD —"}</span>
+                          {live.previousPrice !== null && live.previousPrice !== undefined && live.previousPrice !== live.price && <span className="athara-price-change">{lang === "ar" ? `تغيّر من ${money(live.previousPrice)} إلى ${money(live.price)} جنيه` : `Changed from ${money(live.previousPrice)} to ${money(live.price)} EGP`}</span>}
+                          <small>{lang === "ar" ? `المصدر: ${live.source} · فُحص: ${new Date(live.checkedAt).toLocaleDateString("ar-EG")}` : `Source: ${live.source} · Checked: ${new Date(live.checkedAt).toLocaleDateString("en-US")}`}</small>
+                          <a href={live.sourceUrl} target="_blank" rel="noreferrer">{lang === "ar" ? "افتح سعر المتجر" : "View shop listing"} ↗</a>
+                        </> : <>
+                          <span className="athara-price-estimate-label">{lang === "ar" ? "نطاق استرشادي — ليس سعر متجر مؤكد" : "Indicative range — not a confirmed shop price"}</span>
+                          <strong>{money(item.min)}–{money(item.max)} EGP</strong>
+                          <span>{usdMin !== null && usdMax !== null ? `≈ ${money(usdMin)}–${money(usdMax)} USD` : "USD —"}</span>
+                          <small>{lang === "ar" ? "تقدير للمقارنة فقط؛ السعر النهائي من البائع." : "Comparison estimate only; the seller sets the final price."}</small>
+                        </>}
                       </div>
                     </article>;
                   })}
                 </div>
-                <p className="athara-feature-note">{lang === "ar" ? "تحويل الدولار يعتمد على سعر الصرف الحي عند فتح الدليل؛ أما نطاقات الأسعار بالجنيه فهي تقديرات استرشادية وليست عروض بيع مؤكدة." : "USD equivalents use the live exchange rate when the guide opens; EGP bands are indicative estimates, not confirmed seller offers."}</p>
-
+                <p className="athara-feature-note">{lang === "ar" ? "سعر المتجر المنشور يخص المنتج المحدد لدى ذلك البائع ولا يمثل كل الأسواق. أي سعر لا نتمكن من مطابقته بمصدر مباشر يظل استرشاديًا. تحويل الدولار يعتمد على سعر الصرف الحي." : "A shop-listed price applies only to that seller's specific item, not every market. Prices without a direct matching listing remain indicative. USD conversion uses the live exchange rate."}</p>
+                <div className="athara-source-links">
+                  <a href="https://egyptonlinebazar.com/en/product-category/small-souvenirs/" target="_blank" rel="noreferrer">Egypt Online Bazar – Small Souvenirs ↗</a>
+                  <a href="https://egyptonlinebazar.com/en/product/key-chain/" target="_blank" rel="noreferrer">Example live listing – Key chain ↗</a>
+                  <a href="https://egypttoursbylocals.com/what-to-buy-in-egypt/" target="_blank" rel="noreferrer">Egypt Tours by Locals – Price guide ↗</a>
+                  <a href="https://bastettravel.com/blog/what-to-buy-in-egypt-souvenirs-shopping-guide/" target="_blank" rel="noreferrer">Bastet Travel – Souvenir guide ↗</a>
+                </div>
                 <div className="athara-visitor-notice"><strong>{visitorCopy.priceNotice}</strong></div>
                 <h3>{visitorCopy.priceSources}</h3>
                 <div className="athara-source-links">
