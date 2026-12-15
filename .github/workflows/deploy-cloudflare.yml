@@ -100,7 +100,7 @@ jobs:
 
       - name: Deploy to Cloudflare
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true'
-        run: bunx wrangler@4.141.0 deploy --name ektaberha500-current
+        run: bunx wrangler@4.141.0 deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
@@ -112,7 +112,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHAT_GEMINI_API_KEY: ${{ secrets.CHAT_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
-        run: printf '%s' "$CHAT_GEMINI_API_KEY" | bunx wrangler@4.141.0 secret put CHAT_GEMINI_API_KEY --name ektaberha500-current
+        run: printf '%s' "$CHAT_GEMINI_API_KEY" | bunx wrangler@4.141.0 secret put CHAT_GEMINI_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure chat Groq secret
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.chat_groq_ready == 'true'
@@ -121,7 +121,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHAT_GROQ_API_KEY: ${{ secrets.CHAT_GROQ_API_KEY || secrets.GROQ_API_KEY }}
-        run: printf '%s' "$CHAT_GROQ_API_KEY" | bunx wrangler@4.141.0 secret put CHAT_GROQ_API_KEY --name ektaberha500-current
+        run: printf '%s' "$CHAT_GROQ_API_KEY" | bunx wrangler@4.141.0 secret put CHAT_GROQ_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure chat OpenRouter secret
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.chat_openrouter_ready == 'true'
@@ -130,7 +130,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CHAT_OPENROUTER_API_KEY: ${{ secrets.CHAT_OPENROUTER_API_KEY }}
-        run: printf '%s' "$CHAT_OPENROUTER_API_KEY" | bunx wrangler@4.141.0 secret put CHAT_OPENROUTER_API_KEY --name ektaberha500-current
+        run: printf '%s' "$CHAT_OPENROUTER_API_KEY" | bunx wrangler@4.141.0 secret put CHAT_OPENROUTER_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure scanner Gemini secret
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.scanner_gemini_ready == 'true'
@@ -139,7 +139,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SCANNER_GEMINI_API_KEY: ${{ secrets.SCANNER_GEMINI_API_KEY || secrets.GEMINI_API_KEY }}
-        run: printf '%s' "$SCANNER_GEMINI_API_KEY" | bunx wrangler@4.141.0 secret put SCANNER_GEMINI_API_KEY --name ektaberha500-current
+        run: printf '%s' "$SCANNER_GEMINI_API_KEY" | bunx wrangler@4.141.0 secret put SCANNER_GEMINI_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure scanner Groq secret
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.scanner_groq_ready == 'true'
@@ -148,7 +148,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SCANNER_GROQ_API_KEY: ${{ secrets.SCANNER_GROQ_API_KEY || secrets.GROQ_API_KEY }}
-        run: printf '%s' "$SCANNER_GROQ_API_KEY" | bunx wrangler@4.141.0 secret put SCANNER_GROQ_API_KEY --name ektaberha500-current
+        run: printf '%s' "$SCANNER_GROQ_API_KEY" | bunx wrangler@4.141.0 secret put SCANNER_GROQ_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure scanner OpenRouter secret
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.scanner_openrouter_ready == 'true'
@@ -157,7 +157,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SCANNER_OPENROUTER_API_KEY: ${{ secrets.SCANNER_OPENROUTER_API_KEY || secrets.OPENROUTER_API_KEY }}
-        run: printf '%s' "$SCANNER_OPENROUTER_API_KEY" | bunx wrangler@4.141.0 secret put SCANNER_OPENROUTER_API_KEY --name ektaberha500-current
+        run: printf '%s' "$SCANNER_OPENROUTER_API_KEY" | bunx wrangler@4.141.0 secret put SCANNER_OPENROUTER_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure dedicated hieroglyph reading service URL
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.scanner_reading_service_ready == 'true'
@@ -165,7 +165,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           SCANNER_READING_SERVICE_URL: ${{ secrets.SCANNER_READING_SERVICE_URL }}
-        run: printf '%s' "$SCANNER_READING_SERVICE_URL" | bunx wrangler@4.141.0 secret put SCANNER_READING_SERVICE_URL --name ektaberha500-current
+        run: printf '%s' "$SCANNER_READING_SERVICE_URL" | bunx wrangler@4.141.0 secret put SCANNER_READING_SERVICE_URL --name athara-your-eye-on-the-pharaohs
 
       - name: Configure dedicated hieroglyph reading service token
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.scanner_reading_service_ready == 'true'
@@ -175,7 +175,7 @@ jobs:
           SCANNER_READING_SERVICE_TOKEN: ${{ secrets.SCANNER_READING_SERVICE_TOKEN }}
         run: |
           if [ -n "$SCANNER_READING_SERVICE_TOKEN" ]; then
-            printf '%s' "$SCANNER_READING_SERVICE_TOKEN" | bunx wrangler@4.141.0 secret put SCANNER_READING_SERVICE_TOKEN --name ektaberha500-current
+            printf '%s' "$SCANNER_READING_SERVICE_TOKEN" | bunx wrangler@4.141.0 secret put SCANNER_READING_SERVICE_TOKEN --name athara-your-eye-on-the-pharaohs
           fi
 
       - name: Configure Deepgram speech secret
@@ -184,7 +184,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           DEEPGRAM_STT_API_KEY: ${{ secrets.DEEPGRAM_STT_API_KEY }}
-        run: printf '%s' "$DEEPGRAM_STT_API_KEY" | bunx wrangler@4.141.0 secret put DEEPGRAM_STT_API_KEY --name ektaberha500-current
+        run: printf '%s' "$DEEPGRAM_STT_API_KEY" | bunx wrangler@4.141.0 secret put DEEPGRAM_STT_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure AssemblyAI speech secret
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.assemblyai_stt_ready == 'true'
@@ -192,7 +192,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           ASSEMBLYAI_STT_API_KEY: ${{ secrets.ASSEMBLYAI_STT_API_KEY }}
-        run: printf '%s' "$ASSEMBLYAI_STT_API_KEY" | bunx wrangler@4.141.0 secret put ASSEMBLYAI_STT_API_KEY --name ektaberha500-current
+        run: printf '%s' "$ASSEMBLYAI_STT_API_KEY" | bunx wrangler@4.141.0 secret put ASSEMBLYAI_STT_API_KEY --name athara-your-eye-on-the-pharaohs
 
       - name: Configure Azure Speech secrets
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true' && steps.credentials.outputs.azure_speech_ready == 'true' && steps.credentials.outputs.azure_speech_endpoint_ready == 'true'
@@ -202,14 +202,14 @@ jobs:
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
           AZURE_SPEECH_ENDPOINT: ${{ secrets.AZURE_SPEECH_ENDPOINT }}
         run: |
-          printf '%s' "$AZURE_SPEECH_KEY" | bunx wrangler@4.141.0 secret put AZURE_SPEECH_KEY --name ektaberha500-current
-          printf '%s' "$AZURE_SPEECH_ENDPOINT" | bunx wrangler@4.141.0 secret put AZURE_SPEECH_ENDPOINT --name ektaberha500-current
+          printf '%s' "$AZURE_SPEECH_KEY" | bunx wrangler@4.141.0 secret put AZURE_SPEECH_KEY --name athara-your-eye-on-the-pharaohs
+          printf '%s' "$AZURE_SPEECH_ENDPOINT" | bunx wrangler@4.141.0 secret put AZURE_SPEECH_ENDPOINT --name athara-your-eye-on-the-pharaohs
 
       - name: Smoke test deployed application
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true'
         run: |
           set -euo pipefail
-          BASE_URL="https://ektaberha500-current.sssoli5005.workers.dev"
+          BASE_URL="https://athara-your-eye-on-the-pharaohs.sssoli5005.workers.dev"
           curl --fail --silent --show-error "$BASE_URL/" -o /tmp/athara-home.html
           grep -Eiq "أثَرة|ATHARA" /tmp/athara-home.html
           curl --fail --silent --show-error "$BASE_URL/api/health" | node -e '
@@ -245,7 +245,7 @@ jobs:
       - name: Live artifact recognition test (official Nephthys image)
         if: github.event_name != 'pull_request' && steps.credentials.outputs.cloudflare_ready == 'true'
         env:
-          ATHARA_BASE_URL: https://ektaberha500-current.sssoli5005.workers.dev
+          ATHARA_BASE_URL: https://athara-your-eye-on-the-pharaohs.sssoli5005.workers.dev
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_SHA: ${{ github.sha }}

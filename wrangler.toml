@@ -1,4 +1,4 @@
-name = "ektaberha500-current"
+name = "athara-your-eye-on-the-pharaohs"
 main = ".output/server/index.js"
 compatibility_date = "2026-11-18"
 compatibility_flags = ["nodejs_compat"]
@@ -29,3 +29,6 @@ binding = "ASSETS"
 type = "CompiledWasm"
 globs = ["**/*.wasm"]
 fallthrough = true
+
+[triggers]
+crons = ["0 4 1 * *"]

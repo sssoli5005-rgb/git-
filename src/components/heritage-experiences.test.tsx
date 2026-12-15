@@ -5,6 +5,13 @@ import { LanguageProvider } from "@/i18n/language";
 import { HeritageExperiences } from "./heritage-experiences";
 
 describe("HeritageExperiences map categories", () => {
+  it("shows the new tourist cards and keeps the map accessible", () => {
+    render(<LanguageProvider><HeritageExperiences /></LanguageProvider>);
+    expect(screen.getByRole("button", { name: /دليل أسعار الهدايا/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /الاكتشافات الأثرية/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /خريطة مصر القديمة/ })).toBeInTheDocument();
+  });
+
   it("restores all 14 sites when the map is reopened after filtering", () => {
     const { container } = render(
       <LanguageProvider>
