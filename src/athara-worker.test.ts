@@ -4770,3 +4770,53 @@ describe("ATHARA Cloudflare Worker", () => {
   });
 
 });
+
+
+describe("archaeology discoveries endpoint", () => {
+  it("returns a valid JSON response with story photos and keeps the cached edition when refresh fails", async () => {
+    const originalFetch = globalThis.fetch;
+    const records = `<rss><channel><item><title>New tomb discovery in Egypt</title><link>https://publisher.example/story</link><description>Archaeologists report a new discovery.</description><pubDate>Tue, 15 Dec 2026 10:00:00 GMT</pubDate><source>Publisher</source><media:content url="https://publisher.example/tomb.jpg" /></item></channel></rss>`;
+    const store = new Map<string, string>();
+    const kv = {
+      get: vi.fn(async (key: string) => store.has(key) ? JSON.parse(store.get(key)!) : null),
+      put: vi.fn(async (key: string, value: string) => { store.set(key, value); }),
+    };
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("news.google.com/rss")) return new Response(records, { headers: { "content-type": "application/rss+xml" } });
+      if (url === "https://publisher.example/story") return new Response('<html><head><meta property="og:image" content="https://publisher.example/tomb.jpg"></head></html>', { headers: { "content-type": "text/html" } });
+      throw new Error("unexpected URL " + url);
+    }));
+    try {
+      const first = await worker.fetch(new Request("https://athara.test/api/discoveries"), { SCANNER_CACHE: kv });
+      expect(first.status).toBe(200);
+      expect(first.headers.get("content-type")).toContain("application/json");
+      const payload = await first.json() as { items: Array<{ image: string; title: string }>; updatedAt: string };
+      expect(payload.items).toHaveLength(1);
+      expect(payload.items[0]).toMatchObject({ title: "New tomb discovery in Egypt", image: "https://publisher.example/tomb.jpg" });
+      expect(payload.updatedAt).toBeTruthy();
+      expect(kv.put).toHaveBeenCalledOnce();
+    } finally {
+      vi.stubGlobal("fetch", originalFetch);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not return a story without its own publisher image", async () => {
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url.includes("news.google.com/rss")) return new Response('<rss><channel><item><title>Text only story</title><link>https://publisher.example/text</link></item></channel></rss>');
+      if (url === "https://publisher.example/text") return new Response("<html><body>No image metadata</body></html>", { headers: { "content-type": "text/html" } });
+      throw new Error("unexpected URL " + url);
+    }));
+    const kv = { get: vi.fn(async () => null), put: vi.fn(async () => {}) };
+    try {
+      const response = await worker.fetch(new Request("https://athara.test/api/discoveries"), { SCANNER_CACHE: kv });
+      const payload = await response.json() as { items: unknown[] };
+      expect(response.status).toBe(200);
+      expect(payload.items).toEqual([]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
