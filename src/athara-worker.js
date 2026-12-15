@@ -4763,7 +4763,7 @@ async function collectArchaeologyDiscoveries() {
     return { id: url, title, description, url, source, publishedAt, image: /^https:\/\//i.test(image) ? image : "" };
   }));
   const seen = new Set();
-  return records.filter((item) => item.title && item.url && !seen.has(item.url) && seen.add(item.url));
+  return records.filter((item) => item.title && item.url && item.image && !seen.has(item.url) && seen.add(item.url)).slice(0, 8);
 }
 
 async function refreshArchaeologyDiscoveries(env) {
@@ -4776,7 +4776,8 @@ async function refreshArchaeologyDiscoveries(env) {
 }
 
 async function getArchaeologyDiscoveries(env) {
-  const cached = await env.SCANNER_CACHE?.get?.(DISCOVERY_CACHE_KEY, "json").catch(() => null);
+  let cached = null;
+  try { cached = await env.SCANNER_CACHE?.get?.(DISCOVERY_CACHE_KEY, "json") || null; } catch { cached = null; }
   if (cached?.items?.length) return cached;
   try {
     await refreshArchaeologyDiscoveries(env);
@@ -4788,11 +4789,16 @@ async function getArchaeologyDiscoveries(env) {
 }
 
 export default {
+  async scheduled(_controller, env, ctx) {
+    ctx.waitUntil(refreshArchaeologyDiscoveries(env).catch((error) => {
+      console.warn("ATHARA monthly archaeology-news refresh failed:", String(error?.message || error).slice(0, 160));
+    }));
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === "/api/discoveries" && request.method === "GET") {
       const payload = await getArchaeologyDiscoveries(env);
-      return json(payload, { headers: { "cache-control": "public, max-age=300" } });
+      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
     }
     if (url.pathname === "/api/health" && request.method === "GET") {
       const geminiConfigured = typeof env.SCANNER_GEMINI_API_KEY === "string" && Boolean(env.SCANNER_GEMINI_API_KEY.trim());
