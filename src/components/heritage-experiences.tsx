@@ -622,7 +622,7 @@ export function HeritageExperiences() {
   const [exchangeRateDate, setExchangeRateDate] = useState("");
   const [exchangeRateError, setExchangeRateError] = useState(false);
   const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
-  const [giftItems, setGiftItems] = useState<Array<{id:string;ar:string;en:string;detailAr:string;detailEn:string;min:number;max:number;image:string}>>([]);
+  const [giftItems, setGiftItems] = useState<Array<{id:string;ar:string;en:string;detailAr:string;detailEn:string;negotiationAr:string;negotiationEn:string;min:number;max:number;image:string}>>([]);
   const [giftUpdatedAt, setGiftUpdatedAt] = useState("");
   const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
@@ -724,7 +724,7 @@ export function HeritageExperiences() {
       .then((data) => {
         if (cancelled) return;
         const items = Array.isArray(data?.gifts) ? data.gifts : [];
-        setGiftItems(items.map((item: any) => ({ id: item.id, ar: item.nameAr || item.name, en: item.name || item.nameAr, detailAr: item.qualityTip || item.tip || "", detailEn: item.qualityTip || item.tip || "", min: Number(item.priceEGP?.min || 0), max: Number(item.priceEGP?.max || 0), image: item.image || "" })));
+        setGiftItems(items.map((item: any) => ({ id: item.id, ar: item.nameAr || item.name, en: item.name || item.nameAr, detailAr: item.qualityTip || item.tip || "", detailEn: item.qualityTip || item.tip || "", negotiationAr: item.negotiationTip || "", negotiationEn: item.negotiationTip || "", min: Number(item.priceEGP?.min || 0), max: Number(item.priceEGP?.max || 0), image: item.image || "" })));
         setGiftUpdatedAt(typeof data?.updatedAt === "string" ? data.updatedAt : "");
         const usd = Number(data?.exchangeRates?.USD);
         if (Number.isFinite(usd) && usd > 0) { setUsdPerEgp(usd); setExchangeRateError(false); }
@@ -807,6 +807,7 @@ export function HeritageExperiences() {
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
                         <p>{detail}</p>
+                        {item.negotiationAr && <small>{lang === "ar" ? "نصيحة للمساومة: " : "Bargaining tip: "}{item.negotiationAr}</small>}
                         <strong>{money(item.min)}–{money(item.max)} EGP</strong>
                         <span>{usdMin !== null && usdMax !== null ? `≈ ${money(usdMin)}–${money(usdMax)} USD` : "USD —"}</span>
                         <small>{lang === "ar" ? "نطاق تقديري للقطعة" : "Indicative range per item"}</small>
