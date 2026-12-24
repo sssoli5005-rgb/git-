@@ -59,6 +59,27 @@ describe("ATHARA API dispatch in the production server entry", () => {
     });
   });
 
+  it("serves the expanded Saqqara summary in the selected Chinese locale", async () => {
+    const response = await handleAtharaApiRequest(
+      new Request("https://athara.test/api/news?lang=zh"),
+      {
+        SCANNER_CACHE: {
+          get: vi.fn().mockResolvedValue(null),
+        },
+      },
+    );
+
+    expect(response?.status).toBe(200);
+    await expect(response?.json()).resolves.toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          title: "萨卡拉发现三具与拉美西斯二世王室有关的石棺",
+          description: expect.stringContaining("第十九王朝"),
+        }),
+      ]),
+    });
+  });
+
   it("reads Cloudflare bindings from Nitro's request runtime", async () => {
     const run = vi.fn().mockResolvedValue({
       response: JSON.stringify({

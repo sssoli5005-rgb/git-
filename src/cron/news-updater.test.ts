@@ -26,7 +26,7 @@ const articleHtml = `<html><head>
 
 function createEnvironment(initialCache?: string) {
   const values = new Map<string, string>();
-  if (initialCache) values.set("archaeology-news-v2", initialCache);
+  if (initialCache) values.set("archaeology-news-v3", initialCache);
   return {
     values,
     env: {
@@ -110,7 +110,7 @@ describe("archaeology news updater", () => {
 
     expect(prompt).toContain("Archaeologists working in Egypt announced");
     expect(prompt).not.toContain("RSS only snippet that is too short to summarize");
-    const saved = JSON.parse(values.get("archaeology-news-v2") ?? "{}");
+    const saved = JSON.parse(values.get("archaeology-news-v3") ?? "{}");
     expect(saved.items[0]).toMatchObject({
       title: "A newly documented Egyptian tomb",
       url: articleUrl,
@@ -147,6 +147,44 @@ describe("archaeology news updater", () => {
     });
   });
 
+  it("returns the expanded article text in the selected Chinese locale", async () => {
+    const { env } = createEnvironment();
+    const response = await getArchaeologyNews(env, "zh");
+
+    expect(response.items[0].title).toContain("萨卡拉");
+    expect(response.items[0].description).toContain("第十九王朝");
+    expect(response.items[0].description.match(/。/g)).toHaveLength(5);
+    expect(response.items[0].image).toContain("thenationalnews.com/resizer/v2/");
+  });
+
+  it("does not reuse brief summaries from the previous news cache version", async () => {
+    const { env, values } = createEnvironment();
+    const previousUrl =
+      "https://www.thenationalnews.com/news/mena/2026/12/21/egypt-announces-discovery-of-tombs-of-ramses-iis-son-and-his-mother/";
+    values.set(
+      "archaeology-news-v2",
+      JSON.stringify({
+        items: [
+          {
+            id: previousUrl,
+            title: "Old short headline",
+            description: "Old short summary.",
+            url: previousUrl,
+            image: "https://media.example.org/old.jpg",
+            publishedAt: "2026-12-21",
+            source: "The National",
+          },
+        ],
+        updatedAt: "2026-12-24T00:00:00.000Z",
+        source: "previous",
+      }),
+    );
+
+    const response = await getArchaeologyNews(env, "ar");
+    expect(response.items[0].description).toContain("جامعة مصر للعلوم والتكنولوجيا");
+    expect(response.items[0].description).not.toContain("Old short summary");
+  });
+
   it("fetches grounded publisher URLs directly and batches their AI summaries", async () => {
     const nationalUrl =
       "https://www.thenationalnews.com/news/mena/2026/12/21/egypt-announces-discovery-of-tombs-of-ramses-iis-son-and-his-mother/";
@@ -164,6 +202,7 @@ describe("archaeology news updater", () => {
     const { env, values } = createEnvironment();
     let searchAttempts = 0;
     let summaryRequests = 0;
+    let summaryPrompt = "";
     const fetcher: typeof fetch = vi.fn(async (input, init) => {
       const url = String(input);
       if (url.includes("generativelanguage.googleapis.com")) {
@@ -189,6 +228,7 @@ describe("archaeology news updater", () => {
           });
         }
         summaryRequests += 1;
+        summaryPrompt = String(init?.body);
         return Response.json({
           candidates: [
             {
@@ -225,7 +265,11 @@ describe("archaeology news updater", () => {
       updated: true,
       count: 1,
     });
-    const saved = JSON.parse(values.get("archaeology-news-v2") ?? "{}");
+    const promptText = JSON.parse(summaryPrompt).contents[0].parts[0].text as string;
+    expect(promptText).toContain("4-5 sentence");
+    expect(promptText).toContain('"zh"');
+    expect(promptText).not.toContain('"ko"');
+    const saved = JSON.parse(values.get("archaeology-news-v3") ?? "{}");
     expect(saved.items[0]).toMatchObject({
       url: nationalUrl,
       image: nationalImage,
@@ -264,7 +308,7 @@ describe("archaeology news updater", () => {
       retainedPrevious: true,
       count: 1,
     });
-    expect(values.get("archaeology-news-v2")).toBe(previous);
+    expect(values.get("archaeology-news-v3")).toBe(previous);
   });
 
   it("rejects a redirect to an untrusted publisher before fetching its page", async () => {
@@ -288,6 +332,6 @@ describe("archaeology news updater", () => {
       "No image-backed stories from trusted publishers",
     );
     expect(requested).not.toContain("https://untrusted.example/story");
-    expect(values.has("archaeology-news-v2")).toBe(false);
+    expect(values.has("archaeology-news-v3")).toBe(false);
   });
 });

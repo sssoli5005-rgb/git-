@@ -54,7 +54,8 @@ describe("HeritageExperiences map categories", () => {
     const story = {
       id: "new-discovery",
       title: "اكتشاف مقبرة جديدة",
-      description: "فريق أثري أعلن اكتشاف مقبرة جديدة، ويواصل دراسة القطع التي عُثر عليها بداخلها.",
+      description:
+        "أعلنت بعثة أثرية اكتشاف مقبرة جديدة في سقارة. تضم المقبرة غرفًا ومقتنيات ما زالت قيد الدراسة. يعمل الباحثون على تحديد تاريخ القطع ووظيفتها. والموقع مغلق أمام الزوار حتى انتهاء أعمال التوثيق.",
       image: "https://media.example.org/discovery.jpg",
       source: "Ahram Online",
       publishedAt: "24 ديسمبر 2026",
