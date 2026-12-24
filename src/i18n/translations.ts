@@ -3232,3 +3232,60 @@ export const heritageExperienceCopy = {
     answerExplanation: "Explanation",
   },
 } as const;
+
+export const archaeologyNewsCopy = {
+  ar: {
+    loading: "جاري تحميل أحدث الأخبار...",
+    empty: "لا توجد حاليًا أخبار مصوّرة إضافية من المصادر الموثوقة.",
+    error: "تعذر تحديث الأخبار الآن. سنحتفظ بآخر نسخة محفوظة عند توفرها.",
+    readOriginal: "اقرأ الخبر الأصلي",
+  },
+  en: {
+    loading: "Loading the latest archaeology news...",
+    empty: "There are no additional illustrated stories from trusted publishers right now.",
+    error: "News could not be refreshed. The last saved edition is kept when available.",
+    readOriginal: "Read original story",
+  },
+  fr: {
+    loading: "Chargement des dernières nouvelles archéologiques...",
+    empty: "Aucun autre article illustré de sources fiables n’est disponible pour le moment.",
+    error: "Impossible d’actualiser les nouvelles. La dernière édition enregistrée est conservée si elle existe.",
+    readOriginal: "Lire l’article original",
+  },
+  es: {
+    loading: "Cargando las últimas noticias arqueológicas...",
+    empty: "Ahora mismo no hay más noticias ilustradas de fuentes fiables.",
+    error: "No se pudieron actualizar las noticias. Se conserva la última edición guardada, si existe.",
+    readOriginal: "Leer la noticia original",
+  },
+  it: {
+    loading: "Caricamento delle ultime notizie archeologiche...",
+    empty: "Al momento non ci sono altre notizie illustrate da fonti affidabili.",
+    error: "Impossibile aggiornare le notizie. Se disponibile, viene conservata l’ultima edizione salvata.",
+    readOriginal: "Leggi la notizia originale",
+  },
+  de: {
+    loading: "Die neuesten archäologischen Nachrichten werden geladen...",
+    empty: "Zurzeit gibt es keine weiteren bebilderten Meldungen aus vertrauenswürdigen Quellen.",
+    error: "Die Nachrichten konnten nicht aktualisiert werden. Die letzte gespeicherte Ausgabe bleibt erhalten, sofern vorhanden.",
+    readOriginal: "Originalmeldung lesen",
+  },
+  ru: {
+    loading: "Загружаются последние археологические новости...",
+    empty: "Сейчас нет дополнительных новостей с изображениями из проверенных источников.",
+    error: "Не удалось обновить новости. Последняя сохранённая подборка сохранена, если она доступна.",
+    readOriginal: "Читать оригинал",
+  },
+  ja: {
+    loading: "最新の考古学ニュースを読み込んでいます...",
+    empty: "現在、信頼できる出版社からの画像付きニュースは他にありません。",
+    error: "ニュースを更新できませんでした。保存済みの最新記事がある場合は表示を続けます。",
+    readOriginal: "元の記事を読む",
+  },
+  zh: {
+    loading: "正在加载最新考古新闻……",
+    empty: "目前没有来自可信出版方的其他配图新闻。",
+    error: "暂时无法更新新闻；如有已保存的版本，将继续显示。",
+    readOriginal: "阅读原文",
+  },
+} as const;

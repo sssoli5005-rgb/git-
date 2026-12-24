@@ -79,6 +79,7 @@ describe("HeritageExperiences map categories", () => {
       "href",
       story.url,
     );
+    expect(screen.queryByRole("link", { name: /Ministry.*News/ })).not.toBeInTheDocument();
   });
 
   it("restores all 14 sites when the map is reopened after filtering", () => {

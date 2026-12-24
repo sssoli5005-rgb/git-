@@ -48,14 +48,14 @@ describe("ATHARA API dispatch in the production server entry", () => {
 
     expect(response?.status).toBe(200);
     await expect(response?.json()).resolves.toMatchObject({
-      items: [
-        {
+      items: expect.arrayContaining([
+        expect.objectContaining({
           title: "اكتشاف مقبرة جديدة",
           description: "أعلن فريق أثري عن اكتشاف مقبرة جديدة.",
           url: story.url,
           image: story.image,
-        },
-      ],
+        }),
+      ]),
     });
   });
 

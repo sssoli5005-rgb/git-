@@ -49,11 +49,25 @@ describe("archaeology news updater", () => {
     let prompt = "";
     const fetcher: typeof fetch = vi.fn(async (input, init) => {
       const url = String(input);
-      if (url.includes("NewsRSS.aspx")) return new Response(feedXml);
-      if (url.includes("news.google.com")) return new Response("<rss />");
+      if (url.includes("feeds.bbci.co.uk")) return new Response(feedXml);
+      if (url.includes("theguardian.com")) return new Response("<rss />");
       if (url === articleUrl) return new Response(articleHtml);
       if (url.includes("generativelanguage.googleapis.com")) {
-        prompt = String(init?.body);
+        const request = JSON.parse(String(init?.body));
+        if (request.tools) {
+          return Response.json({
+            candidates: [
+              {
+                groundingMetadata: {
+                  groundingChunks: [
+                    { web: { uri: articleUrl, title: "A newly documented Egyptian tomb" } },
+                  ],
+                },
+              },
+            ],
+          });
+        }
+        prompt = JSON.stringify(request);
         return Response.json({
           candidates: [
             {
@@ -61,18 +75,22 @@ describe("archaeology news updater", () => {
                 parts: [
                   {
                     text: JSON.stringify({
-                      translations: {
-                        ar: {
-                          title: "اكتشاف مقبرة جديدة في مصر",
-                          summary:
-                            "أعلن فريق أثري عن مقبرة جديدة، وما زالت دراسة محتوياتها مستمرة.",
+                      stories: [
+                        {
+                          translations: {
+                            ar: {
+                              title: "اكتشاف مقبرة جديدة في مصر",
+                              summary:
+                                "أعلن فريق أثري عن مقبرة جديدة، وما زالت دراسة محتوياتها مستمرة.",
+                            },
+                            en: {
+                              title: "New tomb documented in Egypt",
+                              summary:
+                                "Archaeologists reported a newly documented tomb and ongoing study.",
+                            },
+                          },
                         },
-                        en: {
-                          title: "New tomb documented in Egypt",
-                          summary:
-                            "Archaeologists reported a newly documented tomb and ongoing study.",
-                        },
-                      },
+                      ],
                     }),
                   },
                 ],
@@ -101,15 +119,126 @@ describe("archaeology news updater", () => {
     });
 
     await expect(getArchaeologyNews(env, "ar")).resolves.toMatchObject({
-      items: [
-        {
+      items: expect.arrayContaining([
+        expect.objectContaining({
           title: "اكتشاف مقبرة جديدة في مصر",
           description: "أعلن فريق أثري عن مقبرة جديدة، وما زالت دراسة محتوياتها مستمرة.",
           image: "https://media.ahram.org.eg/images/new-tomb.jpg",
           url: articleUrl,
-        },
-      ],
+        }),
+      ]),
     });
+  });
+
+  it("shows the current Saqqara article and its real publisher photo before the first refresh", async () => {
+    const { env } = createEnvironment();
+
+    await expect(getArchaeologyNews(env, "ar")).resolves.toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          title: "اكتشاف ثلاثة توابيت مرتبطة بأسرة رمسيس الثاني في سقارة",
+          description: expect.stringContaining("الأمير خعمواست"),
+          image: expect.stringContaining("thenationalnews.com/resizer/v2/"),
+          source: "The National",
+          url: "https://www.thenationalnews.com/news/mena/2026/12/21/egypt-announces-discovery-of-tombs-of-ramses-iis-son-and-his-mother/",
+        }),
+      ]),
+      updatedAt: null,
+    });
+  });
+
+  it("fetches grounded publisher URLs directly and batches their AI summaries", async () => {
+    const nationalUrl =
+      "https://www.thenationalnews.com/news/mena/2026/12/21/egypt-announces-discovery-of-tombs-of-ramses-iis-son-and-his-mother/";
+    const nationalImage = "https://media.thenationalnews.com/saqqara-artifacts.jpg";
+    const nationalText =
+      "Egyptian officials announced a discovery at Saqqara involving three sarcophagi from the 19th Dynasty. " +
+      "One sarcophagus bears the name of Queen Isetnofret I, while two are associated with Prince Khaemwaset, son of Ramses II. " +
+      "The burial shaft and chambers remain under archaeological study and the site is closed to visitors while work continues.";
+    const pageHtml = `<html><head>
+      <meta property="og:title" content="Egypt announces discovery at Saqqara">
+      <meta property="og:image" content="${nationalImage}">
+      <meta property="article:published_time" content="2026-12-21T13:05:00Z">
+      <link rel="canonical" href="${nationalUrl}">
+    </head><body><article><p>${nationalText}</p></article></body></html>`;
+    const { env, values } = createEnvironment();
+    let searchAttempts = 0;
+    let summaryRequests = 0;
+    const fetcher: typeof fetch = vi.fn(async (input, init) => {
+      const url = String(input);
+      if (url.includes("generativelanguage.googleapis.com")) {
+        const request = JSON.parse(String(init?.body));
+        if (request.tools) {
+          searchAttempts += 1;
+          if (searchAttempts === 1) {
+            return Response.json(
+              { error: { message: "rate limited" } },
+              { status: 429, headers: { "retry-after": "0" } },
+            );
+          }
+          return Response.json({
+            candidates: [
+              {
+                groundingMetadata: {
+                  groundingChunks: [
+                    { web: { uri: nationalUrl, title: "Egypt announces discovery at Saqqara" } },
+                  ],
+                },
+              },
+            ],
+          });
+        }
+        summaryRequests += 1;
+        return Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      stories: [
+                        {
+                          translations: {
+                            ar: {
+                              title: "اكتشاف جديد في سقارة",
+                              summary: "أُعلن عن اكتشاف توابيت أثرية في سقارة.",
+                            },
+                          },
+                        },
+                      ],
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        });
+      }
+      if (url.includes("feeds.bbci.co.uk") || url.includes("theguardian.com")) {
+        return new Response("<rss />");
+      }
+      if (url === nationalUrl) return new Response(pageHtml);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    await expect(refreshArchaeologyNews(env, fetcher)).resolves.toMatchObject({
+      updated: true,
+      count: 1,
+    });
+    const saved = JSON.parse(values.get("archaeology-news-v2") ?? "{}");
+    expect(saved.items[0]).toMatchObject({
+      url: nationalUrl,
+      image: nationalImage,
+      source: "The National",
+      translations: {
+        ar: {
+          title: "اكتشاف جديد في سقارة",
+          summary: "أُعلن عن اكتشاف توابيت أثرية في سقارة.",
+        },
+      },
+    });
+    expect(searchAttempts).toBe(2);
+    expect(summaryRequests).toBe(1);
   });
 
   it("retains the previous edition instead of replacing it with untrusted or empty results", async () => {
@@ -120,7 +249,7 @@ describe("archaeology news updater", () => {
     });
     const { env, values } = createEnvironment(previous);
     const fetcher: typeof fetch = vi.fn(async (input) => {
-      if (String(input).includes("NewsRSS.aspx")) {
+      if (String(input).includes("feeds.bbci.co.uk")) {
         return new Response(`<rss><item>
           <title>Archaeological discovery in Egypt</title>
           <link>https://untrusted.example/story</link>
@@ -144,8 +273,8 @@ describe("archaeology news updater", () => {
     const fetcher: typeof fetch = vi.fn(async (input) => {
       const url = String(input);
       requested.push(url);
-      if (url.includes("NewsRSS.aspx")) return new Response(feedXml);
-      if (url.includes("news.google.com")) return new Response("<rss />");
+      if (url.includes("feeds.bbci.co.uk")) return new Response(feedXml);
+      if (url.includes("theguardian.com")) return new Response("<rss />");
       if (url === articleUrl) {
         return new Response(null, {
           status: 302,

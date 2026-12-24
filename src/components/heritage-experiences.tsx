@@ -16,7 +16,7 @@ import {
   ScrollText,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/language";
-import { heritageExperienceCopy } from "@/i18n/translations";
+import { archaeologyNewsCopy, heritageExperienceCopy } from "@/i18n/translations";
 import { GIFT_CATALOG } from "@/data/gift-catalog";
 
 const researcherLocaleCopy = {
@@ -613,10 +613,22 @@ const souvenirCatalog = [
   { id: "cartouche", ar: "إكسسوار أو قلادة خرطوش", en: "Cartouche pendant or accessory", detailAr: "الفضة الحقيقية تختلف كثيرًا؛ تأكد من الدمغة والوزن قبل الدفع.", detailEn: "Genuine silver varies substantially; check the hallmark and weight before paying.", min: 300, max: 800, image: "https://egyptianimports.com/cdn/shop/files/18k-ILU-Life.jpg?v=1764108887" }
 ] as const;
 
+function formatDiscoveryDate(value: string, locale: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export function HeritageExperiences() {
   const { lang } = useLanguage();
   const c = researcherLocaleCopy[lang] ?? researcherLocaleCopy.en;
   const visitorCopy = visitorFeatureCopy[lang as keyof typeof visitorFeatureCopy] ?? visitorFeatureCopy.en;
+  const newsCopy = archaeologyNewsCopy[lang] ?? archaeologyNewsCopy.en;
   const [visitorTab, setVisitorTab] = useState<"news" | "laws">("news");
   const [egpAmount, setEgpAmount] = useState("500");
   const [usdPerEgp, setUsdPerEgp] = useState<number | null>(null);
@@ -855,28 +867,23 @@ export function HeritageExperiences() {
                 </div>
                 {visitorTab === "news" ? <>
                   <p>{visitorCopy.discoveriesText}</p>
-                  {discoveryLoading && <p role="status">{lang === "ar" ? "جاري تحميل أحدث الأخبار..." : "Loading the latest archaeology news..."}</p>}
-                  {!discoveryLoading && !discoveryError && discoveryItems.length === 0 && <p role="status">{lang === "ar" ? "لا توجد حاليًا أخبار أمكن جلب صورتها من الناشر؛ سنعرض الأخبار المصوّرة فقط عند توافر صورة حقيقية." : "No publisher images are currently available. Only stories with real article photos will be shown."}</p>}
-                  {discoveryError && <p role="status">{lang === "ar" ? "تعذر تحديث الأخبار الآن. سنحتفظ بآخر نسخة محفوظة عند توفرها." : "News could not be refreshed. The last saved edition is kept when available."}</p>}
+                  {discoveryLoading && <p role="status">{newsCopy.loading}</p>}
+                  {!discoveryLoading && !discoveryError && discoveryItems.length === 0 && <p role="status">{newsCopy.empty}</p>}
+                  {discoveryError && <p role="status">{newsCopy.error}</p>}
                   <div className="athara-discovery-news-grid">
                     {discoveryItems.map((item) => (
                       <article className="athara-discovery-news-card" key={item.id || item.url}>
                         <a href={item.url} target="_blank" rel="noreferrer" className="athara-discovery-news-image"><img src={item.image} alt={item.title} loading="lazy" /></a>
                         <div className="athara-discovery-news-copy">
-                          <small>{item.source} · {item.publishedAt}</small>
+                          <small>{item.source} · <time dateTime={item.publishedAt}>{formatDiscoveryDate(item.publishedAt, lang)}</time></small>
                           <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></h3>
                           {item.description && <p>{item.description}</p>}
-                          <a href={item.url} target="_blank" rel="noreferrer">{lang === "ar" ? "اقرأ الخبر الأصلي" : "Read original story"} ↗</a>
+                          <a href={item.url} target="_blank" rel="noreferrer">{newsCopy.readOriginal} ↗</a>
                         </div>
                       </article>
                     ))}
                   </div>
                   {discoveryUpdatedAt && <p className="athara-feature-note">{lang === "ar" ? "آخر تحديث للأخبار: " : "News last updated: "}{new Date(discoveryUpdatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")}</p>}
-                  <div className="athara-source-links">
-                    <a href="https://egymonuments.gov.eg/news/" target="_blank" rel="noreferrer">Ministry of Tourism & Antiquities – News ↗</a>
-                    <a href="https://sis.gov.eg/en/media-center/news/" target="_blank" rel="noreferrer">State Information Service – News ↗</a>
-                    <a href="https://english.ahram.org.eg/" target="_blank" rel="noreferrer">Ahram Online ↗</a>
-                  </div>
                 </> : <>
                   <p>{visitorCopy.lawsIntro}</p>
                   <article className="athara-law-card"><Camera/><div><h3>{visitorCopy.photoTitle}</h3><p>{visitorCopy.photo}</p></div></article>
