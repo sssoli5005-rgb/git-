@@ -17,6 +17,48 @@ describe("ATHARA API dispatch in the production server entry", () => {
     });
   });
 
+  it("dispatches translated archaeology news requests to the Cloudflare Worker", async () => {
+    const story = {
+      id: "story",
+      title: "A newly documented Egyptian tomb",
+      description: "An archaeological team reported a newly documented tomb.",
+      url: "https://english.ahram.org.eg/news/discovery",
+      image: "https://media.ahram.org.eg/images/discovery.jpg",
+      publishedAt: "2026-12-24",
+      source: "Ahram Online",
+      translations: {
+        ar: {
+          title: "اكتشاف مقبرة جديدة",
+          summary: "أعلن فريق أثري عن اكتشاف مقبرة جديدة.",
+        },
+      },
+    };
+    const response = await handleAtharaApiRequest(
+      new Request("https://athara.test/api/news?lang=ar"),
+      {
+        SCANNER_CACHE: {
+          get: vi.fn().mockResolvedValue({
+            items: [story],
+            updatedAt: "2026-12-24T00:00:00.000Z",
+            source: "Trusted publisher articles",
+          }),
+        },
+      },
+    );
+
+    expect(response?.status).toBe(200);
+    await expect(response?.json()).resolves.toMatchObject({
+      items: [
+        {
+          title: "اكتشاف مقبرة جديدة",
+          description: "أعلن فريق أثري عن اكتشاف مقبرة جديدة.",
+          url: story.url,
+          image: story.image,
+        },
+      ],
+    });
+  });
+
   it("reads Cloudflare bindings from Nitro's request runtime", async () => {
     const run = vi.fn().mockResolvedValue({
       response: JSON.stringify({
