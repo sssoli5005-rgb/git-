@@ -4793,10 +4793,8 @@ async function getArchaeologyDiscoveries(env) {
 export default {
   async scheduled(controller, env, ctx) {
     const cron = controller?.cron || "";
-    if (cron === "0 4 * * 1") {
-      ctx.waitUntil(refreshGiftPrices(env).catch((error) => console.warn("ATHARA gift-price refresh failed:", String(error?.message || error).slice(0, 160))));
-    }
     if (cron === "0 4 1 * *") {
+      ctx.waitUntil(refreshGiftPrices(env, true).catch((error) => console.warn("ATHARA gift-price refresh failed:", String(error?.message || error).slice(0, 160))));
       ctx.waitUntil(refreshArchaeologyNews(env).catch((error) => console.warn("ATHARA monthly archaeology-news refresh failed:", String(error?.message || error).slice(0, 160))));
       ctx.waitUntil(refreshArchaeologyDiscoveries(env).catch((error) => console.warn("ATHARA legacy discoveries refresh failed:", String(error?.message || error).slice(0, 160))));
     }

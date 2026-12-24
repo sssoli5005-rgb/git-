@@ -1633,7 +1633,7 @@ body {
 }
 
 
-/* Focused polish for the five independent ATHARA heritage experience cards only. */
+/* Focused polish for the ATHARA heritage experience cards. */
 .athara-experiences-heading p {
   color: #d5c3a2;
   font-size: 15px;
@@ -1641,19 +1641,16 @@ body {
 }
 .athara-experience-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
 }
 .athara-experience-card {
-  grid-column: span 2;
   min-height: 248px;
   padding: 22px;
   isolation: isolate;
   background-size: cover;
   transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease, background-size .35s ease;
 }
-.athara-experience-card:nth-child(4) { grid-column: 2 / span 2; }
-.athara-experience-card:nth-child(5) { grid-column: 4 / span 2; }
 .athara-experience-card:before {
   background: linear-gradient(180deg, #100b0830 0%, #100b0866 35%, #080604f2 100%);
 }
@@ -1711,16 +1708,10 @@ body {
     gap: 11px;
   }
   .athara-experience-card,
-  .athara-experience-card:nth-child(4),
-  .athara-experience-card:nth-child(5) {
+  .athara-experience-card:nth-child(n) {
     grid-column: auto;
     min-height: 205px;
     padding: 16px;
-  }
-  .athara-experience-card:nth-child(5) {
-    grid-column: 1 / -1;
-    width: calc(50% - 6px);
-    justify-self: center;
   }
   .athara-experience-copy strong { font-size: 16px; }
   .athara-experience-copy small { font-size: 14px; }
@@ -1729,9 +1720,8 @@ body {
 @media (max-width: 430px) {
   .athara-experience-grid { grid-template-columns: 1fr; }
   .athara-experience-card,
-  .athara-experience-card:nth-child(4),
-  .athara-experience-card:nth-child(5) {
-    grid-column: 1;
+  .athara-experience-card:nth-child(n) {
+    grid-column: auto;
     width: 100%;
     min-height: 180px;
   }
@@ -1892,6 +1882,16 @@ body {
 .athara-souvenir-card-copy strong { color:#ffe4a5; font-size:16px; direction:ltr; text-align:start; }
 .athara-souvenir-card-copy span { color:#a9dfb5; font-weight:700; direction:ltr; text-align:start; }
 .athara-souvenir-card-copy small { color:#bca985; font-size:11px; }
+.athara-price-converter { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; align-items:end; }
+.athara-price-converter select,
+.athara-price-check select { width:100%; min-height:42px; padding:9px 11px; border:1px solid var(--color-border); border-radius:4px; background:var(--color-card); color:var(--color-card-foreground); }
+.athara-price-check { display:grid; gap:12px; padding:14px; border:1px solid var(--color-border); background:var(--color-card); }
+.athara-price-check h3 { margin:0; }
+.athara-price-check-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.athara-price-check-result { margin:0; padding:10px 12px; border:1px solid var(--color-border); background:var(--color-background); }
+.athara-price-check-result.is-belowRange,
+.athara-price-check-result.is-withinRange,
+.athara-price-check-result.is-aboveRange { font-weight:700; }
 .athara-discovery-news-image { display:block; height:210px; overflow:hidden; background:#1d160e; }
 .athara-discovery-news-image img { width:100%; height:100%; display:block; object-fit:cover; }
 .athara-discovery-news-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:14px; }
@@ -1902,4 +1902,8 @@ body {
 .athara-discovery-news-copy h3 a { color:inherit; text-decoration:none; }
 .athara-discovery-news-copy p { margin:0; line-height:1.75; }
 .athara-discovery-news-copy > a { color:var(--color-primary); }
-@media(max-width:600px) { .athara-souvenir-grid { grid-template-columns:1fr; } .athara-souvenir-card > img { height:220px; } }
+@media(max-width:600px) {
+  .athara-souvenir-grid { grid-template-columns:1fr; }
+  .athara-souvenir-card > img { height:220px; }
+  .athara-price-converter { grid-template-columns:1fr; }
+}

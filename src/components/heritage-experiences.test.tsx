@@ -50,6 +50,41 @@ describe("HeritageExperiences map categories", () => {
     });
   });
 
+  it("checks a seller's quote in a selected currency and keeps an image fallback", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          gifts: [],
+          exchangeRates: { USD: 0.03, CNY: 0.12 },
+          updatedAt: "2026-12-24T00:00:00Z",
+          rateUpdatedAt: "2026-12-24T00:00:00Z",
+        }),
+      ),
+    );
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
+
+    fireEvent.change(screen.getByLabelText("اعرض السعر بعملة"), {
+      target: { value: "CNY" },
+    });
+    const quoteInput = screen.getByLabelText("السعر الذي عرضه البائع بالجنيه المصري");
+    fireEvent.change(quoteInput, { target: { value: "100" } });
+    expect(await screen.findByText(/أقل من النطاق الاسترشادي/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 EGP ≈ 0\.120000 CNY/)).toBeInTheDocument();
+
+    fireEvent.change(quoteInput, { target: { value: "200" } });
+    expect(screen.getByText(/داخل النطاق الاسترشادي/)).toBeInTheDocument();
+
+    const firstImage = screen.getByRole("img", { name: "خاتم جعران" });
+    fireEvent.error(firstImage);
+    expect(firstImage).toHaveAttribute("src", "/gifts/mini-statue.svg");
+  });
+
   it("shows a discovery article, its image and summary before the source link", async () => {
     const story = {
       id: "new-discovery",
