@@ -58,6 +58,21 @@ describe("HeritageExperiences map categories", () => {
     expect(position("abydos")).toBeLessThan(position("edfu"));
     expect(position("edfu")).toBeLessThan(position("philae"));
     expect(position("philae")).toBeLessThan(position("abu-simbel"));
+
+    const coordinates = (siteId: string) => {
+      const marker = container.querySelector<HTMLButtonElement>(
+        `[data-site-id="${siteId}"]`,
+      );
+      expect(marker).not.toBeNull();
+      return {
+        left: Number.parseFloat(marker?.style.left || "0"),
+        top: Number.parseFloat(marker?.style.top || "0"),
+      };
+    };
+
+    expect(coordinates("amarna")).toEqual({ left: 54, top: 42 });
+    expect(coordinates("abydos")).toEqual({ left: 67, top: 48 });
+    expect(coordinates("philae")).toEqual({ left: 64, top: 79 });
   });
 
   it("keeps Abu Simbel's category and number consistent between filters and site list", () => {
