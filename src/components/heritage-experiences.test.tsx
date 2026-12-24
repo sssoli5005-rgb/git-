@@ -1,24 +1,53 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LanguageProvider } from "@/i18n/language";
+import { GIFT_CATALOG } from "@/data/gift-catalog";
 import { HeritageExperiences } from "./heritage-experiences";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("HeritageExperiences map categories", () => {
   it("shows the new tourist cards and keeps the map accessible", () => {
-    render(<LanguageProvider><HeritageExperiences /></LanguageProvider>);
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
     expect(screen.getByRole("button", { name: /دليل أسعار الهدايا/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /الاكتشافات الأثرية/ })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /خريطة مصر القديمة/ })).toBeInTheDocument();
   });
 
-  it("shows souvenir photos with Egyptian-pound and live-dollar price ranges", () => {
-    render(<LanguageProvider><HeritageExperiences /></LanguageProvider>);
+  it("renders catalog souvenirs with Egyptian-pound and live-dollar price ranges", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).startsWith("/api/gifts")
+          ? Response.json({ gifts: [], exchangeRates: { USD: 0.03 } })
+          : Response.json({
+              rates: { USD: 0.03 },
+              time_last_update_utc: "2026-12-25",
+            }),
+      ),
+    );
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
     fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
-    expect(screen.getByRole("heading", { name: "تمثال فرعوني صغير" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "لوحة بردي صغيرة" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "خاتم جعران" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "لوحة بردي - مشهد فرعوني" })).toBeInTheDocument();
     expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
-    expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(7);
+    await waitFor(() => {
+      expect(screen.getAllByText(/USD/).length).toBeGreaterThan(6);
+      expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(
+        GIFT_CATALOG.length,
+      );
+    });
   });
 
   it("restores all 14 sites when the map is reopened after filtering", () => {
@@ -45,9 +74,7 @@ describe("HeritageExperiences map categories", () => {
     ).toBeInTheDocument();
 
     const position = (siteId: string) => {
-      const marker = container.querySelector<HTMLButtonElement>(
-        `[data-site-id="${siteId}"]`,
-      );
+      const marker = container.querySelector<HTMLButtonElement>(`[data-site-id="${siteId}"]`);
       expect(marker).not.toBeNull();
       return Number.parseFloat(marker?.style.top || "0");
     };
@@ -60,9 +87,7 @@ describe("HeritageExperiences map categories", () => {
     expect(position("philae")).toBeLessThan(position("abu-simbel"));
 
     const coordinates = (siteId: string) => {
-      const marker = container.querySelector<HTMLButtonElement>(
-        `[data-site-id="${siteId}"]`,
-      );
+      const marker = container.querySelector<HTMLButtonElement>(`[data-site-id="${siteId}"]`);
       expect(marker).not.toBeNull();
       return {
         left: Number.parseFloat(marker?.style.left || "0"),
