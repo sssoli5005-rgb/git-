@@ -50,6 +50,37 @@ describe("HeritageExperiences map categories", () => {
     });
   });
 
+  it("shows a discovery article, its image and summary before the source link", async () => {
+    const story = {
+      id: "new-discovery",
+      title: "اكتشاف مقبرة جديدة",
+      description: "فريق أثري أعلن اكتشاف مقبرة جديدة، ويواصل دراسة القطع التي عُثر عليها بداخلها.",
+      image: "https://media.example.org/discovery.jpg",
+      source: "Ahram Online",
+      publishedAt: "24 ديسمبر 2026",
+      url: "https://english.ahram.org.eg/news/discovery",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ items: [story], updatedAt: "2026-12-24T00:00:00Z" })),
+    );
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /الاكتشافات الأثرية/ }));
+
+    expect(await screen.findByRole("heading", { name: story.title })).toBeInTheDocument();
+    expect(screen.getByText(story.description)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: story.title })).toHaveAttribute("src", story.image);
+    expect(screen.getByRole("link", { name: /اقرأ الخبر الأصلي/ })).toHaveAttribute(
+      "href",
+      story.url,
+    );
+  });
+
   it("restores all 14 sites when the map is reopened after filtering", () => {
     const { container } = render(
       <LanguageProvider>

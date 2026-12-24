@@ -1894,4 +1894,12 @@ body {
 .athara-souvenir-card-copy small { color:#bca985; font-size:11px; }
 .athara-discovery-news-image { display:block; height:210px; overflow:hidden; background:#1d160e; }
 .athara-discovery-news-image img { width:100%; height:100%; display:block; object-fit:cover; }
+.athara-discovery-news-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr)); gap:14px; }
+.athara-discovery-news-card { display:grid; grid-template-rows:auto 1fr; overflow:hidden; border:1px solid var(--color-border); background:var(--color-card); color:var(--color-card-foreground); }
+.athara-discovery-news-copy { display:grid; align-content:start; gap:8px; padding:14px; }
+.athara-discovery-news-copy small { color:var(--color-muted-foreground); }
+.athara-discovery-news-copy h3 { margin:0; }
+.athara-discovery-news-copy h3 a { color:inherit; text-decoration:none; }
+.athara-discovery-news-copy p { margin:0; line-height:1.75; }
+.athara-discovery-news-copy > a { color:var(--color-primary); }
 @media(max-width:600px) { .athara-souvenir-grid { grid-template-columns:1fr; } .athara-souvenir-card > img { height:220px; } }
