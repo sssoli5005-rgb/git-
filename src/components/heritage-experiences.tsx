@@ -682,8 +682,8 @@ export function HeritageExperiences() {
     const updated = giftItemsById.get(item.id);
     return {
       id: item.id,
-      ar: item.name.ar,
-      en: item.name.en,
+      ar: item.name["ar"] ?? item.name["en"] ?? item.id,
+      en: item.name["en"] ?? item.name["ar"] ?? item.id,
       names: item.name,
       detailAr: item.qualityTip.ar,
       detailEn: item.qualityTip.en,
@@ -821,14 +821,14 @@ export function HeritageExperiences() {
         if (cancelled) return;
         const items = Array.isArray(data.gifts) ? data.gifts : [];
         const localizedTip = (value: GiftApiItem["qualityTip"], locale: string) =>
-          typeof value === "string" ? value : value?.[locale] || value?.en || "";
+          typeof value === "string" ? value : value?.[locale] || value?.["en"] || "";
         setGiftItems(items.map((item) => {
           const names = item.names ?? {};
           const name = names[lang] || item.name || item.nameAr || item.id;
           return {
             id: item.id,
-            ar: names.ar || item.nameAr || name,
-            en: names.en || item.name || name,
+            ar: names["ar"] || item.nameAr || name,
+            en: names["en"] || item.name || name,
             names,
             detailAr: localizedTip(item.qualityTip, "ar"),
             detailEn: localizedTip(item.qualityTip, "en"),
@@ -837,7 +837,7 @@ export function HeritageExperiences() {
             min: Number(item.priceEGP?.min ?? 0),
             max: Number(item.priceEGP?.max ?? 0),
             image: item.image || "",
-            imageSource: item.imageSource,
+            imageSource: item.imageSource ?? "",
           };
         }));
         const rates = data.exchangeRates ?? {};
