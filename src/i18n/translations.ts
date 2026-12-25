@@ -1560,6 +1560,7 @@ export interface Dict {
     heritageSearchFailed: string;
     providerUnavailable: string;
     sourcesLabel: string;
+    illustrativeImages?: string;
     incompleteResponse: string;
     timeout: string;
     sending: string;
@@ -1706,6 +1707,7 @@ const baseTranslations = {
       providerUnavailable:
         "خدمة الإجابة مش متاحة مؤقتًا. ده مش معناه إن سؤالك محتاج توضيح؛ جرّب تاني بعد شوية.",
       sourcesLabel: "المصادر",
+      illustrativeImages: "صور توضيحية",
       incompleteResponse:
         "الرد ماكملش دلوقتي. سؤالك لسه مكتوب في مربع الرسالة؛ جرّبي الإرسال تاني من غير ما تعيدي كتابته.",
       timeout: "المساعد اتأخر في الرد. جرّب تاني بعد شوية.",
@@ -1879,6 +1881,7 @@ const baseTranslations = {
       providerUnavailable:
         "The answer service is temporarily unavailable. This doesn't mean your question needs clarification; please try again shortly.",
       sourcesLabel: "Sources",
+      illustrativeImages: "Illustrative images",
       incompleteResponse:
         "The reply couldn't finish just now. Your message is still in the input box; try sending it again shortly without retyping it.",
       timeout: "Ollama took too long to respond. Please try again shortly.",

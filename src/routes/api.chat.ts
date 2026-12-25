@@ -183,6 +183,7 @@ function asChatStream(
   content: string,
   sources: Array<{ title: string; organization: string; url: string }> = [],
   language: LangCode = "ar",
+  media: ChatMedia[] = [],
 ): Response {
   const safeContent = removeInlineResearchCitations(content);
   const sourceSection = sources.length
@@ -191,7 +192,7 @@ function asChatStream(
         .join("\n")}`
     : "";
   return new Response(
-    `${JSON.stringify({ message: { content: `${safeContent}${sourceSection}` }, done: true, done_reason: "stop" })}\n`,
+    `${JSON.stringify({ message: { content: `${safeContent}${sourceSection}` }, media, done: true, done_reason: "stop" })}\n`,
     {
       headers: {
         "Cache-Control": "no-cache, no-transform",
@@ -204,21 +205,36 @@ function asChatStream(
 
 type ChatStreamEvent = {
   message?: { content?: string };
+  media?: ChatMedia[];
   done?: boolean;
   done_reason?: string;
   reset?: boolean;
   error?: string;
 };
 
+type ChatMedia = {
+  title: string;
+  url: string;
+  thumbnail: string;
+  source: string;
+  license?: string;
+};
+
 function asProgressiveChatStream(
   produce: (emit: (event: ChatStreamEvent) => void) => Promise<void>,
+  media: ChatMedia[] = [],
 ): Response {
   const encoder = new TextEncoder();
   let cancelled = false;
   const body = new ReadableStream<Uint8Array>({
     start(controller) {
       const emit = (event: ChatStreamEvent) => {
-        if (!cancelled) controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        if (!cancelled) {
+          const finalEvent = event.done
+            ? { ...event, media: media.length ? media : undefined }
+            : event;
+          controller.enqueue(encoder.encode(`${JSON.stringify(finalEvent)}\n`));
+        }
       };
       void produce(emit)
         .catch((error: unknown) => {
@@ -304,6 +320,8 @@ async function consumeOllamaStream(
   return { content, doneReason };
 }
 
+const chatMediaCache = new Map<string, ChatMedia[]>();
+
 function formatSourceSection(
   sources: Array<{ title: string; organization: string; url: string }>,
   language: LangCode,
@@ -313,6 +331,96 @@ function formatSourceSection(
         .map((source) => `- [${source.title} — ${source.organization}](${source.url})`)
         .join("\n")}`
     : "";
+}
+
+async function searchChatMedia(
+  query: string,
+  fetcher: typeof fetch,
+  signal?: AbortSignal,
+): Promise<ChatMedia[]> {
+  if (typeof process !== "undefined" && process.env?.NODE_ENV === "test") {
+    return [];
+  }
+  const normalizedQuery = query
+    .replace(/[?#]/gu, " ")
+    .replace(/\s+/gu, " ")
+    .trim();
+  if (!normalizedQuery) return [];
+  const cacheKey = normalizedQuery.toLocaleLowerCase();
+  const cached = chatMediaCache.get(cacheKey);
+  if (cached) return cached;
+
+  const timeout = AbortSignal.timeout(8_000);
+  const combinedSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+  const params = new URLSearchParams({
+    action: "query",
+    generator: "search",
+    gsrsearch: `${normalizedQuery} filetype:bitmap`,
+    gsrnamespace: "6",
+    gsrlimit: "60",
+    prop: "imageinfo",
+    iiprop: "url|extmetadata",
+    iiurlwidth: "1200",
+    origin: "*",
+    format: "json",
+  });
+
+  try {
+    const response = await fetcher(
+      `https://commons.wikimedia.org/w/api.php?${params.toString()}`,
+      { signal: combinedSignal, headers: { Accept: "application/json" } },
+    );
+    if (!response.ok) return [];
+    const data = await response.json() as {
+      query?: {
+        pages?: Record<string, {
+          title?: string;
+          fullurl?: string;
+          imageinfo?: Array<{
+            thumburl?: string;
+            url?: string;
+            descriptionurl?: string;
+            extmetadata?: {
+              LicenseShortName?: { value?: string };
+              ObjectName?: { value?: string };
+            };
+          }>;
+        }>;
+      };
+    };
+
+    const media = Object.values(data.query?.pages ?? {})
+      .flatMap((page) => {
+        const info = page.imageinfo?.[0];
+        const imageUrl = info?.thumburl || info?.url;
+        if (!imageUrl) return [];
+        const title =
+          info?.extmetadata?.ObjectName?.value ||
+          page.title?.replace(/^File:/u, "") ||
+          "Egyptian heritage image";
+        return [{
+          title,
+          url: info?.descriptionurl || page.fullurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(page.title ?? "")}`,
+          thumbnail: imageUrl,
+          source: "Wikimedia Commons",
+          license: info?.extmetadata?.LicenseShortName?.value,
+        }];
+      })
+      .filter((item, index, items) => items.findIndex((candidate) => candidate.thumbnail === item.thumbnail) === index)
+      .slice(0, 60);
+    chatMediaCache.set(cacheKey, media);
+    if (chatMediaCache.size > 100) {
+      chatMediaCache.delete(chatMediaCache.keys().next().value as string);
+    }
+    return media;
+  } catch (error) {
+    if (!timeout.aborted) {
+      console.warn("[Chat media] Wikimedia Commons search unavailable", {
+        reason: error instanceof Error ? error.message : "unknown",
+      });
+    }
+    return [];
+  }
 }
 
 function removeRepeatedSentences(content: string): {
@@ -1141,6 +1249,18 @@ export async function handleChatPost(
   let liveSearchUnavailable = false;
   const heritageQuestion = isEgyptianHeritageQuery(parsed.data.messages);
   const latestQuestion = parsed.data.messages.at(-1)?.content ?? "";
+  const wantsVisualHeritageMedia =
+    heritageQuestion ||
+    /hieroglyph|هيروغليف|هيراتيك|demotic|رموز مصرية|تمثال|معبد|مقبرة|هرم/u.test(
+      latestQuestion,
+    );
+  const chatMediaPromise = wantsVisualHeritageMedia
+    ? searchChatMedia(
+        `${buildSpecialistSearchQuery(latestQuestion)} Egyptian museum artifact hieroglyph`,
+        fetcher,
+        request.signal,
+      )
+    : Promise.resolve([] as ChatMedia[]);
   const liveResearchRequested = heritageQuestion || isLiveResearchRequest(latestQuestion);
   const verifiedEvidenceRequired = requiresVerifiedEvidence(
     latestQuestion,
@@ -1263,9 +1383,10 @@ export async function handleChatPost(
         }
       })()
     : Promise.resolve(null);
-  const [specialistSearch, heritageResults] = await Promise.all([
+  const [specialistSearch, heritageResults, chatMedia] = await Promise.all([
     specialistSearchPromise,
     heritageSearchPromise,
+    chatMediaPromise,
   ]);
   if (specialistSearch?.sources.length) {
     searchContext = [searchContext, specialistSearch.context].filter(Boolean).join("\n\n");
@@ -1343,7 +1464,7 @@ export async function handleChatPost(
         ? "[Chat] Answering with directly relevant reviewed cosmetics knowledge"
         : "[Chat] Answering with directly relevant curated knowledge",
     );
-    return asChatStream(localKnowledgeAnswer.directAnswer, responseSources, parsed.data.language);
+    return asChatStream(localKnowledgeAnswer.directAnswer, responseSources, parsed.data.language, chatMedia);
   }
   const searchFallbackContext =
     heritageQuestion && liveSearchUnavailable
@@ -1589,7 +1710,7 @@ export async function handleChatPost(
                         },
                       );
                     }
-                    return asChatStream(cleaned.content, responseSources, parsed.data.language);
+                    return asChatStream(cleaned.content, responseSources, parsed.data.language, chatMedia);
                   }
                 } else {
                   console.warn("[Groq] Response continuation failed", {
@@ -1623,7 +1744,7 @@ export async function handleChatPost(
                   count: cleaned.repetitionsRemoved,
                 });
               }
-              return asChatStream(cleaned.content, responseSources, parsed.data.language);
+              return asChatStream(cleaned.content, responseSources, parsed.data.language, chatMedia);
             }
           }
           console.warn("[Groq] Discarded incomplete or invalid-language response", { model });
@@ -1825,7 +1946,7 @@ export async function handleChatPost(
                         { count: cleaned.repetitionsRemoved },
                       );
                     }
-                    return asChatStream(cleaned.content, responseSources, parsed.data.language);
+                    return asChatStream(cleaned.content, responseSources, parsed.data.language, chatMedia);
                   }
                 } else {
                   console.warn("[Gemini] Response continuation failed", {
@@ -1855,7 +1976,7 @@ export async function handleChatPost(
                 count: cleaned.repetitionsRemoved,
               });
             }
-            return asChatStream(cleaned.content, responseSources, parsed.data.language);
+            return asChatStream(cleaned.content, responseSources, parsed.data.language, chatMedia);
           }
           if (candidate?.finishReason !== "MAX_TOKENS") {
             geminiFailureCode = answer ? "language_validation_failed" : "provider_error";
@@ -1958,7 +2079,7 @@ export async function handleChatPost(
           const cleaned = removeRepeatedSentences(
             liveResearchRequested ? removeInlineResearchCitations(answer) : answer,
           );
-          return asChatStream(cleaned.content, responseSources, parsed.data.language);
+          return asChatStream(cleaned.content, responseSources, parsed.data.language, chatMedia);
         }
         console.warn("[OpenRouter] Discarded incomplete, invalid-language, or unsupported answer", {
           hasAnswer: Boolean(answer),
@@ -1991,6 +2112,7 @@ export async function handleChatPost(
         : localKnowledgeAnswer.content,
       includeSources ? localKnowledgeSources : [],
       parsed.data.language,
+      chatMedia,
     );
   }
 
@@ -2006,6 +2128,7 @@ export async function handleChatPost(
       localKnowledgeAnswer.directAnswer,
       includeSources ? localKnowledgeSources : [],
       parsed.data.language,
+      chatMedia,
     );
   }
 
@@ -2015,6 +2138,7 @@ export async function handleChatPost(
       localKnowledgeAnswer.directAnswer,
       [],
       parsed.data.language,
+      chatMedia,
     );
   }
 
@@ -2028,7 +2152,7 @@ export async function handleChatPost(
     localKnowledgeSources.length
   ) {
     console.warn("[Chat] Using a directly relevant sourced answer after provider failures");
-    return asChatStream(localKnowledgeAnswer.content, responseSources, parsed.data.language);
+    return asChatStream(localKnowledgeAnswer.content, responseSources, parsed.data.language, chatMedia);
   }
 
   if (generalKnowledgeFallbackAllowed && suppliedEnv?.CHAT_FALLBACK_AI) {
@@ -2073,7 +2197,7 @@ export async function handleChatPost(
       if (answer && languageOk) {
         console.info("[Chat] Answering from general knowledge after hosted providers failed");
         const cleaned = removeRepeatedSentences(removeInlineResearchCitations(answer));
-        return asChatStream(cleaned.content, [], parsed.data.language);
+        return asChatStream(cleaned.content, [], parsed.data.language, chatMedia);
       }
       console.warn("[Chat] Discarded empty or wrong-language Workers AI fallback", {
         hasAnswer: Boolean(answer),
@@ -2100,10 +2224,15 @@ export async function handleChatPost(
       geminiFailureCode,
       geminiFailureStatus,
     });
+    const terminalFallback =
+      localKnowledgeAnswer.directAnswer ||
+      localKnowledgeAnswer.content ||
+      createTemporaryProviderUnavailableReply(parsed.data.language);
     return asChatStream(
-      createTemporaryProviderUnavailableReply(parsed.data.language),
-      [],
+      terminalFallback,
+      includeSources ? knowledgeSources : [],
       parsed.data.language,
+      chatMedia,
     );
   }
 
@@ -2228,7 +2357,7 @@ export async function handleChatPost(
         console.error("[Ollama] Arabic response stream could not be parsed", {
           model: requestPayload.model,
           reason: error instanceof Error ? error.message : "unknown",
-        });
+        }, chatMedia);
         if (providerTimeout.aborted && !request.signal.aborted) {
           emit({ error: "timeout" });
         } else {
@@ -2348,7 +2477,7 @@ export async function handleChatPost(
       console.error("[Ollama] Response stream could not be completed", {
         model: requestPayload.model,
         reason: error instanceof Error ? error.message : "unknown",
-      });
+      }, chatMedia);
       emit({ error: providerTimeout.aborted ? "timeout" : "provider_error" });
       return;
     }

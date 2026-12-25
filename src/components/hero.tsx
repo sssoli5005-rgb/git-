@@ -23,7 +23,19 @@ import { useLanguage } from "@/i18n/language";
 import { tourismCopy } from "@/i18n/translations";
 import { transcribeAudioBlob } from "@/lib/speech-transcription";
 
-export type ChatMessage = { role: "user" | "assistant"; content: string };
+export type ChatMedia = {
+  title: string;
+  url: string;
+  thumbnail: string;
+  source: string;
+  license?: string;
+};
+
+export type ChatMessage = {
+  role: "user" | "assistant";
+  content: string;
+  media?: ChatMedia[];
+};
 
 export type Conversation = {
   id: string;
@@ -47,6 +59,7 @@ type ChatErrorCode =
 
 type OllamaStreamChunk = {
   message?: { content?: string };
+  media?: ChatMedia[];
   error?: string;
   reset?: boolean;
   done?: boolean;
@@ -349,6 +362,7 @@ function ChatConversation({
   const [input, setInput] = useState("");
   const [pendingMessage, setPendingMessage] = useState<ChatMessage | null>(null);
   const [streamedReply, setStreamedReply] = useState("");
+  const [streamedMedia, setStreamedMedia] = useState<ChatMedia[]>([]);
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("");
   const [recording, setRecording] = useState(false);
@@ -595,6 +609,7 @@ function ChatConversation({
     const controller = new AbortController();
     controllerRef.current = controller;
     let timedOut = false;
+    let finalMedia: ChatMedia[] = [];
     const timeoutId = setTimeout(() => {
       timedOut = true;
       controller.abort();
@@ -617,6 +632,7 @@ function ChatConversation({
     setInput("");
     setPendingMessage({ role: "user", content });
     setStreamedReply("");
+    setStreamedMedia([]);
     setPending(true);
     setStatus("");
 
@@ -707,6 +723,10 @@ function ChatConversation({
           partialReply = reply;
           setStreamedReply(reply);
         }
+        if (Array.isArray(chunk.media)) {
+          finalMedia = chunk.media;
+          setStreamedMedia(chunk.media);
+        }
         if (chunk.done === true) {
           responseDone = true;
           doneReason = chunk.done_reason;
@@ -740,7 +760,9 @@ function ChatConversation({
       if (!finalReply) throw new ChatRequestError("unavailable");
       const completedMessages: ChatMessage[] = [
         ...nextMessages,
-        { role: "assistant" as const, content: finalReply },
+        finalMedia.length
+          ? { role: "assistant" as const, content: finalReply, media: finalMedia }
+          : { role: "assistant" as const, content: finalReply },
       ];
       onMessagesChange(conversation?.id ?? null, completedMessages);
       setPendingMessage(null);
@@ -810,6 +832,7 @@ function ChatConversation({
         {messages.map((message, index) => (
           <Bubble key={`${message.role}-${index}`} side={message.role === "user" ? "user" : "ai"}>
             <FormattedMessage content={message.content} />
+            {message.media?.length ? <ChatMediaGallery media={message.media} /> : null}
           </Bubble>
         ))}
         {pendingMessage && (
@@ -821,6 +844,7 @@ function ChatConversation({
           <div ref={streamedReplyContainerRef}>
             <Bubble side="ai">
               <FormattedMessage content={streamedReply} />
+              {streamedMedia.length ? <ChatMediaGallery media={streamedMedia} /> : null}
             </Bubble>
           </div>
         )}
@@ -884,6 +908,39 @@ function ChatConversation({
         )}
       </div>
     </div>
+  );
+}
+
+function ChatMediaGallery({ media }: { media: ChatMedia[] }) {
+  const { t } = useLanguage();
+  return (
+    <details className="mt-3 rounded-xl border border-border/70 bg-background/70 p-3" open={media.length <= 12}>
+      <summary className="cursor-pointer text-sm font-bold">
+        {media.length} {t.chat.illustrativeImages ?? "Illustrative images"}
+      </summary>
+      <div className="mt-3 grid max-h-[32rem] grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+        {media.map((item, index) => (
+          <a
+            key={`${item.thumbnail}-${index}`}
+            href={item.url}
+            target="_blank"
+            rel="noreferrer"
+            className="group overflow-hidden rounded-lg border border-border/70 bg-card"
+            title={item.title}
+          >
+            <img
+              src={item.thumbnail}
+              alt={item.title}
+              loading="lazy"
+              className="aspect-square h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
+            />
+            <span className="block truncate px-2 py-1.5 text-[11px] text-muted-foreground">
+              {item.title}
+            </span>
+          </a>
+        ))}
+      </div>
+    </details>
   );
 }
 
