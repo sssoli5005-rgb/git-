@@ -1,10 +1,123 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { LanguageProvider } from "@/i18n/language";
+import { GIFT_CATALOG } from "@/data/gift-catalog";
 import { HeritageExperiences } from "./heritage-experiences";
 
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
 describe("HeritageExperiences map categories", () => {
+  it("shows the new tourist cards and keeps the map accessible", () => {
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+    expect(screen.getByRole("button", { name: /دليل أسعار الهدايا/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /الاكتشافات الأثرية/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /خريطة مصر القديمة/ })).toBeInTheDocument();
+  });
+
+  it("renders catalog souvenirs with Egyptian-pound and live-dollar price ranges", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).startsWith("/api/gifts")
+          ? Response.json({ gifts: [], exchangeRates: { USD: 0.03 } })
+          : Response.json({
+              rates: { USD: 0.03 },
+              time_last_update_utc: "2026-12-25",
+            }),
+      ),
+    );
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
+    expect(screen.getByRole("heading", { name: "خاتم جعران" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "لوحة بردي - مشهد فرعوني" })).toBeInTheDocument();
+    expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
+    await waitFor(() => {
+      expect(screen.getAllByText(/USD/).length).toBeGreaterThan(6);
+      expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(
+        GIFT_CATALOG.length,
+      );
+    });
+  });
+
+  it("checks a seller's quote in a selected currency and keeps an image fallback", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        Response.json({
+          gifts: [],
+          exchangeRates: { USD: 0.03, CNY: 0.12 },
+          updatedAt: "2026-12-24T00:00:00Z",
+          rateUpdatedAt: "2026-12-24T00:00:00Z",
+        }),
+      ),
+    );
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
+
+    fireEvent.change(screen.getByLabelText("اعرض السعر بعملة"), {
+      target: { value: "CNY" },
+    });
+    const quoteInput = screen.getByLabelText("السعر الذي عرضه البائع بالجنيه المصري");
+    fireEvent.change(quoteInput, { target: { value: "100" } });
+    expect(await screen.findByText(/أقل من النطاق الاسترشادي/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 EGP ≈ 0\.120000 CNY/)).toBeInTheDocument();
+
+    fireEvent.change(quoteInput, { target: { value: "200" } });
+    expect(screen.getByText(/داخل النطاق الاسترشادي/)).toBeInTheDocument();
+
+    const firstImage = screen.getByRole("img", { name: "خاتم جعران" });
+    fireEvent.error(firstImage);
+    expect(firstImage).toHaveAttribute("src", "/gifts/mini-statue.svg");
+  });
+
+  it("shows a discovery article, its image and summary before the source link", async () => {
+    const story = {
+      id: "new-discovery",
+      title: "اكتشاف مقبرة جديدة",
+      description:
+        "أعلنت بعثة أثرية اكتشاف مقبرة جديدة في سقارة. تضم المقبرة غرفًا ومقتنيات ما زالت قيد الدراسة. يعمل الباحثون على تحديد تاريخ القطع ووظيفتها. والموقع مغلق أمام الزوار حتى انتهاء أعمال التوثيق.",
+      image: "https://media.example.org/discovery.jpg",
+      source: "Ahram Online",
+      publishedAt: "24 ديسمبر 2026",
+      url: "https://english.ahram.org.eg/news/discovery",
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ items: [story], updatedAt: "2026-12-24T00:00:00Z" })),
+    );
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /الاكتشافات الأثرية/ }));
+
+    expect(await screen.findByRole("heading", { name: story.title })).toBeInTheDocument();
+    expect(screen.getByText(story.description)).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: story.title })).toHaveAttribute("src", story.image);
+    expect(screen.getByRole("link", { name: /اقرأ الخبر الأصلي/ })).toHaveAttribute(
+      "href",
+      story.url,
+    );
+    expect(screen.queryByRole("link", { name: /Ministry.*News/ })).not.toBeInTheDocument();
+  });
+
   it("restores all 14 sites when the map is reopened after filtering", () => {
     const { container } = render(
       <LanguageProvider>
@@ -29,9 +142,7 @@ describe("HeritageExperiences map categories", () => {
     ).toBeInTheDocument();
 
     const position = (siteId: string) => {
-      const marker = container.querySelector<HTMLButtonElement>(
-        `[data-site-id="${siteId}"]`,
-      );
+      const marker = container.querySelector<HTMLButtonElement>(`[data-site-id="${siteId}"]`);
       expect(marker).not.toBeNull();
       return Number.parseFloat(marker?.style.top || "0");
     };
@@ -42,6 +153,19 @@ describe("HeritageExperiences map categories", () => {
     expect(position("abydos")).toBeLessThan(position("edfu"));
     expect(position("edfu")).toBeLessThan(position("philae"));
     expect(position("philae")).toBeLessThan(position("abu-simbel"));
+
+    const coordinates = (siteId: string) => {
+      const marker = container.querySelector<HTMLButtonElement>(`[data-site-id="${siteId}"]`);
+      expect(marker).not.toBeNull();
+      return {
+        left: Number.parseFloat(marker?.style.left || "0"),
+        top: Number.parseFloat(marker?.style.top || "0"),
+      };
+    };
+
+    expect(coordinates("amarna")).toEqual({ left: 54, top: 42 });
+    expect(coordinates("abydos")).toEqual({ left: 67, top: 48 });
+    expect(coordinates("philae")).toEqual({ left: 64, top: 79 });
   });
 
   it("keeps Abu Simbel's category and number consistent between filters and site list", () => {

@@ -1,7 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "./athara-illustrated-map.css";
 import {
-  Clock3,
+  ShoppingBag,
+  Newspaper,
+  Camera,
+  ShieldCheck,
   MapPinned,
   GitCompareArrows,
   NotebookPen,
@@ -13,7 +16,8 @@ import {
   ScrollText,
 } from "lucide-react";
 import { useLanguage } from "@/i18n/language";
-import { heritageExperienceCopy } from "@/i18n/translations";
+import { archaeologyNewsCopy, giftPriceGuideCopy, heritageExperienceCopy } from "@/i18n/translations";
+import { GIFT_CATALOG } from "@/data/gift-catalog";
 
 const researcherLocaleCopy = {
   ar: heritageExperienceCopy.ar,
@@ -127,7 +131,51 @@ const researcherOptionNames = {
   }
 } as const;
 
-type FeatureId = "timeline" | "map" | "compare" | "notebook" | "detective";
+type FeatureId = "souvenirs" | "discoveries" | "map" | "compare" | "notebook" | "detective";
+const CURRENCY_OPTIONS = ["EGP", "USD", "EUR", "GBP", "CNY", "JPY", "RUB", "SAR", "AED", "CAD", "AUD"] as const;
+type CurrencyCode = (typeof CURRENCY_OPTIONS)[number];
+type GiftDisplayItem = {
+  id: string;
+  ar: string;
+  en: string;
+  names?: Record<string, string>;
+  detailAr: string;
+  detailEn: string;
+  negotiationAr: string;
+  negotiationEn: string;
+  min: number;
+  max: number;
+  image: string;
+  imageSource?: string;
+};
+type GiftApiItem = {
+  id: string;
+  name?: string;
+  names?: Record<string, string>;
+  nameAr?: string;
+  qualityTip?: string | Record<string, string>;
+  negotiationTip?: string | Record<string, string>;
+  priceEGP?: { min?: number; max?: number };
+  image?: string;
+  imageSource?: string;
+};
+type GiftApiResponse = {
+  gifts?: GiftApiItem[];
+  exchangeRates?: Partial<Record<Exclude<CurrencyCode, "EGP">, number>>;
+  updatedAt?: string;
+  rateUpdatedAt?: string;
+};
+const DEFAULT_CURRENCY_BY_LANGUAGE: Record<string, CurrencyCode> = {
+  ar: "USD",
+  en: "USD",
+  fr: "EUR",
+  es: "EUR",
+  it: "EUR",
+  de: "EUR",
+  ru: "RUB",
+  ja: "JPY",
+  zh: "CNY",
+};
 
 type Site = {
   id: string;
@@ -287,19 +335,19 @@ const sites: Site[] = [
 
 const mapPins = [
   { id: "tanis", number: 1, left: 62, top: 19 },
-  { id: "giza", number: 2, left: 40, top: 21 },
-  { id: "saqqara", number: 3, left: 37, top: 27 },
-  { id: "memphis", number: 4, left: 34, top: 35 },
-  { id: "dahshur", number: 5, left: 40, top: 31 },
-  { id: "hawara", number: 6, left: 32, top: 39 },
-  { id: "amarna", number: 7, left: 53, top: 40 },
-  { id: "abydos", number: 8, left: 65, top: 47 },
-  { id: "karnak", number: 9, left: 36, top: 51 },
-  { id: "luxor-west-bank", number: 10, left: 31, top: 56 },
-  { id: "deir-el-medina", number: 11, left: 34, top: 62 },
-  { id: "edfu", number: 12, left: 59, top: 72 },
-  { id: "philae", number: 13, left: 50, top: 81 },
-  { id: "abu-simbel", number: 14, left: 47, top: 91 },
+  { id: "giza", number: 2, left: 42, top: 21 },
+  { id: "saqqara", number: 3, left: 39, top: 25 },
+  { id: "memphis", number: 4, left: 33, top: 35 },
+  { id: "dahshur", number: 5, left: 40, top: 30 },
+  { id: "hawara", number: 6, left: 39, top: 36 },
+  { id: "amarna", number: 7, left: 54, top: 42 },
+  { id: "abydos", number: 8, left: 67, top: 48 },
+  { id: "karnak", number: 9, left: 34, top: 49 },
+  { id: "luxor-west-bank", number: 10, left: 32, top: 55 },
+  { id: "deir-el-medina", number: 11, left: 32, top: 60 },
+  { id: "edfu", number: 12, left: 60, top: 72 },
+  { id: "philae", number: 13, left: 64, top: 79 },
+  { id: "abu-simbel", number: 14, left: 50, top: 90 },
 ] as const;
 
 type MapCategory = "temples" | "pyramids" | "tombs" | "other";
@@ -575,23 +623,99 @@ const quiz = [
   },
 ];
 
-const features: {
-  id: FeatureId;
-  icon: typeof Clock3;
-  titleKey: keyof typeof heritageExperienceCopy.ar;
-  descKey: keyof typeof heritageExperienceCopy.ar;
-  art: string;
-}[] = [
-  { id: "timeline", icon: Clock3, titleKey: "timeline", descKey: "timelineDesc", art: "timeline" },
-  { id: "map", icon: MapPinned, titleKey: "map", descKey: "mapDesc", art: "map" },
-  { id: "compare", icon: GitCompareArrows, titleKey: "compare", descKey: "compareDesc", art: "compare" },
-  { id: "notebook", icon: NotebookPen, titleKey: "notebook", descKey: "notebookDesc", art: "notebook" },
-  { id: "detective", icon: SearchCheck, titleKey: "detective", descKey: "detectiveDesc", art: "detective" },
+const features: { id: FeatureId; icon: typeof ShoppingBag; art: string }[] = [
+  { id: "souvenirs", icon: ShoppingBag, art: "souvenirs" },
+  { id: "discoveries", icon: Newspaper, art: "discoveries" },
+  { id: "map", icon: MapPinned, art: "map" },
+  { id: "compare", icon: GitCompareArrows, art: "compare" },
+  { id: "notebook", icon: NotebookPen, art: "notebook" },
+  { id: "detective", icon: SearchCheck, art: "detective" },
 ];
+
+const visitorFeatureCopy = {
+  ar: {
+    souvenirs: { title: "دليل أسعار الهدايا", desc: "افهم الجنيه المصري وقارن أسعار التذكارات قبل الشراء." },
+    discoveries: { title: "الاكتشافات الأثرية وقوانين الزيارة", desc: "تابع أخبار الاكتشافات، وتعرّف إلى قواعد مصر قبل جولتك." },
+    explore: "استكشف", close: "إغلاق", currency: "افهم العملة المصرية", currencyText: "الجنيه المصري (EGP أو LE) هو العملة الرسمية. الجنيه الواحد يساوي 100 قرش. اسأل عن السعر بالجنيه، ثم استخدم المحوّل لفهم قيمته بالدولار.", amount: "السعر الذي عرضه البائع بالجنيه المصري", usd: "القيمة التقريبية بالدولار الأمريكي", rate: "سعر الصرف التقريبي", rateNote: "سعر الصرف يتغير؛ هذه أداة تحويل وليست سعرًا رسميًا ثابتًا أو ضمانًا لسعر الصرف لدى البنك أو الصرافة.", priceNotice: "الأسعار المعروضة نطاقات استرشادية بالجنيه المصري والدولار، وليست تسعيرة رسمية أو سعرًا ملزمًا لأي بازار. تختلف حسب الحجم والخامة وجودة الصناعة والمساومة. المنتجات المعروضة تذكارات حديثة وليست آثارًا أصلية.", priceSources: "أسعار استرشادية للهدايا الشائعة", discoveriesTitle: "أخبار الاكتشافات بالصور", discoveriesText: "كل بطاقة تعرض صورة مرتبطة بالخبر وعنوانه وتاريخ نشره والجهة الناشرة. نعرض الأخبار التي أمكن العثور على صورة فعلية لها.", lawsTitle: "اعرف القواعد قبل زيارتك", lawsIntro: "إرشادات مبسطة للزوار الأجانب. اتبع دائمًا اللوحات وتعليمات العاملين؛ فقد تختلف القواعد حسب الموقع.", photoTitle: "التصوير", photo: "التصوير الشخصي غير التجاري مسموح عمومًا دون تصريح في الأماكن العامة، ويشمل المواقع الأثرية والمتاحف وفق الإرشادات السياحية العامة. لكن بعض المتاحف أو القاعات لها تعليمات خاصة؛ راجع لافتة المكان قبل التصوير. أوقف الفلاش داخل الأماكن المغلقة. تصوير الأطفال ممنوع، ولا يجوز تصوير مواطن مصري إلا بعد موافقته الكتابية. معدات التصوير الاحترافية والمظلات والإضاءة الخارجية أو المعدات التي تشغل الطريق تحتاج إلى تصريح. التصوير دون تصريح ممنوع في منشآت حكومية وأمنية وعسكرية محددة.", accessTitle: "أماكن الزيارة", access: "ابقَ في المسارات والمناطق المفتوحة للجمهور فقط. لا تتجاوز الحواجز أو تدخل المقابر والغرف والمناطق المغلقة، واتبع تعليمات المفتشين والأمن. السماح بدخول موقع لا يعني السماح بالتجول في كل أجزائه.", heritageTitle: "حماية الآثار والنظافة", heritage: "لا تلمس النقوش أو القطع ولا تحاول تحريكها أو أخذ أي جزء منها. تخلّص من المخلفات في الأماكن المخصصة، ولا تترك شيئًا في الموقع. التزم بالتعليمات المحلية المعروضة عند كل أثر.", lawNote: "هذه خلاصة توعوية وليست استشارة قانونية. عند الشك، اسأل إدارة الموقع أو شرطة السياحة. لا تُذكر غرامة إلا إذا أمكن إسنادها إلى نص قانوني ساري.", official: "المصادر الرسمية", updated: "آخر مراجعة للمصادر: 15 ديسمبر 2026", rateError: "تعذر تحديث سعر الصرف الآن؛ جرّب لاحقًا."
+  },
+  en: {
+    souvenirs: { title: "Souvenir Price Guide", desc: "Understand Egyptian pounds and compare souvenir prices before buying." },
+    discoveries: { title: "Discoveries & Visitor Rules", desc: "Explore archaeology news and learn Egypt’s visitor rules before your trip." },
+    explore: "Explore", close: "Close", currency: "Understand Egyptian money", currencyText: "The Egyptian pound (EGP or LE) is the national currency. One pound equals 100 piastres. Ask for the price in EGP, then use the converter to understand its approximate value in US dollars.", amount: "Price quoted by the seller in Egyptian pounds", usd: "Approximate value in US dollars", rate: "Indicative exchange rate", rateNote: "Exchange rates change. This converter is not a fixed official rate or a promise of the rate offered by a bank or exchange office.", priceNotice: "These are indicative ranges in Egyptian pounds and US dollars, not official tariffs or guaranteed bazaar prices. Actual prices vary by size, material, workmanship, location and bargaining. These are modern souvenirs, not genuine antiquities.", priceSources: "Indicative prices for popular souvenirs", discoveriesTitle: "Archaeological discoveries in pictures", discoveriesText: "Each story card includes its related photograph, headline, publication date and publisher. Only stories with an actual article image are displayed.", lawsTitle: "Know the rules before you visit", lawsIntro: "A simple guide for international visitors. Always follow posted signs and staff instructions; rules may vary by site.", photoTitle: "Photography", photo: "Personal, non-commercial photography is generally allowed without a permit in public places, including archaeological sites and museums under the general visitor guidance. However, individual museums or galleries may have specific rules, so check posted signs first. Turn off flash indoors. Photographing children is prohibited; obtain written consent before photographing Egyptian citizens. Professional equipment, photography umbrellas, outdoor lighting and equipment occupying public roads require permits. Photography without permission is prohibited at specified government, security and military facilities.", accessTitle: "Where you may go", access: "Stay on visitor routes and in areas open to the public. Do not cross barriers or enter closed tombs, rooms or restricted areas. Follow inspectors’ and security staff instructions. Admission to a site does not mean every part of it is open for access.", heritageTitle: "Protect monuments and keep sites clean", heritage: "Do not touch carvings or objects, move them, or remove anything. Put rubbish in designated bins and leave the site as you found it. Follow the site-specific instructions displayed at each monument.", lawNote: "This is a visitor-friendly summary, not legal advice. If unsure, ask site management or Tourist Police. No fine is quoted unless it can be tied to a current legal text.", official: "Official sources", updated: "Sources last reviewed: 15 December 2026", rateError: "The exchange rate could not be refreshed. Please try again later."
+  }
+} as const;
+
+
+
+function formatDiscoveryDate(value: string, locale: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat(locale, {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
 
 export function HeritageExperiences() {
   const { lang } = useLanguage();
   const c = researcherLocaleCopy[lang] ?? researcherLocaleCopy.en;
+  const visitorCopy = visitorFeatureCopy[lang as keyof typeof visitorFeatureCopy] ?? visitorFeatureCopy.en;
+  const priceCopy = giftPriceGuideCopy[lang] ?? giftPriceGuideCopy.en;
+  const newsCopy = archaeologyNewsCopy[lang] ?? archaeologyNewsCopy.en;
+  const [visitorTab, setVisitorTab] = useState<"news" | "laws">("news");
+  const [egpAmount, setEgpAmount] = useState("500");
+  const [exchangeRates, setExchangeRates] = useState<GiftApiResponse["exchangeRates"]>({});
+  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("USD");
+  const [selectedGiftId, setSelectedGiftId] = useState(GIFT_CATALOG[0]?.id ?? "");
+  const [exchangeRateDate, setExchangeRateDate] = useState("");
+  const [exchangeRateError, setExchangeRateError] = useState(false);
+  const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
+  const [giftItems, setGiftItems] = useState<GiftDisplayItem[]>([]);
+  const [giftUpdatedAt, setGiftUpdatedAt] = useState("");
+  const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
+  const [discoveryLoading, setDiscoveryLoading] = useState(false);
+  const [discoveryError, setDiscoveryError] = useState(false);
+  const giftItemsById = new Map(giftItems.map((item) => [item.id, item]));
+  const catalogGiftItems: GiftDisplayItem[] = GIFT_CATALOG.map((item) => {
+    const updated = giftItemsById.get(item.id);
+    return {
+      id: item.id,
+      ar: item.name["ar"] ?? item.name["en"] ?? item.id,
+      en: item.name["en"] ?? item.name["ar"] ?? item.id,
+      names: item.name,
+      detailAr: item.qualityTip.ar,
+      detailEn: item.qualityTip.en,
+      negotiationAr: item.negotiationTip.ar,
+      negotiationEn: item.negotiationTip.en,
+      min: updated?.min ?? item.priceEGP_min,
+      max: updated?.max ?? item.priceEGP_max,
+      image: item.image,
+      imageSource: item.imageSource,
+    };
+  });
+  const catalogGiftIds = new Set(catalogGiftItems.map((item) => item.id));
+  const displayGiftItems = [
+    ...catalogGiftItems,
+    ...giftItems.filter((item) => !catalogGiftIds.has(item.id)),
+  ];
+  const selectedGift = displayGiftItems.find((item) => item.id === selectedGiftId);
+  const currencyRate = selectedCurrency === "EGP" ? 1 : exchangeRates?.[selectedCurrency];
+  const quotedAmount = Number(egpAmount);
+  const quoteStatus = selectedGift && egpAmount.trim() && Number.isFinite(quotedAmount)
+    ? quotedAmount < selectedGift.min
+      ? "belowRange"
+      : quotedAmount <= selectedGift.max
+        ? "withinRange"
+        : "aboveRange"
+    : null;
+  const featureTitle = (id: FeatureId) =>
+    id === "souvenirs" ? priceCopy.souvenirsTitle
+      : visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? c[id as keyof typeof c] ?? id;
+  const featureDescription = (id: FeatureId) =>
+    id === "souvenirs" ? priceCopy.souvenirsDesc
+      : visitorCopy[id as "souvenirs" | "discoveries"]?.desc ?? c[`${id}Desc` as keyof typeof c] ?? "";
   const optionNames = researcherOptionNames[lang as keyof typeof researcherOptionNames] ?? null;
   const [active, setActive] = useState<FeatureId | null>(null);
   const [selectedSite, setSelectedSite] = useState(sites[0].id);
@@ -660,6 +784,72 @@ export function HeritageExperiences() {
     visibleSites.some((site) => siteMapCategories[site.id] === category),
   );
 
+  useEffect(() => {
+    if (active !== "discoveries" || visitorTab !== "news") return;
+    let cancelled = false;
+    setDiscoveryLoading(true);
+    fetch("/api/news?lang=" + encodeURIComponent(lang))
+      .then((response) => { if (!response.ok) throw new Error("news unavailable"); return response.json(); })
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data?.items) ? data.items.filter((item: unknown) => {
+          const value = item as Record<string, unknown>;
+          return typeof value.title === "string" && typeof value.url === "string" && /^https?:\/\//i.test(value.url) && typeof value.image === "string" && /^https:\/\//i.test(value.image);
+        }) : [];
+        setDiscoveryItems(items);
+        setDiscoveryUpdatedAt(typeof data?.updatedAt === "string" ? data.updatedAt : "");
+        setDiscoveryError(false);
+      })
+      .catch(() => { if (!cancelled) setDiscoveryError(true); })
+      .finally(() => { if (!cancelled) setDiscoveryLoading(false); });
+    return () => { cancelled = true; };
+  }, [active, visitorTab, lang]);
+
+  useEffect(() => {
+    setSelectedCurrency(DEFAULT_CURRENCY_BY_LANGUAGE[lang] ?? "USD");
+  }, [lang]);
+
+  useEffect(() => {
+    if (active !== "souvenirs") return;
+    let cancelled = false;
+    fetch("/api/gifts?lang=" + encodeURIComponent(lang))
+      .then((response) => {
+        if (!response.ok) throw new Error("gift data unavailable");
+        return response.json() as Promise<GiftApiResponse>;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        const items = Array.isArray(data.gifts) ? data.gifts : [];
+        const localizedTip = (value: GiftApiItem["qualityTip"], locale: string) =>
+          typeof value === "string" ? value : value?.[locale] || value?.["en"] || "";
+        setGiftItems(items.map((item) => {
+          const names = item.names ?? {};
+          const name = names[lang] || item.name || item.nameAr || item.id;
+          return {
+            id: item.id,
+            ar: names["ar"] || item.nameAr || name,
+            en: names["en"] || item.name || name,
+            names,
+            detailAr: localizedTip(item.qualityTip, "ar"),
+            detailEn: localizedTip(item.qualityTip, "en"),
+            negotiationAr: localizedTip(item.negotiationTip, "ar"),
+            negotiationEn: localizedTip(item.negotiationTip, "en"),
+            min: Number(item.priceEGP?.min ?? 0),
+            max: Number(item.priceEGP?.max ?? 0),
+            image: item.image || "",
+            imageSource: item.imageSource ?? "",
+          };
+        }));
+        const rates = data.exchangeRates ?? {};
+        setExchangeRates(rates);
+        setGiftUpdatedAt(typeof data.updatedAt === "string" ? data.updatedAt : "");
+        setExchangeRateDate(typeof data.rateUpdatedAt === "string" ? data.rateUpdatedAt : "");
+        setExchangeRateError(!Object.values(rates).some((rate) => Number.isFinite(rate) && rate > 0));
+      })
+      .catch(() => { if (!cancelled) setExchangeRateError(true); });
+    return () => { cancelled = true; };
+  }, [active, lang]);
+
   return (
     <>
       <section className="athara-experiences" aria-labelledby="athara-experiences-title">
@@ -669,19 +859,19 @@ export function HeritageExperiences() {
           <p>{c.toolsText}</p>
         </div>
         <div className="athara-experience-grid">
-          {features.map(({ id, icon: Icon, titleKey, descKey, art }) => (
+          {features.map(({ id, icon: Icon, art }) => (
             <button key={id} type="button" className={`athara-experience-card athara-art-${art}`} onClick={() => {
               if (id === "map") {
                 setPeriod("all");
                 setMapCategory("all");
               }
               setActive(id);
-            }} aria-label={`${c[titleKey]}: ${c[descKey]}`}>
+            }} aria-label={`${featureTitle(id)}: ${featureDescription(id)}`}>
               <span className="athara-experience-icon" aria-hidden="true"><Icon size={24} strokeWidth={1.8} /></span>
               <span className="athara-experience-copy">
-                <strong>{c[titleKey]}</strong>
-                <small>{c[descKey]}</small>
-                <span className="athara-experience-open">{c.explore} <ChevronLeft size={15} /></span>
+                <strong>{featureTitle(id)}</strong>
+                <small>{featureDescription(id)}</small>
+                <span className="athara-experience-open">{priceCopy.explore} <ChevronLeft size={15} /></span>
               </span>
             </button>
           ))}
@@ -690,34 +880,140 @@ export function HeritageExperiences() {
 
       {active && (
         <div className="athara-feature-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setActive(null); }}>
-          <section className={`athara-feature-panel ${active === "map" ? "athara-map-panel" : ""}`} role="dialog" aria-modal="true" aria-label={c[features.find((f) => f.id === active)!.titleKey]}>
+          <section className={`athara-feature-panel ${active === "map" ? "athara-map-panel" : ""}`} role="dialog" aria-modal="true" aria-label={active === "souvenirs" || active === "discoveries" ? featureTitle(active) : active}>
             <header className="athara-feature-header">
               <div>
                 <span>𓂀 ATHARA</span>
-                <h2>{c[features.find((f) => f.id === active)!.titleKey]}</h2>
+                <h2>{active === "souvenirs" || active === "discoveries" ? featureTitle(active) : c[`${active}` as keyof typeof c]}</h2>
               </div>
-              <button type="button" onClick={() => setActive(null)} aria-label={c.close}><X /></button>
+              <button type="button" onClick={() => setActive(null)} aria-label={active === "souvenirs" ? priceCopy.close : c.close}><X /></button>
             </header>
 
-            {active === "timeline" && (
-              <div className="athara-feature-content">
-                <label className="athara-field-label">{c.chooseSite}
-                  <select value={selectedSite} onChange={(event) => setSelectedSite(event.target.value)}>
-                    {sites.map((site) => <option key={site.id} value={site.id}>{optionNames?.sites[site.id as keyof typeof researcherOptionNames.fr.sites] ?? site.name}</option>)}
-                  </select>
-                </label>
-                <div className="athara-timeline-hero">
-                  <span>𓊹</span><strong>{currentSite.name}</strong><small>{currentSite.region}</small>
+            {active === "souvenirs" && (
+              <div className="athara-feature-content athara-visitor-guide">
+                <section className="athara-visitor-intro"><h3>{priceCopy.introTitle}</h3><p>{priceCopy.introText}</p></section>
+                <div className="athara-price-converter">
+                  <label className="athara-field-label">{priceCopy.amount}
+                  <input inputMode="decimal" type="number" min="0" step="0.01" value={egpAmount} onChange={(event) => setEgpAmount(event.target.value)} />
+                  </label>
+                  <label className="athara-field-label">{priceCopy.currency}
+                    <select value={selectedCurrency} onChange={(event) => setSelectedCurrency(event.target.value as CurrencyCode)}>
+                      {CURRENCY_OPTIONS.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
+                    </select>
+                  </label>
+                  <div className="athara-currency-result">
+                    <small>{priceCopy.convertedAmount}</small>
+                    <strong>{currencyRate && Number.isFinite(quotedAmount) ? new Intl.NumberFormat(lang, { style: "currency", currency: selectedCurrency }).format(Math.max(0, quotedAmount) * currencyRate) : "—"}</strong>
+                    <span>{priceCopy.rate}: {currencyRate ? `1 EGP ≈ ${currencyRate.toFixed(6)} ${selectedCurrency}` : "—"}</span>
+                    {exchangeRateDate && <small>{new Date(exchangeRateDate).toLocaleString(lang)}</small>}
+                    {exchangeRateError && <small role="status">{priceCopy.rateError}</small>}
+                  </div>
                 </div>
-                <div className="athara-timeline-list">
-                  {currentSite.events.map((event, index) => (
-                    <article key={event.title} className="athara-timeline-event">
-                      <span className="athara-timeline-dot">{String(index + 1).padStart(2, "0")}</span>
-                      <div><small>{event.date}</small><h3>{event.title}</h3><p>{event.detail}</p></div>
-                    </article>
-                  ))}
+                <p className="athara-feature-note">{priceCopy.rateNote}</p>
+
+                <section className="athara-price-check">
+                  <h3>{priceCopy.checkTitle}</h3>
+                  <div className="athara-price-check-fields">
+                    <label className="athara-field-label">{priceCopy.product}
+                      <select value={selectedGiftId} onChange={(event) => setSelectedGiftId(event.target.value)}>
+                        {displayGiftItems.map((item) => (
+                          <option key={item.id} value={item.id}>{item.names?.[lang] || (lang === "ar" ? item.ar : item.en)}</option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
+                  {selectedGift && <p className={`athara-price-check-result ${quoteStatus ? `is-${quoteStatus}` : ""}`} aria-live="polite">
+                    {quoteStatus ? priceCopy[quoteStatus] : `${priceCopy.priceBand}: ${selectedGift.min}–${selectedGift.max} EGP`}
+                  </p>}
+                </section>
+
+                <div className="athara-souvenir-grid">
+                  {displayGiftItems.map((item) => {
+                    const convertedMin = currencyRate ? item.min * currencyRate : null;
+                    const convertedMax = currencyRate ? item.max * currencyRate : null;
+                    const title = item.names?.[lang] || (lang === "ar" ? item.ar : item.en);
+                    const detail = lang === "ar" ? item.detailAr : item.detailEn;
+                    const negotiation = lang === "ar" ? item.negotiationAr : item.negotiationEn;
+                    const photoSourceUrl = item.imageSource === "Bazzarka"
+                      ? "https://bazzarka.com/product-category/souvenirs/"
+                      : item.imageSource === "Egyptian Imports"
+                        ? "https://egyptianimports.com/"
+                        : "";
+                    const locale = lang === "ar" ? "ar-EG" : lang;
+                    const money = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
+                    return <article className="athara-souvenir-card" key={item.id}>
+                      <img src={item.image} alt={title} loading="lazy" onError={(event) => {
+                        event.currentTarget.onerror = null;
+                        event.currentTarget.src = "/gifts/mini-statue.svg";
+                      }} />
+                      <div className="athara-souvenir-card-copy">
+                        <h4>{title}</h4>
+                        <small>{priceCopy.photoSource}{photoSourceUrl
+                          ? <a href={photoSourceUrl} target="_blank" rel="noreferrer">{item.imageSource}</a>
+                          : item.imageSource || "ATHARA"}</small>
+                        <p>{detail}</p>
+                        {negotiation && <small>{priceCopy.negotiation}{negotiation}</small>}
+                        <strong>{money(item.min)}–{money(item.max)} EGP</strong>
+                        <span>{convertedMin !== null && convertedMax !== null
+                          ? `≈ ${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMin)}–${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMax)}`
+                          : `${selectedCurrency} —`}</span>
+                        <small>{priceCopy.perItem}</small>
+                      </div>
+                    </article>;
+                  })}
                 </div>
-                <p className="athara-feature-note">{c.timelineNote}</p>
+                <p className="athara-feature-note">{priceCopy.estimateNote}</p>
+
+                {giftUpdatedAt && <p className="athara-feature-note">{priceCopy.updated}{new Date(giftUpdatedAt).toLocaleString(lang)}</p>}
+                <div className="athara-visitor-notice"><strong>{priceCopy.priceNotice}</strong></div>
+                <h3>{priceCopy.priceSources}</h3>
+                <div className="athara-source-links">
+                  <a href="https://madeinegypt.com/retail/arts" target="_blank" rel="noreferrer">{priceCopy.sourceMadeInEgypt}</a>
+                  <a href="https://bazzarka.com/product-category/souvenirs/" target="_blank" rel="noreferrer">{priceCopy.sourceBazzarka}</a>
+                </div>
+              </div>
+            )}
+
+            {active === "discoveries" && (
+              <div className="athara-feature-content athara-visitor-guide">
+                <div className="athara-visitor-tabs" role="tablist" aria-label={visitorCopy.lawsTitle}>
+                  <button type="button" role="tab" aria-selected={visitorTab === "news"} className={visitorTab === "news" ? "is-active" : ""} onClick={() => setVisitorTab("news")}>{visitorCopy.discoveriesTitle}</button>
+                  <button type="button" role="tab" aria-selected={visitorTab === "laws"} className={visitorTab === "laws" ? "is-active" : ""} onClick={() => setVisitorTab("laws")}>{visitorCopy.lawsTitle}</button>
+                </div>
+                {visitorTab === "news" ? <>
+                  <p>{visitorCopy.discoveriesText}</p>
+                  {discoveryLoading && <p role="status">{newsCopy.loading}</p>}
+                  {!discoveryLoading && !discoveryError && discoveryItems.length === 0 && <p role="status">{newsCopy.empty}</p>}
+                  {discoveryError && <p role="status">{newsCopy.error}</p>}
+                  <div className="athara-discovery-news-grid">
+                    {discoveryItems.map((item) => (
+                      <article className="athara-discovery-news-card" key={item.id || item.url}>
+                        <a href={item.url} target="_blank" rel="noreferrer" className="athara-discovery-news-image"><img src={item.image} alt={item.title} loading="lazy" /></a>
+                        <div className="athara-discovery-news-copy">
+                          <small>{item.source} · <time dateTime={item.publishedAt}>{formatDiscoveryDate(item.publishedAt, lang)}</time></small>
+                          <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a></h3>
+                          {item.description && <p>{item.description}</p>}
+                          <a href={item.url} target="_blank" rel="noreferrer">{newsCopy.readOriginal} ↗</a>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                  {discoveryUpdatedAt && <p className="athara-feature-note">{lang === "ar" ? "آخر تحديث للأخبار: " : "News last updated: "}{new Date(discoveryUpdatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")}</p>}
+                </> : <>
+                  <p>{visitorCopy.lawsIntro}</p>
+                  <article className="athara-law-card"><Camera/><div><h3>{visitorCopy.photoTitle}</h3><p>{visitorCopy.photo}</p></div></article>
+                  <article className="athara-law-card"><ShieldCheck/><div><h3>{visitorCopy.accessTitle}</h3><p>{visitorCopy.access}</p></div></article>
+                  <article className="athara-law-card"><Landmark/><div><h3>{visitorCopy.heritageTitle}</h3><p>{visitorCopy.heritage}</p></div></article>
+                  <p className="athara-feature-note">{visitorCopy.lawNote}</p>
+                  <h3>{visitorCopy.official}</h3>
+                  <div className="athara-source-links">
+                    <a href="https://www.experienceegypt.eg/en/UsefulInfo" target="_blank" rel="noreferrer">Experience Egypt – Official visitor FAQs ↗</a>
+                    <a href="https://egymonuments.gov.eg/ar/news/egyptian-government-decided-to-allow-egyptians-and-tourists-to-take-photographs-for-free/" target="_blank" rel="noreferrer">Ministry of Tourism & Antiquities – Photography permits ↗</a>
+                    <a href="https://www.unesco.org/en/cultnatlaws/law-no-117-1983-promulgating-antiquities-protection-law" target="_blank" rel="noreferrer">UNESCO – Egypt Antiquities Protection Law ↗</a>
+                    <a href="https://www.loc.gov/item/global-legal-monitor/2022-09-08/egypt-prime-minister-issues-new-rules-on-personal-photography-in-public-places/" target="_blank" rel="noreferrer">Library of Congress – Decree 2720/2022 ↗</a>
+                  </div>
+                </>}
+                <p className="athara-feature-note">{visitorCopy.updated}</p>
               </div>
             )}
 

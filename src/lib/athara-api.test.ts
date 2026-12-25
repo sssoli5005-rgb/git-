@@ -17,6 +17,69 @@ describe("ATHARA API dispatch in the production server entry", () => {
     });
   });
 
+  it("dispatches translated archaeology news requests to the Cloudflare Worker", async () => {
+    const story = {
+      id: "story",
+      title: "A newly documented Egyptian tomb",
+      description: "An archaeological team reported a newly documented tomb.",
+      url: "https://english.ahram.org.eg/news/discovery",
+      image: "https://media.ahram.org.eg/images/discovery.jpg",
+      publishedAt: "2026-12-24",
+      source: "Ahram Online",
+      translations: {
+        ar: {
+          title: "اكتشاف مقبرة جديدة",
+          summary: "أعلن فريق أثري عن اكتشاف مقبرة جديدة.",
+        },
+      },
+    };
+    const response = await handleAtharaApiRequest(
+      new Request("https://athara.test/api/news?lang=ar"),
+      {
+        SCANNER_CACHE: {
+          get: vi.fn().mockResolvedValue({
+            items: [story],
+            updatedAt: "2026-12-24T00:00:00.000Z",
+            source: "Trusted publisher articles",
+          }),
+        },
+      },
+    );
+
+    expect(response?.status).toBe(200);
+    await expect(response?.json()).resolves.toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          title: "اكتشاف مقبرة جديدة",
+          description: "أعلن فريق أثري عن اكتشاف مقبرة جديدة.",
+          url: story.url,
+          image: story.image,
+        }),
+      ]),
+    });
+  });
+
+  it("serves the expanded Saqqara summary in the selected Chinese locale", async () => {
+    const response = await handleAtharaApiRequest(
+      new Request("https://athara.test/api/news?lang=zh"),
+      {
+        SCANNER_CACHE: {
+          get: vi.fn().mockResolvedValue(null),
+        },
+      },
+    );
+
+    expect(response?.status).toBe(200);
+    await expect(response?.json()).resolves.toMatchObject({
+      items: expect.arrayContaining([
+        expect.objectContaining({
+          title: "萨卡拉发现三具与拉美西斯二世王室有关的石棺",
+          description: expect.stringContaining("第十九王朝"),
+        }),
+      ]),
+    });
+  });
+
   it("reads Cloudflare bindings from Nitro's request runtime", async () => {
     const run = vi.fn().mockResolvedValue({
       response: JSON.stringify({

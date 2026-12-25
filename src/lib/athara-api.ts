@@ -1,6 +1,6 @@
 import atharaWorker from "../athara-worker.js";
 
-const ATHARA_API_PATHS = new Set(["/api/health", "/api/scan", "/api/guide"]);
+const ATHARA_API_PATHS = new Set(["/api/health", "/api/scan", "/api/guide", "/api/news"]);
 
 type CloudflareRequest = Request & {
   runtime?: {

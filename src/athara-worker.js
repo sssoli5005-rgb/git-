@@ -6,6 +6,8 @@ import {
   MAX_IMAGE_OUTPUT_BYTES,
 } from "./lib/worker-image-processing.js";
 import { scannerResultCopy } from "./i18n/translations.ts";
+import { refreshGiftPrices, getGiftPrices } from "./cron/gift-updater.ts";
+import { refreshArchaeologyNews, getArchaeologyNews } from "./cron/news-updater.ts";
 
 const EMBEDDED_CURATED_RECORDS = Array.isArray(curatedCatalogData?.records)
   ? curatedCatalogData.records
@@ -4715,9 +4717,104 @@ async function readLimitedHtml(response, maxBytes) {
   return html + decoder.decode();
 }
 
+
+const DISCOVERY_CACHE_KEY = "athara:archaeology-discoveries:v1";
+const DISCOVERY_FEED_URL = "https://news.google.com/rss/search?q=(Egypt+archaeology+discovery+OR+new+tomb+OR+pharaoh+OR+temple+excavation)+when:30d&hl=en-US&gl=US&ceid=US:en";
+
+function decodeXmlText(value) {
+  return String(value || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+    .replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+async function collectArchaeologyDiscoveries() {
+  const response = await fetch(DISCOVERY_FEED_URL, {
+    headers: { accept: "application/rss+xml, application/xml, text/xml", "user-agent": "ATHARA-Heritage-News/1.0" },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!response.ok) throw new Error("Discovery news feed unavailable");
+  const xml = await response.text();
+  const items = [...xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)].slice(0, 10);
+  const records = await Promise.all(items.map(async ([, item]) => {
+    const field = (tag) => item.match(new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s\\S]*?)<\\/" + tag + ">", "i"))?.[1] || "";
+    const title = decodeXmlText(field("title"));
+    const url = decodeXmlText(field("link"));
+    const description = decodeXmlText(field("description")).slice(0, 360);
+    const publishedAt = decodeXmlText(field("pubDate"));
+    const source = decodeXmlText(field("source")) || "Google News – publisher link";
+    let image = item.match(/<media:content[^>]+url=["']([^"']+)["']/i)?.[1] ||
+      item.match(/<media:thumbnail[^>]+url=["']([^"']+)["']/i)?.[1] ||
+      item.match(/<enclosure[^>]+url=["']([^"']+)["']/i)?.[1] || "";
+    if (!image && /^https?:\/\//i.test(url)) {
+      try {
+        const articleResponse = await fetch(url, {
+          headers: { accept: "text/html", "user-agent": "ATHARA-Heritage-News/1.0" },
+          redirect: "follow",
+          signal: AbortSignal.timeout(4500),
+        });
+        if (articleResponse.ok && /text\/html/i.test(articleResponse.headers.get("content-type") || "")) {
+          const html = await readLimitedHtml(articleResponse, 180_000);
+          image = html.match(/<meta[^>]+(?:property|name)=["'](?:og:image|twitter:image)["'][^>]+content=["']([^"']+)["']/i)?.[1] ||
+            html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["'](?:og:image|twitter:image)["']/i)?.[1] || "";
+          if (image.startsWith("//")) image = "https:" + image;
+          if (image.startsWith("/")) image = new URL(image, articleResponse.url || url).href;
+        }
+      } catch { /* Keep the article even when its publisher image is unavailable. */ }
+    }
+    return { id: url, title, description, url, source, publishedAt, image: /^https:\/\//i.test(image) ? image : "" };
+  }));
+  const seen = new Set();
+  return records.filter((item) => item.title && item.url && item.image && !seen.has(item.url) && seen.add(item.url)).slice(0, 8);
+}
+
+async function refreshArchaeologyDiscoveries(env) {
+  if (!env.SCANNER_CACHE?.put) return { updated: false, reason: "cache unavailable" };
+  const items = await collectArchaeologyDiscoveries();
+  if (!items.length) throw new Error("No archaeology news records returned");
+  const payload = { items, updatedAt: new Date().toISOString(), source: "Google News RSS; original publisher links" };
+  await env.SCANNER_CACHE.put(DISCOVERY_CACHE_KEY, JSON.stringify(payload), { expirationTtl: 60 * 60 * 24 * 45 });
+  return { updated: true, count: items.length, updatedAt: payload.updatedAt };
+}
+
+async function getArchaeologyDiscoveries(env) {
+  let cached = null;
+  try { cached = await env.SCANNER_CACHE?.get?.(DISCOVERY_CACHE_KEY, "json") || null; } catch { cached = null; }
+  if (cached?.items?.length) return cached;
+  try {
+    await refreshArchaeologyDiscoveries(env);
+    return await env.SCANNER_CACHE.get(DISCOVERY_CACHE_KEY, "json");
+  } catch (error) {
+    console.warn("ATHARA discovery feed refresh failed:", String(error?.message || error).slice(0, 160));
+    return cached || { items: [], updatedAt: null, source: "No cached news available" };
+  }
+}
+
 export default {
+  async scheduled(controller, env, ctx) {
+    const cron = controller?.cron || "";
+    if (cron === "0 4 1 * *") {
+      ctx.waitUntil(refreshGiftPrices(env, true).catch((error) => console.warn("ATHARA gift-price refresh failed:", String(error?.message || error).slice(0, 160))));
+      ctx.waitUntil(refreshArchaeologyNews(env).catch((error) => console.warn("ATHARA monthly archaeology-news refresh failed:", String(error?.message || error).slice(0, 160))));
+      ctx.waitUntil(refreshArchaeologyDiscoveries(env).catch((error) => console.warn("ATHARA legacy discoveries refresh failed:", String(error?.message || error).slice(0, 160))));
+    }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/gifts" && request.method === "GET") {
+      const requested = url.searchParams.get("lang") || request.headers.get("accept-language")?.split(",")[0]?.split("-")[0] || "en";
+      const payload = await getGiftPrices(env, requested);
+      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+    }
+    if (url.pathname === "/api/news" && request.method === "GET") {
+      const requested = url.searchParams.get("lang") || request.headers.get("accept-language")?.split(",")[0]?.split("-")[0] || "en";
+      const payload = await getArchaeologyNews(env, requested);
+      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+    }
+    if (url.pathname === "/api/discoveries" && request.method === "GET") {
+      const payload = await getArchaeologyDiscoveries(env);
+      return new Response(JSON.stringify(payload), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" } });
+    }
     if (url.pathname === "/api/health" && request.method === "GET") {
       const geminiConfigured = typeof env.SCANNER_GEMINI_API_KEY === "string" && Boolean(env.SCANNER_GEMINI_API_KEY.trim());
       const localOllama = !geminiConfigured && !env.AI && typeof env.SCANNER_OLLAMA_BASE_URL === "string";
