@@ -949,9 +949,20 @@ export function HeritageExperiences() {
                   {discoveryUpdatedAt && <p className="athara-feature-note">{lang === "ar" ? "آخر تحديث للأخبار: " : "News last updated: "}{new Date(discoveryUpdatedAt).toLocaleString(lang === "ar" ? "ar-EG" : "en-GB")}</p>}
                 </> : <>
                   <p>{visitorCopy.lawsIntro}</p>
-                  <article className="athara-law-card"><Camera/><div><h3>{visitorCopy.photoTitle}</h3><p>{visitorCopy.photo}</p></div></article>
-                  <article className="athara-law-card"><ShieldCheck/><div><h3>{visitorCopy.accessTitle}</h3><p>{visitorCopy.access}</p></div></article>
-                  <article className="athara-law-card"><Landmark/><div><h3>{visitorCopy.heritageTitle}</h3><p>{visitorCopy.heritage}</p></div></article>
+                  <div className="athara-law-grid">
+                    <article className="athara-law-card">
+                      <img src="https://egymonuments.gov.eg/media/7956/b901d3c03922b8644e2628feb32674b7-2.jpeg?anchor=center&amp;mode=crop&amp;width=1000&amp;height=550&amp;rnd=133246570520000000" alt={visitorCopy.photoTitle} loading="lazy" />
+                      <div className="athara-law-card-copy"><Camera/><div><h3>{visitorCopy.photoTitle}</h3><p>{visitorCopy.photo}</p></div></div>
+                    </article>
+                    <article className="athara-law-card">
+                      <img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Pyramids_of_Giza.jpg" alt={visitorCopy.accessTitle} loading="lazy" />
+                      <div className="athara-law-card-copy"><ShieldCheck/><div><h3>{visitorCopy.accessTitle}</h3><p>{visitorCopy.access}</p></div></div>
+                    </article>
+                    <article className="athara-law-card">
+                      <img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/British_Museum_(Do_not_touch)_(3527258456).jpg" alt={visitorCopy.heritageTitle} loading="lazy" />
+                      <div className="athara-law-card-copy"><Landmark/><div><h3>{visitorCopy.heritageTitle}</h3><p>{visitorCopy.heritage}</p></div></div>
+                    </article>
+                  </div>
                   <p className="athara-feature-note">{visitorCopy.lawNote}</p>
                   <h3>{visitorCopy.official}</h3>
                   <div className="athara-source-links">

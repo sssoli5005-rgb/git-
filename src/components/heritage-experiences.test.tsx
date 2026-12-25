@@ -21,6 +21,23 @@ describe("HeritageExperiences map categories", () => {
     expect(screen.getByRole("button", { name: /خريطة مصر القديمة/ })).toBeInTheDocument();
   });
 
+  it("adds live visual illustrations to the visitor rules", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ items: [], updatedAt: "" })));
+    render(
+      <LanguageProvider>
+        <HeritageExperiences />
+      </LanguageProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /الاكتشافات الأثرية/ }));
+    fireEvent.click(screen.getByRole("tab", { name: "اعرف القواعد قبل زيارتك" }));
+
+    const images = await screen.findAllByRole("img");
+    expect(images).toHaveLength(3);
+    expect(images[0]).toHaveAttribute("src", expect.stringContaining("egymonuments.gov.eg"));
+    expect(images[1]).toHaveAttribute("src", expect.stringContaining("Pyramids_of_Giza"));
+    expect(images[2]).toHaveAttribute("src", expect.stringContaining("British_Museum"));
+  });
+
   it("renders catalog souvenirs with Egyptian-pound and live-dollar price ranges", async () => {
     vi.stubGlobal(
       "fetch",

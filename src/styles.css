@@ -1864,8 +1864,11 @@ body {
 .athara-visitor-tabs { display:flex; flex-wrap:wrap; gap:8px; border-bottom:1px solid #a57b3f66; padding-bottom:12px; }
 .athara-visitor-tabs button { padding:10px 14px; border:1px solid #a57b3f88; color:#e8d5b4; }
 .athara-visitor-tabs button.is-active { background:#7b5525; color:#fff3d6; border-color:#e0b96b; }
-.athara-law-card { display:grid; grid-template-columns:28px 1fr; gap:12px; align-items:start; padding:14px; border:1px solid #a57b3f55; background:#1b140d; }
-.athara-law-card > svg { color:#e7c477; width:22px; height:22px; margin-top:3px; }
+.athara-law-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.athara-law-card { display:grid; gap:10px; overflow:hidden; border:1px solid #a57b3f55; background:#1b140d; }
+.athara-law-card > img { display:block; width:100%; height:180px; object-fit:cover; background:#24190f; }
+.athara-law-card-copy { display:grid; grid-template-columns:28px 1fr; gap:10px; align-items:start; padding:14px; }
+.athara-law-card-copy > svg { color:#e7c477; width:22px; height:22px; margin-top:3px; }
 .athara-law-card h3 { margin:0 0 6px; }
 @media(max-width:700px) { .athara-experience-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .athara-experience-card { min-height:210px; padding:14px; } }
 
@@ -1893,4 +1896,6 @@ body {
 @media(max-width:600px) {
   .athara-souvenir-grid { grid-template-columns:1fr; }
   .athara-souvenir-card > img { height:220px; }
+  .athara-law-grid { grid-template-columns:1fr; }
+  .athara-law-card > img { height:220px; }
 }
