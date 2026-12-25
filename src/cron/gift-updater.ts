@@ -1,10 +1,9 @@
-import giftData from "../data/gift-prices.json";
 import { GIFT_CATALOG } from "../data/gift-catalog";
 
 const CACHE_KEY = "gift-prices-v3";
 const REFRESH_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
 const EXCHANGE_URL = "https://open.er-api.com/v6/latest/EGP";
-const CURRENCY_CODES = ["USD", "EUR", "GBP", "CNY", "JPY", "KRW", "RUB", "SAR", "AED", "CAD", "AUD"] as const;
+const CURRENCY_CODES = ["USD", "EUR", "GBP", "CNY", "JPY", "TRY", "KRW", "RUB", "SAR", "AED", "CAD", "AUD"] as const;
 const LANG_FIELDS: Record<string, string> = {
   ar: "nameAr",
   en: "nameEn",
@@ -67,36 +66,7 @@ function getBundledRecords(): GiftRecord[] {
     priceSourceUrl: "https://bazzarka.com/product-category/souvenirs/",
   }));
   const catalogIds = new Set(catalogRecords.map((gift) => gift.id));
-  const additionalRecords: GiftRecord[] = giftData.records
-    .filter((gift) => !catalogIds.has(gift.id))
-    .map((gift) => ({
-      id: gift.id,
-      names: {
-        ar: gift.nameAr,
-        en: gift.nameEn,
-        es: gift.nameEs,
-        fr: gift.nameFr,
-        de: gift.nameDe,
-        it: gift.nameIt,
-        zh: gift.nameZh,
-        ja: gift.nameJa,
-        ko: gift.nameKo,
-        ru: gift.nameRu,
-      },
-      category: gift.category,
-      image: gift.image,
-      imageSource: "ATHARA illustration",
-      priceEGP_min: gift.priceEGP_min,
-      priceEGP_max: gift.priceEGP_max,
-      qualityTip: { ar: gift.qualityTip, en: gift.qualityTip },
-      negotiationTip: { ar: gift.negotiationTip, en: gift.negotiationTip },
-      lastUpdated: gift.lastUpdated,
-      priceBasis: gift.priceBasis,
-      priceSource: gift.priceSource,
-      priceSourceUrl: gift.priceSourceUrl,
-    }));
-
-  return [...catalogRecords, ...additionalRecords];
+  return catalogRecords;
 }
 
 function readExchangeRates(payload: unknown): ExchangeRates {

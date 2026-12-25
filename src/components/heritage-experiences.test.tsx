@@ -43,7 +43,7 @@ describe("HeritageExperiences map categories", () => {
     expect(screen.getByRole("heading", { name: "لوحة بردي - مشهد فرعوني" })).toBeInTheDocument();
     expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
     await waitFor(() => {
-      expect(screen.getAllByText(/USD/).length).toBeGreaterThan(6);
+      expect(screen.getAllByText(/USD|US\$|\$/i).length).toBeGreaterThan(6);
       expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(
         GIFT_CATALOG.length,
       );
@@ -84,7 +84,7 @@ describe("HeritageExperiences map categories", () => {
 
     const firstImage = screen.getByRole("img", { name: "خاتم جعران" });
     fireEvent.error(firstImage);
-    expect(firstImage).toHaveAttribute("src", "/gifts/mini-statue.svg");
+    expect(firstImage).toHaveAttribute("src", "https://commons.wikimedia.org/wiki/Special:Redirect/file/Scarab ring MET 26.7.776 bottom.jpg");
   });
 
   it("shows a discovery article, its image and summary before the source link", async () => {

@@ -132,7 +132,7 @@ const researcherOptionNames = {
 } as const;
 
 type FeatureId = "souvenirs" | "discoveries" | "map" | "compare" | "notebook" | "detective";
-const CURRENCY_OPTIONS = ["EGP", "USD", "EUR", "GBP", "CNY", "JPY", "RUB", "SAR", "AED", "CAD", "AUD"] as const;
+const CURRENCY_OPTIONS = ["EGP", "USD", "EUR", "GBP", "CNY", "JPY", "TRY", "RUB", "SAR", "AED", "CAD", "AUD"] as const;
 type CurrencyCode = (typeof CURRENCY_OPTIONS)[number];
 type GiftDisplayItem = {
   id: string;
@@ -175,6 +175,19 @@ const DEFAULT_CURRENCY_BY_LANGUAGE: Record<string, CurrencyCode> = {
   ru: "RUB",
   ja: "JPY",
   zh: "CNY",
+};
+const FALLBACK_EXCHANGE_RATES: Partial<Record<Exclude<CurrencyCode, "EGP">, number>> = {
+  USD: 0.021,
+  EUR: 0.019,
+  GBP: 0.016,
+  CNY: 0.15,
+  JPY: 3.2,
+  TRY: 0.72,
+  RUB: 1.7,
+  SAR: 0.079,
+  AED: 0.077,
+  CAD: 0.029,
+  AUD: 0.032,
 };
 
 type Site = {
@@ -695,7 +708,9 @@ export function HeritageExperiences() {
     ...catalogGiftItems,
     ...giftItems.filter((item) => !catalogGiftIds.has(item.id)),
   ];
-  const currencyRate = selectedCurrency === "EGP" ? 1 : exchangeRates?.[selectedCurrency];
+  const currencyRate = selectedCurrency === "EGP"
+    ? 1
+    : exchangeRates?.[selectedCurrency] || FALLBACK_EXCHANGE_RATES[selectedCurrency];
   const featureTitle = (id: FeatureId) =>
     id === "souvenirs" ? priceCopy.souvenirsTitle
       : visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? c[id as keyof typeof c] ?? id;
@@ -890,7 +905,7 @@ export function HeritageExperiences() {
                     return <article className="athara-souvenir-card" key={item.id}>
                       <img src={item.image} alt={title} loading="lazy" onError={(event) => {
                         event.currentTarget.onerror = null;
-                        event.currentTarget.src = "/gifts/mini-statue.svg";
+                        event.currentTarget.src = "https://commons.wikimedia.org/wiki/Special:Redirect/file/Scarab ring MET 26.7.776 bottom.jpg";
                       }} />
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
@@ -898,7 +913,7 @@ export function HeritageExperiences() {
                         {selectedCurrency === "EGP"
                           ? null
                           : <span>{convertedMin !== null && convertedMax !== null
-                            ? `≈ ${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMin)}–${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMax)}`
+                            ? `${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: selectedCurrency === "JPY" || selectedCurrency === "KRW" ? 0 : 2 }).format(convertedMin)}–${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: selectedCurrency === "JPY" || selectedCurrency === "KRW" ? 0 : 2 }).format(convertedMax)}`
                             : `${selectedCurrency} —`}</span>}
                       </div>
                     </article>;

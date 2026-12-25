@@ -25,8 +25,8 @@ describe("gift price updater", () => {
       },
     };
     const rateSets = [
-      { USD: 0.02, EUR: 0.018, GBP: 0.015, CNY: 0.12, JPY: 3, KRW: 24, RUB: 1.5, SAR: 0.07, AED: 0.068, CAD: 0.026, AUD: 0.028 },
-      { USD: 0.01, EUR: 0.009, GBP: 0.0075, CNY: 0.06, JPY: 1.5, KRW: 12, RUB: 0.75, SAR: 0.035, AED: 0.034, CAD: 0.013, AUD: 0.014 },
+      { USD: 0.02, EUR: 0.018, GBP: 0.015, CNY: 0.12, JPY: 3, TRY: 0.72, KRW: 24, RUB: 1.5, SAR: 0.07, AED: 0.068, CAD: 0.026, AUD: 0.028 },
+      { USD: 0.01, EUR: 0.009, GBP: 0.0075, CNY: 0.06, JPY: 1.5, TRY: 0.36, KRW: 12, RUB: 0.75, SAR: 0.035, AED: 0.034, CAD: 0.013, AUD: 0.014 },
     ];
     let responseIndex = 0;
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({

@@ -46,7 +46,7 @@ async function getExchangeRates(env: CatalogEnv, fetcher: typeof fetch): Promise
   }
 
   try {
-    const response = await fetcher("https://api.frankfurter.app/latest?from=EGP&to=USD,EUR,CNY,JPY,KRW,RUB", {
+    const response = await fetcher("https://api.frankfurter.app/latest?from=EGP&to=USD,EUR,CNY,JPY,TRY,KRW,RUB", {
       headers: { accept: "application/json" },
       signal: AbortSignal.timeout(8000),
     });
@@ -58,7 +58,7 @@ async function getExchangeRates(env: CatalogEnv, fetcher: typeof fetch): Promise
     }
     return rates;
   } catch {
-    return { EGP: 1, USD: 0.021, EUR: 0.019, CNY: 0.15, JPY: 3.2, KRW: 28, RUB: 1.7 };
+    return { EGP: 1, USD: 0.021, EUR: 0.019, CNY: 0.15, JPY: 3.2, TRY: 0.72, KRW: 28, RUB: 1.7 };
   }
 }
 
