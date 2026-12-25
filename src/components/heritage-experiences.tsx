@@ -959,7 +959,7 @@ export function HeritageExperiences() {
                       <div className="athara-law-card-copy"><ShieldCheck/><div><h3>{visitorCopy.accessTitle}</h3><p>{visitorCopy.access}</p></div></div>
                     </article>
                     <article className="athara-law-card">
-                      <img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/British_Museum_(Do_not_touch)_(3527258456).jpg" alt={visitorCopy.heritageTitle} loading="lazy" />
+                      <img src="https://commons.wikimedia.org/wiki/Special:Redirect/file/Egyptian_Museum_Cairo_inside.jpg" alt={visitorCopy.heritageTitle} loading="lazy" />
                       <div className="athara-law-card-copy"><Landmark/><div><h3>{visitorCopy.heritageTitle}</h3><p>{visitorCopy.heritage}</p></div></div>
                     </article>
                   </div>
