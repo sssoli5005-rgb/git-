@@ -26,7 +26,7 @@ binding = "CATALOG_KV"
 id = "842c6c4a3a4144a090dca5ad940ec737"
 
 [triggers]
-crons = ["0 0 * * *"]
+crons = ["0 4 1 * *"]
 
 [assets]
 directory = "./public"

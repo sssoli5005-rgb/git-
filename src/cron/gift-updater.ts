@@ -1,6 +1,6 @@
 import { GIFT_CATALOG } from "../data/gift-catalog";
 
-const CACHE_KEY = "gift-prices-v3";
+const CACHE_KEY = "gift-prices-v4";
 const REFRESH_INTERVAL_MS = 30 * 24 * 60 * 60 * 1000;
 const EXCHANGE_URL = "https://open.er-api.com/v6/latest/EGP";
 const CURRENCY_CODES = ["USD", "EUR", "GBP", "CNY", "JPY", "TRY", "KRW", "RUB", "SAR", "AED", "CAD", "AUD"] as const;
