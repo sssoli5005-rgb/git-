@@ -3293,7 +3293,7 @@ export const archaeologyNewsCopy = {
 export const giftPriceGuideCopy = {
   ar: {
     souvenirsTitle: "دليل أسعار الهدايا",
-    souvenirsDesc: "قارن نطاقات الأسعار وحوّل الجنيه المصري لعملتك.",
+    souvenirsDesc: "قارن نطاقات الأسعار بالجنيه المصري والدولار الأمريكي.",
     explore: "استكشف",
     close: "إغلاق",
     introTitle: "افهم العملة المصرية",
@@ -3323,7 +3323,7 @@ export const giftPriceGuideCopy = {
   },
   en: {
     souvenirsTitle: "Souvenir Price Guide",
-    souvenirsDesc: "Compare guide ranges and convert Egyptian pounds to your currency.",
+    souvenirsDesc: "Compare Egyptian-pound ranges with approximate US-dollar prices.",
     explore: "Explore",
     close: "Close",
     introTitle: "Understand Egyptian money",
@@ -3353,7 +3353,7 @@ export const giftPriceGuideCopy = {
   },
   fr: {
     souvenirsTitle: "Guide des prix des souvenirs",
-    souvenirsDesc: "Comparez les fourchettes et convertissez les livres égyptiennes.",
+    souvenirsDesc: "Comparez les fourchettes en livres égyptiennes avec les prix approximatifs en dollars américains.",
     explore: "Explorer",
     close: "Fermer",
     introTitle: "Comprendre la monnaie égyptienne",
@@ -3383,7 +3383,7 @@ export const giftPriceGuideCopy = {
   },
   es: {
     souvenirsTitle: "Guía de precios de recuerdos",
-    souvenirsDesc: "Compara intervalos y convierte libras egipcias a tu moneda.",
+    souvenirsDesc: "Compara los rangos en libras egipcias con precios aproximados en dólares estadounidenses.",
     explore: "Explorar",
     close: "Cerrar",
     introTitle: "Entiende la moneda egipcia",
@@ -3413,7 +3413,7 @@ export const giftPriceGuideCopy = {
   },
   it: {
     souvenirsTitle: "Guida ai prezzi dei souvenir",
-    souvenirsDesc: "Confronta gli intervalli e converti le sterline egiziane.",
+    souvenirsDesc: "Confronta gli intervalli in sterline egiziane con prezzi approssimativi in dollari USA.",
     explore: "Esplora",
     close: "Chiudi",
     introTitle: "Capire la valuta egiziana",
@@ -3443,7 +3443,7 @@ export const giftPriceGuideCopy = {
   },
   de: {
     souvenirsTitle: "Souvenir-Preisführer",
-    souvenirsDesc: "Vergleichen Sie Richtwerte und rechnen Sie ägyptische Pfund um.",
+    souvenirsDesc: "Vergleichen Sie Richtwerte in ägyptischen Pfund mit ungefähren US-Dollar-Preisen.",
     explore: "Erkunden",
     close: "Schließen",
     introTitle: "Ägyptisches Geld verstehen",
@@ -3473,7 +3473,7 @@ export const giftPriceGuideCopy = {
   },
   ru: {
     souvenirsTitle: "Цены на сувениры",
-    souvenirsDesc: "Сравните ориентиры и пересчитайте египетские фунты.",
+    souvenirsDesc: "Сравните диапазоны в египетских фунтах с примерными ценами в долларах США.",
     explore: "Изучить",
     close: "Закрыть",
     introTitle: "Египетская валюта",
@@ -3503,7 +3503,7 @@ export const giftPriceGuideCopy = {
   },
   ja: {
     souvenirsTitle: "お土産価格ガイド",
-    souvenirsDesc: "参考価格を比較し、エジプト・ポンドを換算できます。",
+    souvenirsDesc: "エジプト・ポンドの参考価格と概算ドル価格を比較できます。",
     explore: "見る",
     close: "閉じる",
     introTitle: "エジプトの通貨について",
@@ -3533,7 +3533,7 @@ export const giftPriceGuideCopy = {
   },
   zh: {
     souvenirsTitle: "纪念品价格指南",
-    souvenirsDesc: "比较参考价格，并将埃及镑换算成所选货币。",
+    souvenirsDesc: "比较埃及镑参考价格与美元概算价格。",
     explore: "探索",
     close: "关闭",
     introTitle: "了解埃及货币",

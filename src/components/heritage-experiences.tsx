@@ -665,15 +665,10 @@ export function HeritageExperiences() {
   const priceCopy = giftPriceGuideCopy[lang] ?? giftPriceGuideCopy.en;
   const newsCopy = archaeologyNewsCopy[lang] ?? archaeologyNewsCopy.en;
   const [visitorTab, setVisitorTab] = useState<"news" | "laws">("news");
-  const [egpAmount, setEgpAmount] = useState("500");
   const [exchangeRates, setExchangeRates] = useState<GiftApiResponse["exchangeRates"]>({});
-  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>("USD");
-  const [selectedGiftId, setSelectedGiftId] = useState(GIFT_CATALOG[0]?.id ?? "");
-  const [exchangeRateDate, setExchangeRateDate] = useState("");
-  const [exchangeRateError, setExchangeRateError] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState<CurrencyCode>(DEFAULT_CURRENCY_BY_LANGUAGE[lang] ?? "USD");
   const [discoveryItems, setDiscoveryItems] = useState<Array<{id:string;title:string;description:string;url:string;source:string;publishedAt:string;image:string}>>([]);
   const [giftItems, setGiftItems] = useState<GiftDisplayItem[]>([]);
-  const [giftUpdatedAt, setGiftUpdatedAt] = useState("");
   const [discoveryUpdatedAt, setDiscoveryUpdatedAt] = useState("");
   const [discoveryLoading, setDiscoveryLoading] = useState(false);
   const [discoveryError, setDiscoveryError] = useState(false);
@@ -700,16 +695,7 @@ export function HeritageExperiences() {
     ...catalogGiftItems,
     ...giftItems.filter((item) => !catalogGiftIds.has(item.id)),
   ];
-  const selectedGift = displayGiftItems.find((item) => item.id === selectedGiftId);
   const currencyRate = selectedCurrency === "EGP" ? 1 : exchangeRates?.[selectedCurrency];
-  const quotedAmount = Number(egpAmount);
-  const quoteStatus = selectedGift && egpAmount.trim() && Number.isFinite(quotedAmount)
-    ? quotedAmount < selectedGift.min
-      ? "belowRange"
-      : quotedAmount <= selectedGift.max
-        ? "withinRange"
-        : "aboveRange"
-    : null;
   const featureTitle = (id: FeatureId) =>
     id === "souvenirs" ? priceCopy.souvenirsTitle
       : visitorCopy[id as "souvenirs" | "discoveries"]?.title ?? c[id as keyof typeof c] ?? id;
@@ -842,11 +828,7 @@ export function HeritageExperiences() {
         }));
         const rates = data.exchangeRates ?? {};
         setExchangeRates(rates);
-        setGiftUpdatedAt(typeof data.updatedAt === "string" ? data.updatedAt : "");
-        setExchangeRateDate(typeof data.rateUpdatedAt === "string" ? data.rateUpdatedAt : "");
-        setExchangeRateError(!Object.values(rates).some((rate) => Number.isFinite(rate) && rate > 0));
       })
-      .catch(() => { if (!cancelled) setExchangeRateError(true); });
     return () => { cancelled = true; };
   }, [active, lang]);
 
@@ -891,54 +873,18 @@ export function HeritageExperiences() {
 
             {active === "souvenirs" && (
               <div className="athara-feature-content athara-visitor-guide">
-                <section className="athara-visitor-intro"><h3>{priceCopy.introTitle}</h3><p>{priceCopy.introText}</p></section>
-                <div className="athara-price-converter">
-                  <label className="athara-field-label">{priceCopy.amount}
-                  <input inputMode="decimal" type="number" min="0" step="0.01" value={egpAmount} onChange={(event) => setEgpAmount(event.target.value)} />
-                  </label>
+                <div className="athara-gift-currency-select">
                   <label className="athara-field-label">{priceCopy.currency}
                     <select value={selectedCurrency} onChange={(event) => setSelectedCurrency(event.target.value as CurrencyCode)}>
                       {CURRENCY_OPTIONS.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
                     </select>
                   </label>
-                  <div className="athara-currency-result">
-                    <small>{priceCopy.convertedAmount}</small>
-                    <strong>{currencyRate && Number.isFinite(quotedAmount) ? new Intl.NumberFormat(lang, { style: "currency", currency: selectedCurrency }).format(Math.max(0, quotedAmount) * currencyRate) : "—"}</strong>
-                    <span>{priceCopy.rate}: {currencyRate ? `1 EGP ≈ ${currencyRate.toFixed(6)} ${selectedCurrency}` : "—"}</span>
-                    {exchangeRateDate && <small>{new Date(exchangeRateDate).toLocaleString(lang)}</small>}
-                    {exchangeRateError && <small role="status">{priceCopy.rateError}</small>}
-                  </div>
                 </div>
-                <p className="athara-feature-note">{priceCopy.rateNote}</p>
-
-                <section className="athara-price-check">
-                  <h3>{priceCopy.checkTitle}</h3>
-                  <div className="athara-price-check-fields">
-                    <label className="athara-field-label">{priceCopy.product}
-                      <select value={selectedGiftId} onChange={(event) => setSelectedGiftId(event.target.value)}>
-                        {displayGiftItems.map((item) => (
-                          <option key={item.id} value={item.id}>{item.names?.[lang] || (lang === "ar" ? item.ar : item.en)}</option>
-                        ))}
-                      </select>
-                    </label>
-                  </div>
-                  {selectedGift && <p className={`athara-price-check-result ${quoteStatus ? `is-${quoteStatus}` : ""}`} aria-live="polite">
-                    {quoteStatus ? priceCopy[quoteStatus] : `${priceCopy.priceBand}: ${selectedGift.min}–${selectedGift.max} EGP`}
-                  </p>}
-                </section>
-
                 <div className="athara-souvenir-grid">
                   {displayGiftItems.map((item) => {
                     const convertedMin = currencyRate ? item.min * currencyRate : null;
                     const convertedMax = currencyRate ? item.max * currencyRate : null;
                     const title = item.names?.[lang] || (lang === "ar" ? item.ar : item.en);
-                    const detail = lang === "ar" ? item.detailAr : item.detailEn;
-                    const negotiation = lang === "ar" ? item.negotiationAr : item.negotiationEn;
-                    const photoSourceUrl = item.imageSource === "Bazzarka"
-                      ? "https://bazzarka.com/product-category/souvenirs/"
-                      : item.imageSource === "Egyptian Imports"
-                        ? "https://egyptianimports.com/"
-                        : "";
                     const locale = lang === "ar" ? "ar-EG" : lang;
                     const money = (value: number) => new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(value);
                     return <article className="athara-souvenir-card" key={item.id}>
@@ -948,28 +894,15 @@ export function HeritageExperiences() {
                       }} />
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
-                        <small>{priceCopy.photoSource}{photoSourceUrl
-                          ? <a href={photoSourceUrl} target="_blank" rel="noreferrer">{item.imageSource}</a>
-                          : item.imageSource || "ATHARA"}</small>
-                        <p>{detail}</p>
-                        {negotiation && <small>{priceCopy.negotiation}{negotiation}</small>}
                         <strong>{money(item.min)}–{money(item.max)} EGP</strong>
-                        <span>{convertedMin !== null && convertedMax !== null
-                          ? `≈ ${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMin)}–${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMax)}`
-                          : `${selectedCurrency} —`}</span>
-                        <small>{priceCopy.perItem}</small>
+                        {selectedCurrency === "EGP"
+                          ? null
+                          : <span>{convertedMin !== null && convertedMax !== null
+                            ? `≈ ${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMin)}–${new Intl.NumberFormat(locale, { style: "currency", currency: selectedCurrency, maximumFractionDigits: 2 }).format(convertedMax)}`
+                            : `${selectedCurrency} —`}</span>}
                       </div>
                     </article>;
                   })}
-                </div>
-                <p className="athara-feature-note">{priceCopy.estimateNote}</p>
-
-                {giftUpdatedAt && <p className="athara-feature-note">{priceCopy.updated}{new Date(giftUpdatedAt).toLocaleString(lang)}</p>}
-                <div className="athara-visitor-notice"><strong>{priceCopy.priceNotice}</strong></div>
-                <h3>{priceCopy.priceSources}</h3>
-                <div className="athara-source-links">
-                  <a href="https://madeinegypt.com/retail/arts" target="_blank" rel="noreferrer">{priceCopy.sourceMadeInEgypt}</a>
-                  <a href="https://bazzarka.com/product-category/souvenirs/" target="_blank" rel="noreferrer">{priceCopy.sourceBazzarka}</a>
                 </div>
               </div>
             )}

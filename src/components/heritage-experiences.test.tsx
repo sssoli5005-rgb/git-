@@ -50,7 +50,7 @@ describe("HeritageExperiences map categories", () => {
     });
   });
 
-  it("checks a seller's quote in a selected currency and keeps an image fallback", async () => {
+  it("shows EGP ranges, converts card prices to the selected currency, and keeps an image fallback", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn(async () =>
@@ -68,17 +68,19 @@ describe("HeritageExperiences map categories", () => {
       </LanguageProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
-
-    fireEvent.change(screen.getByLabelText("اعرض السعر بعملة"), {
-      target: { value: "CNY" },
+    const currencySelect = screen.getByLabelText("اعرض السعر بعملة");
+    expect(currencySelect).toBeInTheDocument();
+    expect(screen.queryByLabelText("السعر الذي عرضه البائع بالجنيه المصري")).not.toBeInTheDocument();
+    expect(screen.queryByText("القيمة التقريبية")).not.toBeInTheDocument();
+    expect(screen.queryByText(/سعر الصرف التقريبي/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/تعذر تحديث سعر الصرف الآن/)).not.toBeInTheDocument();
+    expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
+    fireEvent.change(currencySelect, { target: { value: "CNY" } });
+    await waitFor(() => {
+      expect(screen.getAllByText(/¥|CNY|CN¥|جنيه صيني/i).length).toBeGreaterThanOrEqual(6);
     });
-    const quoteInput = screen.getByLabelText("السعر الذي عرضه البائع بالجنيه المصري");
-    fireEvent.change(quoteInput, { target: { value: "100" } });
-    expect(await screen.findByText(/أقل من النطاق الاسترشادي/)).toBeInTheDocument();
-    expect(await screen.findByText(/1 EGP ≈ 0\.120000 CNY/)).toBeInTheDocument();
-
-    fireEvent.change(quoteInput, { target: { value: "200" } });
-    expect(screen.getByText(/داخل النطاق الاسترشادي/)).toBeInTheDocument();
+    expect(screen.queryByText(/مصدر الصورة/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/نصيحة للمساومة/)).not.toBeInTheDocument();
 
     const firstImage = screen.getByRole("img", { name: "خاتم جعران" });
     fireEvent.error(firstImage);
