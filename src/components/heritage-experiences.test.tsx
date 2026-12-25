@@ -35,7 +35,7 @@ describe("HeritageExperiences map categories", () => {
     expect(images).toHaveLength(3);
     expect(images[0]).toHaveAttribute("src", expect.stringContaining("egymonuments.gov.eg"));
     expect(images[1]).toHaveAttribute("src", expect.stringContaining("Pyramids_of_Giza"));
-    expect(images[2]).toHaveAttribute("src", expect.stringContaining("Egyptian_Museum_Cairo_inside"));
+    expect(images[2]).toHaveAttribute("src", expect.stringContaining("Egyptian_Museum_Cairo_statue"));
   });
 
   it("renders catalog souvenirs with Egyptian-pound and live-dollar price ranges", async () => {
