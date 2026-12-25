@@ -39,8 +39,8 @@ describe("HeritageExperiences map categories", () => {
       </LanguageProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: /دليل أسعار الهدايا/ }));
-    expect(screen.getByRole("heading", { name: "خاتم جعران" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "لوحة بردي - مشهد فرعوني" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "مجسم أبو الهول والأهرامات الصغير" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "بردية فرعون وقط والأهرامات" })).toBeInTheDocument();
     expect(screen.getAllByText(/EGP/).length).toBeGreaterThanOrEqual(6);
     await waitFor(() => {
       expect(screen.getAllByText(/USD|US\$|\$/i).length).toBeGreaterThan(6);
@@ -82,9 +82,9 @@ describe("HeritageExperiences map categories", () => {
     expect(screen.queryByText(/مصدر الصورة/)).not.toBeInTheDocument();
     expect(screen.queryByText(/نصيحة للمساومة/)).not.toBeInTheDocument();
 
-    const firstImage = screen.getByRole("img", { name: "خاتم جعران" });
+    const firstImage = screen.getByRole("img", { name: "مجسم أبو الهول والأهرامات الصغير" });
     fireEvent.error(firstImage);
-    expect(firstImage).toHaveAttribute("src", "https://commons.wikimedia.org/wiki/Special:Redirect/file/Scarab ring MET 26.7.776 bottom.jpg");
+    expect(firstImage).toHaveAttribute("src", "https://bazzarka.com/wp-content/uploads/2026/05/name-47-300x300.jpg");
   });
 
   it("shows a discovery article, its image and summary before the source link", async () => {

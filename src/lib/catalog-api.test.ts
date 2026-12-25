@@ -3,12 +3,13 @@ import { GIFT_CATALOG } from "../data/gift-catalog";
 import { handleCatalogApiRequest, normalizeCatalogLanguage } from "./catalog-api";
 
 describe("gift catalog", () => {
-  it("contains at least 35 gifts with clear Commons sources", () => {
+  it("contains at least 35 unique real souvenir listings", () => {
     expect(GIFT_CATALOG.length).toBeGreaterThanOrEqual(35);
     expect(new Set(GIFT_CATALOG.map((item) => item.id)).size).toBe(GIFT_CATALOG.length);
+    expect(new Set(GIFT_CATALOG.map((item) => item.image)).size).toBe(GIFT_CATALOG.length);
     for (const item of GIFT_CATALOG) {
-      expect(item.image).toContain("commons.wikimedia.org");
-      expect(item.imageSource).toContain("Wikimedia Commons");
+      expect(item.image).toContain("https://bazzarka.com/");
+      expect(item.imageSource).toContain("Bazzarka");
       expect(item.priceEGP_min).toBeGreaterThan(0);
       expect(item.priceEGP_max).toBeGreaterThanOrEqual(item.priceEGP_min);
     }

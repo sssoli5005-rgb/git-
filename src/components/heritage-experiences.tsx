@@ -905,7 +905,7 @@ export function HeritageExperiences() {
                     return <article className="athara-souvenir-card" key={item.id}>
                       <img src={item.image} alt={title} loading="lazy" onError={(event) => {
                         event.currentTarget.onerror = null;
-                        event.currentTarget.src = "https://commons.wikimedia.org/wiki/Special:Redirect/file/Scarab ring MET 26.7.776 bottom.jpg";
+                        event.currentTarget.src = "https://bazzarka.com/wp-content/uploads/2026/05/name-47-300x300.jpg";
                       }} />
                       <div className="athara-souvenir-card-copy">
                         <h4>{title}</h4>
