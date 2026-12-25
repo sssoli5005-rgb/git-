@@ -350,7 +350,7 @@ async function searchChatMedia(
   const cached = chatMediaCache.get(cacheKey);
   if (cached) return cached;
   const mediaQuery =
-    /(?:هرم|pyramid|pyramids)/iu.test(normalizedQuery)
+    /(?:هرم|هرامات|أهرام|أهرامات|pyramid|pyramids)/iu.test(normalizedQuery)
       ? "Pyramids of Giza"
       : /(?:هيروغليف|hieroglyph)/iu.test(normalizedQuery)
         ? "Egyptian hieroglyphs"
