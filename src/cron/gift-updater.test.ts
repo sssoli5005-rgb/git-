@@ -37,12 +37,12 @@ describe("gift price updater", () => {
 
     await refreshGiftPrices(env, true);
     const first = await getGiftPrices(env, "zh");
-    const plate = first.gifts.find((gift) => gift.id === "alabaster-plate");
+    const vase = first.gifts.find((gift) => gift.id === "alabaster-vase");
     expect(first.gifts.length).toBeGreaterThanOrEqual(GIFT_CATALOG.length);
     expect(first.exchangeRates.CNY).toBe(0.12);
-    expect(plate).toMatchObject({
-      name: "雪花石膏装饰盘",
-      priceEGP: { min: 200, max: 350 },
+    expect(vase).toMatchObject({
+      name: "雪花石膏花瓶",
+      priceEGP: { min: 200, max: 800 },
     });
 
     vi.setSystemTime(new Date("2027-01-25T04:00:00Z"));
