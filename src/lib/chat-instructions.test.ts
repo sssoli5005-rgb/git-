@@ -3,6 +3,14 @@ import { buildChatSystemInstruction } from "./chat-instructions";
 import { LANGUAGES } from "@/i18n/translations";
 
 describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
+  it("guards ancient Egyptian love poetry and literary-name accuracy", () => {
+    const prompt = buildChatSystemInstruction("ar");
+    expect(prompt).toContain("LOVE POETRY AND EGYPTIAN LITERATURE");
+    expect(prompt).toContain("Anastasi I");
+    expect(prompt).toContain("Ahiqar");
+    expect(prompt).toContain("Do not invent quote lines");
+  });
+
   it("uses the exact fixed creator and creation time", () => {
     const prompt = buildChatSystemInstruction("ar");
     expect(prompt).toContain("Ansaf Soliman");
