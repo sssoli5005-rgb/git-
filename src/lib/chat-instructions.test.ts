@@ -3,6 +3,13 @@ import { buildChatSystemInstruction } from "./chat-instructions";
 import { LANGUAGES } from "@/i18n/translations";
 
 describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
+  it("uses the exact fixed creator and creation time", () => {
+    const prompt = buildChatSystemInstruction("ar");
+    expect(prompt).toContain("Ansaf Soliman");
+    expect(prompt).toContain("25 October 2026");
+    expect(prompt).toContain("1:59:27");
+  });
+
   it("includes all newly requested language choices", () => {
     expect(LANGUAGES.map((language) => language.code)).toEqual(
       expect.arrayContaining(["tr", "pt", "ko", "nl", "pl", "hi", "el"]),

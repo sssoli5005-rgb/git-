@@ -2,12 +2,24 @@ import { describe, expect, it } from "vitest";
 import { buildChatSystemInstruction } from "./chat-instructions";
 import {
   chatInput,
+  createArabicQuickReply,
   createArabicFallbackRequest,
   createOllamaChatRequest,
   hasArabicLanguageMix,
 } from "./chat.functions";
 
 describe("Egypt Smart Guide conversation instructions", () => {
+  it("returns the exact fixed answer for creator and creation questions", () => {
+    const reply = createArabicQuickReply({
+      language: "ar",
+      messages: [{ role: "user", content: "مين عملك؟" }],
+    });
+    expect(reply).toContain("أنا أثَرة (ATHARA)");
+    expect(reply).toContain("Ansaf Soliman");
+    expect(reply).toContain("25 أكتوبر 2026");
+    expect(reply).toContain("01:59:27 مساءً بتوقيت مصر");
+  });
+
   it("accepts the newly supported chat language codes", () => {
     for (const language of ["tr", "pt", "ko", "nl", "pl", "hi", "el"]) {
       expect(chatInput.safeParse({

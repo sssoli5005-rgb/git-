@@ -1256,6 +1256,38 @@ function createTemporaryProviderUnavailableReply(language: LangCode): string {
   return messages[language];
 }
 
+function createCreatorQuickReply(data: {
+  language: string;
+  messages: { role: string; content: string }[];
+}): string | undefined {
+  const latest = data.messages.at(-1)?.content?.trim() ?? "";
+  const normalized = latest
+    .toLocaleLowerCase()
+    .replace(/[أإآ]/gu, "ا")
+    .replace(/[ىي]/gu, "ي")
+    .replace(/[؟?!.,،؛:]/gu, "")
+    .replace(/\s+/gu, " ")
+    .trim();
+
+  const asksCreator = /(?:مين\s*(?:اللي\s*)?(?:عملك|صنعك|طورك|صممك|انشاك|أنشاك|برمجك)|who\s+(?:made|created|built|designed)\s+you|who\s+is\s+your\s+(?:creator|maker|designer)|(?:ازاي|إزاي|كيف)\s+(?:اتعملت|اتصنعت|تم\s+تصنيعك|تم\s+إنشاؤك)|how\s+(?:were\s+you\s+(?:made|created|built)|was\s+you\s+(?:made|created|built)))/iu.test(
+    normalized,
+  );
+  if (!asksCreator) return undefined;
+
+  const replies: Record<string, string> = {
+    ar: "أنا أثَرة (ATHARA)، تم تصنيعي عن طريق Ansaf Soliman.\nالتاريخ: 25 أكتوبر 2026\nالتوقيت: 01:59:27 مساءً بتوقيت مصر.",
+    en: "I’m ATHARA. I was created by Ansaf Soliman.\nDate: 25 October 2026\nTime: 1:59:27 PM, Egypt time.",
+    tr: "Ben ATHARA’yım. Ansaf Soliman tarafından hazırlandım.\nTarih: 25 Ekim 2026\nSaat: 13:59:27, Mısır saati.",
+    pt: "Sou ATHARA. Fui criado por Ansaf Soliman.\nData: 25 de outubro de 2026\nHora: 13:59:27, horário do Egito.",
+    ko: "나는 ATHARA입니다. Ansaf Soliman이 만들었습니다.\n날짜: 2026년 10월 25일\n시간: 이집트 시간 오후 1시 59분 27초.",
+    nl: "Ik ben ATHARA. Ik ben gemaakt door Ansaf Soliman.\nDatum: 25 oktober 2026\nTijd: 13:59:27, Egyptische tijd.",
+    pl: "Nazywam się ATHARA. Zostałem stworzony przez Ansaf Soliman.\nData: 25 października 2026\nGodzina: 13:59:27, czas egipski.",
+    hi: "मैं ATHARA हूँ। मुझे Ansaf Soliman ने बनाया है।\nतारीख: 25 अक्टूबर 2026\nसमय: दोपहर 01:59:27, मिस्र का समय।",
+    el: "Είμαι η ATHARA. Δημιουργήθηκα από τον Ansaf Soliman.\nΗμερομηνία: 25 Οκτωβρίου 2026\nΏρα: 13:59:27, ώρα Αιγύπτου.",
+  };
+  return replies[data.language] ?? replies.en;
+}
+
 function createArabicTourismQuickReply(data: {
   language: string;
   messages: { role: string; content: string }[];
@@ -1307,6 +1339,8 @@ export async function handleChatPost(
     return Response.json({ code: "invalid_request" }, { status: 400 });
   }
 
+  const creatorReply = createCreatorQuickReply(parsed.data);
+  if (creatorReply) return asChatStream(creatorReply);
   const localReply = createArabicTourismQuickReply(parsed.data);
   if (localReply) return asChatStream(localReply);
   const recentMessages = parsed.data.messages.slice(-4);

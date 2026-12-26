@@ -2792,6 +2792,43 @@ describe("handleChatPost Ollama stream handling", () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it.each([
+    "مين عملك؟",
+    "مين صنعك؟",
+    "إزاي اتعملت؟",
+    "إزاي اتصنعت؟",
+  ])("answers the fixed creator question %s locally", async (content) => {
+    const fetcher = vi.fn<typeof fetch>();
+    const response = await handleChatPost(createChatRequest(content), fetcher);
+    const chunk = JSON.parse((await response.text()).trim()) as {
+      message: { content: string };
+      done: boolean;
+    };
+    expect(response.status).toBe(200);
+    expect(chunk.done).toBe(true);
+    expect(chunk.message.content).toContain("أنا أثَرة (ATHARA)");
+    expect(chunk.message.content).toContain("Ansaf Soliman");
+    expect(chunk.message.content).toContain("25 أكتوبر 2026");
+    expect(chunk.message.content).toContain("01:59:27 مساءً بتوقيت مصر");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it("answers the fixed English creator question locally", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const response = await handleChatPost(createChatRequest("Who made you?", "en"), fetcher);
+    const chunk = JSON.parse((await response.text()).trim()) as {
+      message: { content: string };
+      done: boolean;
+    };
+    expect(response.status).toBe(200);
+    expect(chunk.done).toBe(true);
+    expect(chunk.message.content).toContain("I’m ATHARA.");
+    expect(chunk.message.content).toContain("Ansaf Soliman");
+    expect(chunk.message.content).toContain("25 October 2026");
+    expect(chunk.message.content).toContain("1:59:27 PM");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it.each(["إنت مين؟", "انت مين", "مين إنت", "اسمك إيه؟", "ما اسمك"])(
     "explains its identity for %s",
     async (content) => {

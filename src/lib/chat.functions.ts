@@ -833,7 +833,14 @@ export function createArabicQuickReply(data: ChatRequest): string | undefined {
       normalizedLatest,
     )
   ) {
-    return "أنا اختبرها، صاحبة فكرتي ومطورتي هي Heba Soiman. بدأ العمل الموثق على المشروع يوم الأحد 25 أكتوبر 2026، الساعة 12:34 ظهرًا بتوقيت القاهرة، مصر (UTC+2).";
+    return "أنا أثَرة (ATHARA)، تم تصنيعي عن طريق Ansaf Soliman.\nالتاريخ: 25 أكتوبر 2026\nالتوقيت: 01:59:27 مساءً بتوقيت مصر.";
+  }
+  if (
+    /(?:(?:ازاي|إزاي|كيف)\s+(?:اتعملت|اتصنعت|تم تصنيعي)|(?:اتعملت|اتصنعت)\s+(?:ازاي|إزاي|كيف))/u.test(
+      normalizedLatest,
+    )
+  ) {
+    return "أنا أثَرة (ATHARA)، تم تصنيعي عن طريق Ansaf Soliman.\nالتاريخ: 25 أكتوبر 2026\nالتوقيت: 01:59:27 مساءً بتوقيت مصر.";
   }
   if (
     /(?:اتعملت\s*(?:ازاي|إزاي)|اتصممت\s*(?:ازاي|إزاي)|اتبرمجت\s*(?:ازاي|إزاي)|برمجوك\s*(?:ازاي|إزاي)|كيف تمت برمجتك|كيف صنعت)/u.test(
@@ -915,7 +922,7 @@ export function createArabicQuickReply(data: ChatRequest): string | undefined {
       latestUserMessage,
     );
   if (asksWhoCreatedProject || asksWhenProjectStarted) {
-    return "أنا اختبرها، صاحبة فكرتي ومطورتي هي Heba Soiman. بدأ العمل الموثق على المشروع يوم الأحد 25 أكتوبر 2026، الساعة 12:34 ظهرًا بتوقيت القاهرة، مصر (UTC+2).";
+    return "أنا أثَرة (ATHARA)، تم تصنيعي عن طريق Ansaf Soliman.\nالتاريخ: 25 أكتوبر 2026\nالتوقيت: 01:59:27 مساءً بتوقيت مصر.";
   }
 
   const nameWithBareReciprocalQuestion =
