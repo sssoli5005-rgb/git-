@@ -43,7 +43,7 @@ describe("HeritageExperiences map categories", () => {
       "fetch",
       vi.fn(async (input: RequestInfo | URL) =>
         String(input).startsWith("/api/gifts")
-          ? Response.json({ gifts: [], exchangeRates: { USD: 0.03 } })
+          ? Response.json({ gifts: [], exchangeRates: { USD: 1 / 53.88 } })
           : Response.json({
               rates: { USD: 0.03 },
               time_last_update_utc: "2026-12-25",
@@ -64,6 +64,12 @@ describe("HeritageExperiences map categories", () => {
       expect(document.querySelectorAll(".athara-souvenir-card img")).toHaveLength(
         GIFT_CATALOG.length,
       );
+      const miniCard = screen.getByRole("heading", { name: "مجسم أبو الهول والأهرامات الصغير" }).closest("article");
+      expect(miniCard?.textContent).toMatch(/(?:250|٢٥٠)/u);
+      expect(miniCard?.textContent).toMatch(/(?:290|٢٩٠)/u);
+      expect(miniCard?.textContent).toContain("EGP");
+      expect(miniCard?.textContent).toMatch(/(?:4|٤)[.,٫](?:64|٦٤)/u);
+      expect(miniCard?.textContent).toMatch(/(?:5|٥)[.,٫](?:38|٣٨)/u);
     });
   });
 
@@ -73,7 +79,7 @@ describe("HeritageExperiences map categories", () => {
       vi.fn(async () =>
         Response.json({
           gifts: [],
-          exchangeRates: { USD: 0.03, CNY: 0.12 },
+          exchangeRates: { USD: 1 / 53.88, CNY: 0.12 },
           updatedAt: "2026-12-24T00:00:00Z",
           rateUpdatedAt: "2026-12-24T00:00:00Z",
         }),

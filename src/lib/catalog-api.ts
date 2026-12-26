@@ -33,7 +33,7 @@ export function normalizeCatalogLanguage(value: string | null): GiftLanguage {
 }
 
 async function getExchangeRates(env: CatalogEnv, fetcher: typeof fetch): Promise<Record<string, number>> {
-  const cacheKey = "catalog:exchange-rates";
+  const cacheKey = "catalog:exchange-rates-v2";
   if (env.CATALOG_KV) {
     const cached = await env.CATALOG_KV.get(cacheKey);
     if (cached) {
@@ -58,7 +58,7 @@ async function getExchangeRates(env: CatalogEnv, fetcher: typeof fetch): Promise
     }
     return rates;
   } catch {
-    return { EGP: 1, USD: 0.021, EUR: 0.019, CNY: 0.15, JPY: 3.2, TRY: 0.72, KRW: 28, RUB: 1.7 };
+    return { EGP: 1, USD: 1 / 53.88, EUR: 0.0173, CNY: 0.15, JPY: 3.03, TRY: 0.0094, KRW: 25.84, RUB: 1.38 };
   }
 }
 
@@ -100,7 +100,7 @@ export async function handleCatalogApiRequest(
     const category = url.searchParams.get("category");
     const { code: currency, locale } = LANGUAGE_CURRENCIES[language];
     const rates = await getExchangeRates(catalogEnv, fetcher);
-    const items = GIFT_CATALOG
+    const localizedItems = GIFT_CATALOG
       .filter((item) => !category || item.category === category)
       .map((item) => ({
         ...item,
@@ -111,8 +111,28 @@ export async function handleCatalogApiRequest(
         currency,
         exchangeRatesUpdated: "automatic",
       }));
-    const responseBody = { language, currency, lastUpdated: "2026-12-15", count: items.length, items };
-    if (catalogEnv.CATALOG_KV) await catalogEnv.CATALOG_KV.put("catalog:gifts:latest", JSON.stringify(responseBody), { expirationTtl: 21 * 24 * 60 * 60 });
+    const gifts = localizedItems.map((item) => ({
+      id: item.id,
+      name: item.nameLocalized,
+      names: item.name,
+      nameAr: item.name.ar,
+      qualityTip: item.qualityTip,
+      negotiationTip: item.negotiationTip,
+      priceEGP: { min: item.priceEGP_min, max: item.priceEGP_max },
+      image: item.image,
+      imageSource: item.imageSource,
+    }));
+    const responseBody = {
+      language,
+      currency,
+      lastUpdated: "2026-12-26",
+      rateUpdatedAt: "2026-12-26",
+      count: localizedItems.length,
+      items: localizedItems,
+      gifts,
+      exchangeRates: rates,
+    };
+    if (catalogEnv.CATALOG_KV) await catalogEnv.CATALOG_KV.put("catalog:gifts:latest-v2", JSON.stringify(responseBody), { expirationTtl: 7 * 24 * 60 * 60 });
     return Response.json(responseBody);
   }
 

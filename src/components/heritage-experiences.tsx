@@ -177,7 +177,7 @@ const DEFAULT_CURRENCY_BY_LANGUAGE: Record<string, CurrencyCode> = {
   zh: "CNY",
 };
 const FALLBACK_EXCHANGE_RATES: Partial<Record<Exclude<CurrencyCode, "EGP">, number>> = {
-  USD: 0.021,
+  USD: 1 / 53.88,
   EUR: 0.019,
   GBP: 0.016,
   CNY: 0.15,
