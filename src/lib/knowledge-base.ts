@@ -15,6 +15,84 @@ import { isPyramidDiscoveryQuestion } from "./heritage-search";
 
 const KNOWLEDGE: KnowledgeEntry[] = [
   {
+    id: "ancient-egypt-love-poetry",
+    title: "الحب والغزل في الأدب المصري القديم",
+    directResponse: true,
+    keywords: [
+      "الحب ايام الفراعنة",
+      "الحب أيام الفراعنة",
+      "الحب عند الفراعنة",
+      "شعر غزلي فرعوني",
+      "شعر الحب المصري القديم",
+      "غزل مصر القديمة",
+      "love in ancient Egypt",
+      "ancient Egyptian love poems",
+      "Egyptian love songs",
+      "بردية الحب",
+    ],
+    content:
+      "سؤال الحب في مصر القديمة يلزم أن نفصل الأدلة من التخمين. لدينا نصوص أدبية وقطع شعرية غزلية محفوظة، لكن لا توجد رسايل حب خاصة مسجلة تفيدنا بكل حياتهم العاطفية. مش عندنا «يوميات زوجين» عاديين؛ الأدلة الأساسية هي التدوينات الأدبية، عقود الزواج والملكية، رسوم المقابر، ونصوص دينية. أغاني الحب الشهيرة مرتبطة بالمجموعات الأدبية المعروفة في بردية هاريس 500 وبردية تشيستر بيتي الأولى، بينما بردية أناستاسي الأولى نص تعليمى وساخر من عصر الرعامسة، وليس المجموعة الأشهر لشعر الغزل. لذلك لا يجوز نسب أبيات بعينها إلى أناستاسي الأولى أو تقديمها كترجمة دقيقة من غير مخطوط منشور.\n\nالزواج كان يختلط فيه الجانب الاجتماعي والاقتصادي؛ الأسرة والملكية ظهرت في عقود وصور مقابر، ومن هذه الأدلة يمكن القول إن الزواج الأحادي كان نمطًا شائعًا في عامة الناس، مع تفاوت الأسر الملكية ونظمها. لا يثبت عنوان «الزوجة البيت والزوج سيد البيت» كقاعدة لغوية مطلقة من دون نص وسياق. الصور الجدارية أو النقوش التي تُظهر الزوجين في مواقف ودّية هي تمثيلات مثالية ومؤسسية لا تقيس المشاعر الخاصة بدقة.\n\nفي الدين والحياة الأدبية، الحب والاشتياق وأسماؤُ المتحابين تظهر في مجالات متعددة، لكن لا نعتمد كل رسالة غزلية على أنها تجربة واقعية لشخص بعينه، ولا نحولها إلى مصدر قانوني أو ميثاق زواج.",
+    sources: [
+      {
+        title: "Egyptian Literary Compositions",
+        organization: "University College London",
+        url: "https://www.ucl.ac.uk/museums-static/digitalegypt/literature/index.html",
+      },
+      {
+        title: "Teaching of Ptahhotep",
+        organization: "University College London",
+        url: "https://www.ucl.ac.uk/museums-static/digitalegypt/literature/ptahhotep.html",
+      },
+      {
+        title: "Life of Sanehat (Sinuhe)",
+        organization: "University College London",
+        url: "https://www.ucl.ac.uk/museums-static/digitalegypt/literature/sanehat/index.html",
+      },
+    ],
+  },
+  {
+    id: "egyptian-poetry-wrong-texts-correction",
+    title: "تصحيح أسماء ونصوص الشعر المصري القديم",
+    directResponse: true,
+    keywords: [
+      "قولي شعر فرعوني",
+      "شعر فرعوني",
+      "أقوال أحيقار",
+      "أحيقار",
+      "بتباستيس",
+      "بتاح حتب",
+      "حكاية سنوهي",
+      "حكاية سينوهي",
+      "بردية أناستاسي",
+      "بردية اناستاسي",
+      "هاريس 500",
+      "تشستر بيتي",
+      "Ahiqar",
+      "Ptahhotep",
+      "Anastasi I",
+      "Sinuhe",
+    ],
+    content:
+      "لا يصح الجمع بين كل هذه الأسماء على أنها أمثلة ثابتة لشعر الغزل المصري. «أناستاسي الأولى» هي بردية تعليمية وساخرة من الرعامسة، وليست المصدر الأشهر لشعر الحب. أشهر أغاني الحب المعروفة محفوظة ضمن مجموعات أقدم أو معاصرة لآداب مصرية، منها ما يرتبط ببردية هاريس 500 وبرديات تشيستر بيتي الأولى. «أحيقار» نص حكمة آرامي شرقي، ولا يُنسب في مصر القديمة إلى وزير سِنوسرت الثالث. «بتاح حتب» كان وزيرًا وعنوانًا لتعليم حكمة مصري؛ لا يكتب اسمه «بتباستيس»، ولا ينفع نسبه إلى شخص واحد خارج النصوص. «سينوهي» حكاية نثرية سردية من الأدب المصري القديم، وليست مجموعة أبيات غزلية. لا يليق تمثيل هذه الأعمال بأبيات عامة من اختراعنا؛ نقول اسم النص والفترة والمحتوى، وننقل بيتًا فقط إذا كان منشورًا وموثوقًا.",
+    sources: [
+      {
+        title: "Egyptian Literary Compositions",
+        organization: "University College London",
+        url: "https://www.ucl.ac.uk/museums-static/digitalegypt/literature/index.html",
+      },
+      {
+        title: "Teaching of Ptahhotep",
+        organization: "University College London",
+        url: "https://www.ucl.ac.uk/museums-static/digitalegypt/literature/ptahhotep.html",
+      },
+      {
+        title: "Life of Sanehat (Sinuhe)",
+        organization: "University College London",
+        url: "https://www.ucl.ac.uk/museums-static/digitalegypt/literature/sanehat/index.html",
+      },
+    ],
+  },
+  {
     id: "catholic-church-basics",
     title: "من هم الكاثوليك",
     directResponse: true,

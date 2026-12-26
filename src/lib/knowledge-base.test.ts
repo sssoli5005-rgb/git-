@@ -8,6 +8,28 @@ import {
 } from "./knowledge-base";
 
 describe("retrieveRelevantKnowledge", () => {
+  it("separates love poetry from everyday or documentary evidence", () => {
+    const answer = getRelevantKnowledgeAnswer([
+      { role: "user", content: "الحب ايام الفراعنة كان ازاي؟" },
+    ]);
+
+    expect(answer.directAnswer).toContain("نصوص أدبية وقطع شعرية غزلية");
+    expect(answer.directAnswer).toContain("لا توجد رسايل حب خاصة مسجلة");
+    expect(answer.directAnswer).toContain("الزواج الأحادي كان نمطًا شائعًا");
+  });
+
+  it("answers ancient Egyptian love and poetry accurately without fabricated verses", () => {
+    const answer = getRelevantKnowledgeAnswer([
+      { role: "user", content: "قولي شعر فرعوني عن الحب أو ازاي كان الحب في مصر القديمة؟" },
+    ]);
+
+    expect(answer.directAnswer).toContain("أناستاسي الأولى");
+    expect(answer.directAnswer).toContain("تعليمية وساخرة");
+    expect(answer.directAnswer).toContain("لا يليق تمثيل هذه الأعمال بأبيات عامة من اختراعنا");
+    expect(answer.directAnswer).toContain("بردية هاريس 500");
+    expect(answer.directAnswer).toContain("لا يليق تمثيل هذه الأعمال بأبيات عامة من اختراعنا");
+  });
+
   it("states the pyramid funerary interpretation and avoids recovered-mummy claims", () => {
     const answer = getRelevantKnowledgeAnswer([
       { role: "user", content: "الأهرامات كانت مدافن ولا مولد طاقة؟ وهل اتلاقت مومياء خوفو؟" },

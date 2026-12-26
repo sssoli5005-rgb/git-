@@ -677,6 +677,35 @@ describe("general research fallbacks", () => {
     expect(searchBinding.websearch).toHaveBeenCalledTimes(3);
   });
 
+  it("describes ancient Egyptian love with evidence and avoids modern romanticization", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const response = await handleChatPost(
+      createChatRequest("الحب ايام الفراعنة كان ازاي؟"),
+      fetcher,
+    );
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(body).toContain("نصوص أدبية وقطع شعرية غزلية");
+    expect(body).toContain("عقود الزواج والملكية");
+    expect(body).toContain("تمثيلات مثالية ومؤسسية");
+    expect(fetcher).toHaveBeenCalled();
+  });
+
+  it("corrects fabricated pharaonic poetry claims and avoids invented verses", async () => {
+    const fetcher = vi.fn<typeof fetch>();
+    const response = await handleChatPost(
+      createChatRequest("قولي شعر فرعوني، وفيه بردية أناستاسي فيها أبيات غزل؟"),
+      fetcher,
+    );
+    const body = await response.text();
+    expect(response.status).toBe(200);
+    expect(body).toContain("أناستاسي الأولى");
+    expect(body).toContain("تعليمية وساخرة");
+    expect(body).toContain("لا يليق تمثيل هذه الأعمال");
+    expect(body).not.toContain("أحبك أكثر من أي شيء");
+    expect(fetcher).toHaveBeenCalled();
+  });
+
   it("answers a stable Egyptian-history question from model knowledge when search is empty", async () => {
     const answer =
       "كانت الحبال تُصنع غالبًا من ألياف نباتية مثل الكتان والبردي، واختلفت الخامات حسب الاستخدام وما يتوفر محليًا.";
