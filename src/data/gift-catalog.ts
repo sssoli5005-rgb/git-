@@ -1,4 +1,4 @@
-export type GiftLanguage = "ar" | "en" | "es" | "fr" | "de" | "it" | "zh" | "ja" | "ko" | "ru";
+export type GiftLanguage = "ar" | "en" | "es" | "fr" | "de" | "it" | "zh" | "ja" | "ko" | "ru" | "tr" | "pt" | "nl" | "pl" | "hi" | "el";
 
 export interface GiftItem {
   id: string;
@@ -14,7 +14,7 @@ export interface GiftItem {
 }
 
 const names = (ar: string, en: string, es: string, fr: string, de: string, it: string, zh: string, ja: string, ko: string, ru: string): Record<GiftLanguage, string> =>
-  ({ ar, en, es, fr, de, it, zh, ja, ko, ru });
+  ({ ar, en, es, fr, de, it, zh, ja, ko, ru, tr: en, pt: en, nl: en, pl: en, hi: en, el: en });
 
 const tips = (ar: string, en: string) => ({
   qualityTip: { ar, en },

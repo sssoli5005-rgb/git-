@@ -10,7 +10,7 @@ type CatalogEnv = Record<string, unknown> & {
   CATALOG_KV?: KvBinding;
 };
 
-const SUPPORTED_LANGUAGES: GiftLanguage[] = ["ar", "en", "es", "fr", "de", "it", "zh", "ja", "ko", "ru"];
+const SUPPORTED_LANGUAGES: GiftLanguage[] = ["ar", "en", "es", "fr", "de", "it", "zh", "ja", "ko", "ru", "tr", "pt", "nl", "pl", "hi", "el"];
 
 const LANGUAGE_CURRENCIES: Record<GiftLanguage, { code: string; locale: string }> = {
   ar: { code: "EGP", locale: "ar-EG" },
@@ -23,6 +23,12 @@ const LANGUAGE_CURRENCIES: Record<GiftLanguage, { code: string; locale: string }
   ja: { code: "JPY", locale: "ja-JP" },
   ko: { code: "KRW", locale: "ko-KR" },
   ru: { code: "RUB", locale: "ru-RU" },
+  tr: { code: "TRY", locale: "tr-TR" },
+  pt: { code: "EUR", locale: "pt-PT" },
+  nl: { code: "EUR", locale: "nl-NL" },
+  pl: { code: "EUR", locale: "pl-PL" },
+  hi: { code: "USD", locale: "hi-IN" },
+  el: { code: "EUR", locale: "el-GR" },
 };
 
 export function normalizeCatalogLanguage(value: string | null): GiftLanguage {

@@ -357,7 +357,7 @@ function ChatConversation({
   onMessagesChange: (id: string | null, messages: ChatMessage[]) => string;
 }) {
   const { lang, t } = useLanguage();
-  const c = tourismCopy[lang];
+  const c = tourismCopy[lang as keyof typeof tourismCopy] ?? tourismCopy.en;
   const messages = conversation?.messages ?? EMPTY_MESSAGES;
   const [input, setInput] = useState("");
   const [pendingMessage, setPendingMessage] = useState<ChatMessage | null>(null);
@@ -379,7 +379,7 @@ function ChatConversation({
   const voiceStartedAtRef = useRef(0);
   const voiceTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const voiceQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const voiceCopy = ({
+  const voiceCopyMap = {
     ar: { start: "تسجيل صوتي", stop: "إيقاف التسجيل", working: "جاري تحويل الصوت إلى كتابة...", loading: "تحميل نموذج التعرف على الكلام لأول مرة...", recording: "جاري التسجيل", permission: "اسمحي للمتصفح باستخدام الميكروفون لبدء التسجيل.", unsupported: "التسجيل الصوتي غير مدعوم في هذا المتصفح.", failed: "تعذر تحويل التسجيل بالكامل. حاولي مرة أخرى أو اكتبي الرسالة.", noSpeech: "لم أتمكن من استخراج كلام واضح من التسجيل. جرّبي التحدث بالقرب من الميكروفون.", done: "تم تحويل التسجيل إلى نص. راجعيه قبل الإرسال." },
     en: { start: "Record voice", stop: "Stop recording", working: "Transcribing audio...", loading: "Loading speech model for the first time...", recording: "Recording", permission: "Allow microphone access in your browser to start recording.", unsupported: "Audio recording is not supported in this browser.", failed: "The recording could not be fully transcribed. Try again or type your message.", noSpeech: "No clear speech was detected. Try speaking closer to the microphone.", done: "Transcription is ready. Review it before sending." },
     fr: { start: "Enregistrer la voix", stop: "Arrêter l’enregistrement", working: "Transcription audio...", loading: "Chargement initial du modèle vocal...", recording: "Enregistrement", permission: "Autorisez le microphone dans le navigateur.", unsupported: "L’enregistrement audio n’est pas pris en charge.", failed: "L’enregistrement n’a pas pu être entièrement transcrit. Réessayez ou écrivez votre message.", noSpeech: "Aucune parole claire n’a été détectée. Parlez plus près du microphone.", done: "La transcription est prête. Relisez-la avant l’envoi." },
@@ -389,7 +389,8 @@ function ChatConversation({
     ru: { start: "Записать голос", stop: "Остановить запись", working: "Распознавание аудио...", loading: "Первая загрузка модели распознавания речи...", recording: "Идёт запись", permission: "Разрешите доступ к микрофону в браузере.", unsupported: "Запись аудио не поддерживается.", failed: "Не удалось полностью распознать запись. Попробуйте ещё раз или напишите сообщение.", noSpeech: "Не удалось распознать речь. Говорите ближе к микрофону.", done: "Текст готов. Проверьте его перед отправкой." },
     ja: { start: "音声を録音", stop: "録音を停止", working: "音声を文字に変換中...", loading: "音声モデルを初回読み込み中...", recording: "録音中", permission: "ブラウザーでマイクの使用を許可してください。", unsupported: "このブラウザーは音声録音に対応していません。", failed: "録音全体を文字に変換できませんでした。再試行するか入力してください。", noSpeech: "明瞭な音声を検出できませんでした。マイクに近づいて話してください。", done: "文字起こしが完了しました。送信前に確認してください。" },
     zh: { start: "录制语音", stop: "停止录音", working: "正在转写音频...", loading: "首次加载语音识别模型...", recording: "正在录音", permission: "请在浏览器中允许使用麦克风。", unsupported: "此浏览器不支持录音。", failed: "无法完整转写这段录音，请重试或输入文字。", noSpeech: "未检测到清晰语音，请靠近麦克风说话。", done: "转写已完成，请在发送前检查。" },
-  } as const)[lang];
+  } as const;
+  const voiceCopy = voiceCopyMap[lang as keyof typeof voiceCopyMap] ?? voiceCopyMap.en;
   const sendingRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
   const requestIdRef = useRef(0);

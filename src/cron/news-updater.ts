@@ -27,7 +27,7 @@ const TERMS = [
   "pharaoh",
   "sarcophagus",
 ];
-const LANGUAGES = ["ar", "en", "fr", "es", "it", "de", "ru", "ja", "zh"] as const;
+const LANGUAGES = ["ar", "en", "fr", "es", "it", "de", "ru", "ja", "zh", "tr", "pt", "ko", "nl", "pl", "hi", "el"] as const;
 const MAX_ARTICLE_TEXT_LENGTH = 8_000;
 const MAX_SUMMARY_LENGTH = 1_000;
 const MAX_ITEMS = 10;

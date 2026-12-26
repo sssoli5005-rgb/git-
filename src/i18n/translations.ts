@@ -10,6 +10,13 @@ export const LANGUAGES = [
   { code: "ru", label: "Русский", dir: "ltr" },
   { code: "ja", label: "日本語", dir: "ltr" },
   { code: "zh", label: "中文", dir: "ltr" },
+  { code: "tr", label: "Türkçe", dir: "ltr" },
+  { code: "pt", label: "Português", dir: "ltr" },
+  { code: "ko", label: "한국어", dir: "ltr" },
+  { code: "nl", label: "Nederlands", dir: "ltr" },
+  { code: "pl", label: "Polski", dir: "ltr" },
+  { code: "hi", label: "हिन्दी", dir: "ltr" },
+  { code: "el", label: "Ελληνικά", dir: "ltr" },
 ] as const;
 
 export type LangCode = (typeof LANGUAGES)[number]["code"];
@@ -1057,6 +1064,13 @@ export const pyramidDiscoveryFallbackCopy: Record<LangCode, string> = {
   ru: "Да, документированные находки и последующие исследования есть, но без актуального поиска я не могу назвать их самыми последними в целом. В Гизе команда ScanPyramids сообщила в 2016–2017 годах о ранее неизвестных пустотах в пирамиде Хуфу, обнаруженных методом регистрации космических мюонов. Исследование 2023 года уточнило размеры коридорообразной структуры за шевронной зоной на северной стороне: около 9 метров в длину и примерно 2 × 2 метра в поперечнике. Это подтверждает наличие и размеры структуры, но не её первоначальное назначение; это не доказывает существование погребальной камеры или сокровищ. У меня нет проверенного актуального источника о последней находке в Саккаре, поэтому я не могу ранжировать самые новые находки двух мест или утверждать, что их не было.",
   ja: "確認できる発見や追加研究はありますが、最新の検索なしに全体で最も新しいとは断定できません。ギザでは、ScanPyramidsチームが2016～2017年に宇宙線ミューオン撮影でクフ王のピラミッド内に未知の空隙を報告しました。2023年の研究は、北面のシェブロン部分の奥にある回廊状構造をさらに測定し、長さ約9メートル、断面約2×2メートルと報告しています。これは構造の存在と寸法を裏付けますが、元の用途を証明するものではなく、埋葬室や財宝の証拠でもありません。サッカラの最新発見を確認できる最近の検証済み資料はここにはないため、両遺跡の最新発見を順位付けしたり、発見がなかったと断言したりはできません。",
   zh: "有经过记录的发现和后续研究，但没有实时检索，我不能断言它们是总体上最新的发现。在吉萨，ScanPyramids 团队于 2016—2017 年报告了通过宇宙射线缪子成像发现的胡夫金字塔内此前未知的空腔。2023 年的一项研究进一步测量了北侧人字形结构后方的廊道状结构：长约 9 米，横截面约 2×2 米。这支持该结构及其尺寸的存在，但不能证明其原始用途，也不是墓室或宝藏的证据。目前我没有经核实的近期来源能确定萨卡拉的最新发现，因此无法给吉萨和萨卡拉的最新发现排序，也不能断言没有新发现。",
+  tr: "Belgelenmiş bulgular ve yeni çalışmalar var, ancak güncel araştırma olmadan bunların genel olarak en son buluntular olduğunu söyleyemem. Giza’da ScanPyramids ekibi 2016–2017’de kozmik ışın müon görüntülemeyle Khufu Piramidi içinde bilinmeyen boşluklar bildirmişti. 2023 tarihli bir çalışma kuzey yüzdeki şevron bölgesinin arkasındaki koridoru ölçtü: yaklaşık 9 metre uzunluğunda ve 2 × 2 metre kesitte. Bu koridorun varlığını ve boyutlarını destekler, ancak ilk işlevini kanıtlamaz; mezar odası veya hazine olduğuna dair kanıt değildir.",
+  pt: "Existem descobertas e estudos documentados, mas não posso afirmar que sejam os mais recentes sem uma pesquisa atualizada. Em Gizé, a equipe ScanPyramids informou em 2016–2017 sobre vazios antes desconhecidos na pirâmide de Quéops, detectados por radiografia de múons cósmicos. Um estudo de 2023 depois caracterizou um corredor atrás da área de chevron na face norte: cerca de 9 metros de comprimento e seção aproximada de 2 × 2 metros. Isso confirma sua presença e dimensões, não sua função original, nem prova uma câmara funerária ou tesouro.",
+  ko: "문서로 확인되는 발견과 후속 연구는 있지만 최신 검색 없이는 전체적으로 가장 최근의 발견이라고 단정할 수 없습니다. 기자에서는 ScanPyramids 팀이 2016~2017년 우주선 뮤온 영상으로 쿠푸 피라미드 내부의 알려지지 않은 공동을 보고했습니다. 2023년 연구에서는 북쪽 면의 쉐브론 뒤에 있는 회랑 구조를 측정해 길이 약 9m, 단면 약 2×2m로 확인했습니다. 이는 구조의 존재와 크기를 지지하지만 원래 기능을 증명하지 않으며, 매장실이나 보물의 증거도 아닙니다.",
+  nl: "Er zijn gedocumenteerde vondsten en vervolgstudies, maar ik kan niet zonder actuele broncontrole zeggen dat dit overal de nieuwste zijn. Bij Gizeh meldde het ScanPyramids-team in 2016–2017 eerder onbekende holtes in de piramide van Cheops met muon-radiografie. Een studie uit 2023 mat daarna een gang achter het chevrongebied aan de noordzijde: ongeveer 9 meter lang en een doorsnede van circa 2 × 2 meter. Dit ondersteunt het bestaan en de afmetingen, niet de oorspronkelijke functie; het bewijst geen grafkamer of schat.",
+  pl: "Istnieją udokumentowane odkrycia i kolejne badania, ale bez aktualnych źródeł nie mogę uznać ich za najnowsze. W Gizie zespół ScanPyramids zgłosił w 2016–2017 nieznane wcześniej pustki w piramidzie Cheopsa, wykryte radiografią mionową. Badanie z 2023 roku zmierzyło korytarz za strefą chevronów po północnej stronie: około 9 metrów długości i przekrój około 2 × 2 metry. Potwierdza to jego obecność i wymiary, ale nie pierwotną funkcję ani nie dowodzi komory grobowej lub skarbu.",
+  hi: "प्रलेखित खोजें और आगे के अध्ययन मौजूद हैं, लेकिन वर्तमान स्रोतों की जाँच के बिना मैं इन्हें समग्र रूप से सबसे नई खोज नहीं कह सकता। गीज़ा में ScanPyramids टीम ने 2016–2017 में कॉस्मिक-रे म्यूऑन इमेजिंग से खुफू के पिरामिड में पहले अज्ञात खाली स्थान बताए थे। 2023 के एक अध्ययन ने उत्तर दिशा के चेवरॉन क्षेत्र के पीछे एक गलियारे की माप दी: लगभग 9 मीटर लंबा और लगभग 2×2 मीटर का अनुप्रस्थ क्षेत्र। इससे उसकी मौजूदगी और आकार तो पता चलता है, मूल उद्देश्य या दफन-कक्ष या खजाना होने का प्रमाण नहीं मिलता।",
+  el: "Υπάρχουν τεκμηριωμένα ευρήματα και επόμενες μελέτες, αλλά χωρίς ενημερωμένη έρευνα δεν μπορώ να τα χαρακτηρίσω ως τα πλέον πρόσφατα συνολικά. Στη Γίζα, η ομάδα ScanPyramids ανέφερε το 2016–2017 άγνωστα κενά στην πυραμίδα του Χέοπα με ακτινογραφία μιονίων. Μια μελέτη του 2023 μέτρησε έναν διάδρομο πίσω από τη ζώνη chevron στη βόρεια πλευρά: μήκος περίπου 9 μέτρων και διατομή περίπου 2 × 2 μέτρα. Αυτό επιβεβαιώνει την ύπαρξη και τις διαστάσεις, όχι την αρχική λειτουργία· δεν αποδεικνύει ταφή ή θησαυρό.",
 };
 
 export const scannerCopy = {
@@ -3119,6 +3133,55 @@ export const translations: Record<LangCode, Dict> = {
       tagline: "自分を理解し、納得して選択するための空間。",
       rights: "無断転載を禁じます。",
     },
+  },
+  tr: {
+    ...baseTranslations.en,
+    nav: { features: "Özellikler", how: "Nasıl çalışır" },
+    meta: { language: "Dil seçin" },
+    languages: "16 dil",
+    auth: { ...baseTranslations.en.auth, title: "Giriş", username: "Kullanıcı adı", password: "Şifre", submit: "Giriş yap", invalid: "Kullanıcı adı veya şifre yanlış.", unavailable: "Giriş henüz yapılandırılmadı.", signingIn: "Giriş yapılıyor...", logout: "Çıkış" },
+  },
+  pt: {
+    ...baseTranslations.en,
+    nav: { features: "Recursos", how: "Como funciona" },
+    meta: { language: "Escolher idioma" },
+    languages: "16 idiomas",
+    auth: { ...baseTranslations.en.auth, title: "Entrar", username: "Nome de usuário", password: "Senha", submit: "Entrar", invalid: "Nome de usuário ou senha incorretos.", unavailable: "O login ainda não foi configurado.", signingIn: "Entrando...", logout: "Sair" },
+  },
+  ko: {
+    ...baseTranslations.en,
+    nav: { features: "기능", how: "사용 방법" },
+    meta: { language: "언어 선택" },
+    languages: "16개 언어",
+    auth: { ...baseTranslations.en.auth, title: "로그인", username: "사용자 이름", password: "비밀번호", submit: "로그인", invalid: "사용자 이름 또는 비밀번호가 올바르지 않습니다.", unavailable: "로그인이 아직 설정되지 않았습니다.", signingIn: "로그인 중...", logout: "로그아웃" },
+  },
+  nl: {
+    ...baseTranslations.en,
+    nav: { features: "Functies", how: "Hoe werkt het" },
+    meta: { language: "Taal kiezen" },
+    languages: "16 talen",
+    auth: { ...baseTranslations.en.auth, title: "Inloggen", username: "Gebruikersnaam", password: "Wachtwoord", submit: "Inloggen", invalid: "Gebruikersnaam of wachtwoord is onjuist.", unavailable: "Inloggen is nog niet ingesteld.", signingIn: "Bezig met inloggen...", logout: "Uitloggen" },
+  },
+  pl: {
+    ...baseTranslations.en,
+    nav: { features: "Funkcje", how: "Jak to działa" },
+    meta: { language: "Wybierz język" },
+    languages: "16 języków",
+    auth: { ...baseTranslations.en.auth, title: "Zaloguj się", username: "Nazwa użytkownika", password: "Hasło", submit: "Zaloguj", invalid: "Nieprawidłowa nazwa użytkownika lub hasło.", unavailable: "Logowanie nie zostało jeszcze skonfigurowane.", signingIn: "Logowanie...", logout: "Wyloguj" },
+  },
+  hi: {
+    ...baseTranslations.en,
+    nav: { features: "विशेषताएँ", how: "यह कैसे काम करता है" },
+    meta: { language: "भाषा चुनें" },
+    languages: "16 भाषाएँ",
+    auth: { ...baseTranslations.en.auth, title: "लॉगिन", username: "उपयोगकर्ता नाम", password: "पासवर्ड", submit: "लॉगिन करें", invalid: "उपयोगकर्ता नाम या पासवर्ड गलत है।", unavailable: "लॉगिन अभी सेट नहीं हुआ है।", signingIn: "लॉगिन हो रहा है...", logout: "लॉगआउट" },
+  },
+  el: {
+    ...baseTranslations.en,
+    nav: { features: "Δυνατότητες", how: "Πώς λειτουργεί" },
+    meta: { language: "Επιλογή γλώσσας" },
+    languages: "16 γλώσσες",
+    auth: { ...baseTranslations.en.auth, title: "Σύνδεση", username: "Όνομα χρήστη", password: "Κωδικός", submit: "Είσοδος", invalid: "Το όνομα χρήστη ή ο κωδικός είναι λάθος.", unavailable: "Η σύνδεση δεν έχει διαμορφωθεί ακόμη.", signingIn: "Σύνδεση...", logout: "Αποσύνδεση" },
   },
 };
 

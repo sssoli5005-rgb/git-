@@ -17,6 +17,13 @@ describe("gift catalog", () => {
 
   it("normalizes unsupported languages to Arabic", () => {
     expect(normalizeCatalogLanguage("fr")).toBe("fr");
+    expect(normalizeCatalogLanguage("tr")).toBe("tr");
+    expect(normalizeCatalogLanguage("pt")).toBe("pt");
+    expect(normalizeCatalogLanguage("ko")).toBe("ko");
+    expect(normalizeCatalogLanguage("nl")).toBe("nl");
+    expect(normalizeCatalogLanguage("pl")).toBe("pl");
+    expect(normalizeCatalogLanguage("hi")).toBe("hi");
+    expect(normalizeCatalogLanguage("el")).toBe("el");
     expect(normalizeCatalogLanguage(null)).toBe("ar");
     expect(normalizeCatalogLanguage("xx")).toBe("ar");
   });

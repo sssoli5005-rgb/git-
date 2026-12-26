@@ -181,9 +181,9 @@ export function TouristHome({ onStartChat }: { onStartChat: () => void }) {
     zh: { aboutTitle: "关于网站", aboutDesc: "点击了解 ATHARA", howTitle: "使用方法", howDesc: "点击查看聊天和扫描器的使用方法", welcome: "欢迎来到 ATHARA", aboutHeading: "探索每件文物背后的故事", aboutBody: "ATHARA 是一款埃及文化遗产数字导览，介绍埃及文物、象形文字、历史遗址及相关故事。你可以向导览助手提问或扫描图片；我们会明确区分有文献依据的事实、解释和传说。" }
   } as const;
   const homeInfoCopy = homeInfoCopyMap[lang as keyof typeof homeInfoCopyMap] ?? homeInfoCopyMap.en;
-  const scanCopy = scannerCopy[lang];
-  const resultCopy = scannerResultCopy[lang];
-  const wikipediaUnavailableCopy = scannerWikipediaCopy[lang];
+  const scanCopy = scannerCopy[lang as keyof typeof scannerCopy] ?? scannerCopy.en;
+  const resultCopy = scannerResultCopy[lang as keyof typeof scannerResultCopy] ?? scannerResultCopy.en;
+  const wikipediaUnavailableCopy = scannerWikipediaCopy[lang as keyof typeof scannerWikipediaCopy] ?? scannerWikipediaCopy.en;
   const cameraAction =
     (
       {

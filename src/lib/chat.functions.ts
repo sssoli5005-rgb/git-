@@ -4,7 +4,7 @@ import { buildChatSystemInstruction, type AddressPreference } from "./chat-instr
 import { retrieveRelevantKnowledge } from "./knowledge-base";
 
 export const chatInput = z.object({
-  language: z.enum(["ar", "en", "fr", "es", "de", "zh", "it", "ru", "ja"]),
+  language: z.enum(["ar", "en", "fr", "es", "de", "zh", "it", "ru", "ja", "tr", "pt", "ko", "nl", "pl", "hi", "el"]),
   messages: z
     .array(
       z.object({

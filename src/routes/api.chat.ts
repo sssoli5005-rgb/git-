@@ -131,6 +131,13 @@ function createContinuationMessages(
     ru: "Продолжи предыдущий ответ точно с того места, где он остановился. Не повторяй уже написанное. Заверши мысль и дай полный ответ на русском языке.",
     ja: "前の回答が途切れたところから正確に続けてください。すでに書かれた内容は繰り返さず、話を完結させ、日本語で回答を仕上げてください。",
     zh: "从上次回答中断的地方准确继续，不要重复已经写过的内容。完成当前思路，并用中文给出完整回答。",
+    tr: "Önceki cevabın kaldığı yerden tam olarak devam et. Daha önce yazılanları tekrarlama; düşünceyi tamamla ve Türkçe olarak eksiksiz bir cevap ver.",
+    pt: "Continue a resposta anterior exatamente de onde parou. Não repita o que já foi escrito. Complete a ideia e dê uma resposta completa em português.",
+    ko: "이전 답변이 멈춘 지점에서 정확히 이어서 답하세요. 이미 작성한 내용은 반복하지 말고 생각을 완성한 뒤 한국어로 완전한 답변을 제공하세요.",
+    nl: "Ga precies verder waar je vorige antwoord stopte. Herhaal niets dat al geschreven is. Maak de uitleg af en geef een volledig antwoord in het Nederlands.",
+    pl: "Kontynuuj poprzednią odpowiedź dokładnie od miejsca, w którym się zatrzymała. Nie powtarzaj tego, co już zostało napisane. Dokończ myśl i udziel kompletnej odpowiedzi po polsku.",
+    hi: "अपने पिछले उत्तर को ठीक उसी जगह से जारी रखें जहाँ वह रुका था। पहले लिखी बात न दोहराएँ। विचार को पूरा करें और हिंदी में पूरी उत्तर दें।",
+    el: "Συνέχισε την προηγούμενη απάντησή σου ακριβώς από το σημείο που σταμάτησε. Μην επαναλαμβάνεις όσα έχουν γραφτεί. Ολοκλήρωσε την ιδέα και δώσε μια πλήρη απάντηση στα ελληνικά.",
   };
   return [
     ...messages,
@@ -1216,6 +1223,13 @@ function createUnverifiedHeritageReply(language: LangCode): string {
     ru: "В этот раз не удалось проверить ответ по надежному археологическому или институциональному источнику, поэтому я не буду выдавать предположение за факт. Попробуйте позже или уточните правителя, место или предмет.",
     ja: "今回は信頼できる考古学機関・公的機関の資料で回答を確認できませんでした。推測を事実として示すことはしません。時間をおいて再試行するか、王・遺跡・遺物を具体的に指定してください。",
     zh: "本次未能通过可靠的考古或机构来源核实这一答案，因此我不会把猜测当作事实。请稍后重试，或明确指出相关的国王、遗址或文物。",
+    tr: "Bu denemede güvenilir bir arkeoloji veya kurum kaynağıyla yanıtı doğrulayamadım; bu nedenle bir tahmini gerçek gibi sunmam. Lütfen daha sonra yeniden dene veya hükümdarı, sit alanını veya eseri belirt.",
+    pt: "Não consegui verificar esta resposta com uma fonte arqueológica ou institucional confiável nesta tentativa, portanto não apresentarei uma suposição como fato. Tente novamente mais tarde ou indique o governante, o sítio ou o objeto.",
+    ko: "이번 시도에서는 신뢰할 수 있는 고고학 또는 기관 자료로 답변을 확인하지 못했습니다. 추측을 사실처럼 말하지 않겠습니다. 잠시 후 다시 시도하거나 왕, 유적지 또는 유물을 구체적으로 알려주세요.",
+    nl: "Ik kon dit antwoord bij deze poging niet verifiëren via een betrouwbare archeologische of institutionele bron. Ik presenteer geen vermoeden als feit. Probeer het later opnieuw of vermeld de heerser, locatie of het object.",
+    pl: "W tej próbie nie udało się zweryfikować odpowiedzi w wiarygodnym źródle archeologicznym lub instytucjonalnym, więc nie przedstawię domysłu jako faktu. Spróbuj ponownie później lub podaj władcę, miejsce lub przedmiot.",
+    hi: "इस प्रयास में विश्वसनीय पुरातत्व या संस्थागत स्रोत से उत्तर सत्यापित नहीं हो सका, इसलिए अनुमान को तथ्य के रूप में नहीं बताऊँगा। थोड़ी देर बाद फिर प्रयास करें या शासक, स्थल या वस्तु स्पष्ट करें।",
+    el: "Δεν μπόρεσα να επαληθεύσω αυτή την απάντηση με αξιόπιστη αρχαιολογική ή θεσμική πηγή σε αυτή την προσπάθεια, επομένως δεν θα παρουσιάσω εικασία ως γεγονός. Δοκιμάστε ξανά αργότερα ή καθορίστε τον ηγεμόνα, τον αρχαιολογικό χώρο ή το αντικείμενο.",
   };
   return messages[language];
 }
@@ -1231,6 +1245,13 @@ function createTemporaryProviderUnavailableReply(language: LangCode): string {
     ru: "Я не буду выдавать предположение за факт. В этой попытке не удалось собрать достаточно надежных свидетельств для уверенного ответа. Я могу объяснить известный контекст и отделить подтвержденные факты от интерпретаций и нерешенных вопросов.",
     ja: "推測を事実として示すことはしません。今回の試行では、確かな回答を裏付ける十分な信頼できる証拠を確認できませんでした。それでも、確認されている背景を説明し、事実・解釈・未解決の点を区別できます。",
     zh: "我不会把猜测当作事实。本次尝试未能找到足够可靠的证据来确认答案。我仍可以解释已有的可靠背景，并区分已证实的事实、解释和未解决的问题。",
+    tr: "Tahmini gerçek olarak sunmam. Bu denemede güvenilir kanıtlar toplanamadığı için kesin bir yanıt doğrulanamadı. Yine de bilinen arka planı açıklayabilir, doğrulanmış bilgileri yorum ve açık sorulardan ayırabilirim.",
+    pt: "Não apresentarei uma suposição como fato. Nesta tentativa não foi possível reunir evidências confiáveis suficientes para confirmar uma resposta. Ainda posso explicar o contexto conhecido e separar fatos documentados de interpretações e questões não resolvidas.",
+    ko: "추측을 사실처럼 말하지 않겠습니다. 이번 시도에서는 확실한 답변을 확인하기에 충분한 신뢰 자료를 찾지 못했습니다. 그래도 알려진 배경을 설명하고, 문서로 확인된 사실과 해석 및 미해결 문제를 구분할 수 있습니다.",
+    nl: "Ik presenteer geen vermoeden als feit. Bij deze poging waren niet genoeg betrouwbare bewijzen beschikbaar om een antwoord zeker te bevestigen. Ik kan wel de bekende achtergrond uitleggen en gedocumenteerde feiten scheiden van interpretaties en openstaande vragen.",
+    pl: "Nie przedstawię domysłu jako faktu. W tej próbie nie udało się zebrać wystarczających wiarygodnych dowodów, aby potwierdzić odpowiedź. Mogę jednak wyjaśnić znane tło i oddzielić udokumentowane fakty od interpretacji i nierozwiązanych kwestii.",
+    hi: "मैं अनुमान को तथ्य के रूप में नहीं बताऊँगा। इस प्रयास में निश्चित उत्तर की पुष्टि के लिए पर्याप्त विश्वसनीय प्रमाण नहीं मिल सके। फिर भी ज्ञात पृष्ठभूमि समझा सकता हूँ और प्रमाणित तथ्य, व्याख्या तथा अनसुलझे प्रश्न अलग बता सकता हूँ।",
+    el: "Δεν θα παρουσιάσω εικασία ως γεγονός. Σε αυτή την προσπάθεια δεν συγκεντρώθηκαν επαρκή αξιόπιστα στοιχεία για να επιβεβαιωθεί μια απάντηση. Μπορώ όμως να εξηγήσω το γνωστό ιστορικό πλαίσιο και να διαχωρίσω τα τεκμηριωμένα γεγονότα από ερμηνείες και ανοικτά ζητήματα.",
   };
   return messages[language];
 }
@@ -1563,6 +1584,13 @@ export async function handleChatPost(
         ru: "Russian",
         ja: "Japanese",
         zh: "Chinese",
+        tr: "Turkish",
+        pt: "Portuguese",
+        ko: "Korean",
+        nl: "Dutch",
+        pl: "Polish",
+        hi: "Hindi",
+        el: "Greek",
       };
       const spellingEntitySuggestions = correctKnownResearchEntities(latestQuestion);
       const compactResearchInstruction = [

@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { buildChatSystemInstruction } from "./chat-instructions";
+import { LANGUAGES } from "@/i18n/translations";
 
 describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
+  it("includes all newly requested language choices", () => {
+    expect(LANGUAGES.map((language) => language.code)).toEqual(
+      expect.arrayContaining(["tr", "pt", "ko", "nl", "pl", "hi", "el"]),
+    );
+  });
+  it("supports the newly listed Turkish, Portuguese, Korean, Dutch, Polish, Hindi and Greek languages", () => {
+    for (const language of ["tr", "pt", "ko", "nl", "pl", "hi", "el"]) {
+      const prompt = buildChatSystemInstruction(language);
+      expect(prompt).toContain("selected interface language");
+    }
+  });
   it("uses the selected interface language consistently and keeps Egyptian Arabic natural", () => {
     const prompt = buildChatSystemInstruction("ar");
     expect(prompt).toContain("Use Arabic, the selected interface language, for the entire reply");

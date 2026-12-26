@@ -44,6 +44,13 @@ const FALLBACK_LANGUAGES: Record<string, string> = {
   it: "Italian",
   ru: "Russian",
   ja: "Japanese",
+  tr: "Turkish",
+  pt: "Portuguese",
+  ko: "Korean",
+  nl: "Dutch",
+  pl: "Polish",
+  hi: "Hindi",
+  el: "Greek",
 };
 
 export type AddressPreference = "feminine" | "masculine";

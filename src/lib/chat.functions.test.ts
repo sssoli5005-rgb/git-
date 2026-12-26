@@ -8,6 +8,15 @@ import {
 } from "./chat.functions";
 
 describe("Egypt Smart Guide conversation instructions", () => {
+  it("accepts the newly supported chat language codes", () => {
+    for (const language of ["tr", "pt", "ko", "nl", "pl", "hi", "el"]) {
+      expect(chatInput.safeParse({
+        language,
+        messages: [{ role: "user", content: "Hello" }],
+      }).success).toBe(true);
+    }
+  });
+
   it("applies the specialist protocol to every provider request and conversation", () => {
     const request = JSON.parse(
       createOllamaChatRequest({
