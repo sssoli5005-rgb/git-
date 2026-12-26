@@ -1839,7 +1839,7 @@ body {
 /* Final laptop map layout: map first and centered, all site lists underneath. */
 @media (min-width: 761px) {
   .athara-feature-panel.athara-map-panel {
-    width: min(98vw, 1380px);
+    width: min(94vw, 1120px);
     max-height: 96dvh;
   }
   .athara-feature-panel.athara-map-panel .athara-feature-content {
@@ -1866,7 +1866,7 @@ body {
     order: 3;
     align-self: center;
     width: 100%;
-    max-width: 1324px;
+    max-width: 1060px;
     max-height: none;
     aspect-ratio: 768 / 1145;
     margin: 4px auto 18px;
