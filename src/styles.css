@@ -1822,24 +1822,18 @@ body {
 }
 @media (max-width: 760px) {
   .athara-feature-panel.athara-map-panel .athara-illustrated-map {
-    width: calc(100% - 4px);
+    width: min(100%, 36dvh);
     max-width: 100%;
-    max-height: none;
+    max-height: 54dvh;
     aspect-ratio: 768 / 1145;
     flex: 0 0 auto;
-  }
-  .athara-feature-panel.athara-map-panel {
-    width: calc(100vw - 16px);
-  }
-  .athara-feature-panel.athara-map-panel .athara-feature-content {
-    padding-inline: 10px;
   }
 }
 
 /* Final laptop map layout: map first and centered, all site lists underneath. */
 @media (min-width: 761px) {
   .athara-feature-panel.athara-map-panel {
-    width: min(94vw, 1120px);
+    width: min(96vw, 1040px);
     max-height: 96dvh;
   }
   .athara-feature-panel.athara-map-panel .athara-feature-content {
@@ -1865,9 +1859,9 @@ body {
   .athara-feature-panel.athara-map-panel .athara-illustrated-map {
     order: 3;
     align-self: center;
-    width: 100%;
-    max-width: 1060px;
-    max-height: none;
+    width: min(100%, 680px);
+    max-width: 100%;
+    max-height: 84dvh;
     aspect-ratio: 768 / 1145;
     margin: 4px auto 18px;
     flex: 0 0 auto;
