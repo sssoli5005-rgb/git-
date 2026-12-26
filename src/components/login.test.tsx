@@ -10,6 +10,17 @@ afterEach(() => {
 });
 
 describe("Login", () => {
+  it("uses the dark login-input styling for both credential fields", () => {
+    render(
+      <LanguageProvider>
+        <Login onAuthenticated={vi.fn()} />
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByLabelText("اسم المستخدم")).toHaveClass("athara-login-input");
+    expect(screen.getByLabelText("كلمة المرور")).toHaveClass("athara-login-input");
+  });
+
   it("shows the setup warning when the login backend is unavailable or not configured", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("network unavailable")));
 

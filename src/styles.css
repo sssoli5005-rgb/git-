@@ -78,6 +78,20 @@
   --apricot: oklch(0.82 0.09 55);
 }
 
+.athara-login-input {
+  color: oklch(0.16 0.02 285);
+  -webkit-text-fill-color: oklch(0.16 0.02 285);
+  caret-color: oklch(0.16 0.02 285);
+  color-scheme: light;
+}
+
+.athara-login-input:-webkit-autofill,
+.athara-login-input:-webkit-autofill:hover,
+.athara-login-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: oklch(0.16 0.02 285);
+  caret-color: oklch(0.16 0.02 285);
+}
+
 .dark {
   --background: oklch(0.22 0.028 180);
   --foreground: oklch(0.95 0.01 110);

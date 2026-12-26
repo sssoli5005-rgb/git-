@@ -53,9 +53,9 @@ export function Login({ onAuthenticated }: { onAuthenticated: () => void }) {
         <form onSubmit={submit} className="athara-login-card w-full max-w-sm rounded-[28px] border border-border bg-card p-6 shadow-lg sm:p-8" dir="auto">
         <h1 className="mb-6 text-center text-2xl font-bold text-foreground">{t.auth.title}</h1>
         <label className="mb-2 block text-sm font-medium text-foreground" htmlFor="username">{t.auth.username}</label>
-        <input id="username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required className="mb-4 h-12 w-full rounded-xl border border-input bg-background px-4 text-foreground outline-none focus:border-primary" />
+        <input id="username" name="username" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required className="athara-login-input mb-4 h-12 w-full rounded-xl border border-input bg-background px-4 outline-none focus:border-primary" />
         <label className="mb-2 block text-sm font-medium text-foreground" htmlFor="password">{t.auth.password}</label>
-        <input id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required className="mb-5 h-12 w-full rounded-xl border border-input bg-background px-4 text-foreground outline-none focus:border-primary" />
+        <input id="password" name="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required className="athara-login-input mb-5 h-12 w-full rounded-xl border border-input bg-background px-4 outline-none focus:border-primary" />
         {error && <p className="mb-4 text-sm text-destructive" role="alert">{error}</p>}
         <button type="submit" disabled={submitting} className="h-12 w-full rounded-xl bg-primary font-medium text-primary-foreground disabled:opacity-60">
           {submitting ? t.auth.signingIn : t.auth.submit}
