@@ -8,6 +8,17 @@ import {
 } from "./knowledge-base";
 
 describe("retrieveRelevantKnowledge", () => {
+  it("states the pyramid funerary interpretation and avoids recovered-mummy claims", () => {
+    const answer = getRelevantKnowledgeAnswer([
+      { role: "user", content: "الأهرامات كانت مدافن ولا مولد طاقة؟ وهل اتلاقت مومياء خوفو؟" },
+    ]);
+
+    expect(answer.directAnswer).toContain("التفسير الأثري");
+    expect(answer.directAnswer).toContain("مقابر ملكية");
+    expect(answer.directAnswer).toContain("لا نثبت أن مومياء خوفو عُثر عليها");
+    expect(answer.directAnswer).toContain("لا تدعم ادعاء وجود آلة طاقة");
+  });
+
   it("answers ancient Egyptian polygamy without generalizing it to every social class", () => {
     const answer = getRelevantKnowledgeAnswer([
       { role: "user", content: "هل كان فيه تعدد زوجات أيام الحضارة الفرعونية؟" },

@@ -306,6 +306,22 @@ describe("buildChatSystemInstruction for Egypt Smart Guide", () => {
     expect(prompt).toContain("Use accurate terms such as midwife when supported");
   });
 
+  it("guards pyramid function claims and recovered-mummy claims", () => {
+    const prompt = buildChatSystemInstruction("ar");
+    expect(prompt).toContain("PYRAMID FUNCTION AND NEW DISCOVERIES — CRITICAL");
+    expect(prompt).toContain("Khufu's mummy has not been recovered");
+    expect(prompt).toContain("do not present that as an identified, preserved royal mummy");
+    expect(prompt).toContain("lack accepted archaeological, textual or reproducible scientific evidence");
+  });
+
+  it("guards hieroglyph response accuracy and visible-sign limits", () => {
+    const prompt = buildChatSystemInstruction("ar");
+    expect(prompt).toContain("HIEROGLYPHIC RESPONSE AND READING ACCURACY — CRITICAL");
+    expect(prompt).toContain("Mark reconstruction levels clearly");
+    expect(prompt).toContain("Do not invent Gardiner sign numbers");
+    expect(prompt).toContain("request a straighter, closer, higher-resolution photograph");
+  });
+
   it("requires verifiable evidence for mummy examples and canopic associations", () => {
     const prompt = buildChatSystemInstruction("ar");
     expect(prompt).toContain("MUMMIES, CANOPIC EQUIPMENT, AND EMBALMING — CRITICAL");
