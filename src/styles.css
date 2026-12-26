@@ -76,20 +76,22 @@
   --ring: oklch(0.52 0.08 175);
   --sage: oklch(0.85 0.045 150);
   --apricot: oklch(0.82 0.09 55);
+  --login-input-foreground: oklch(0.16 0.02 285);
 }
 
 .athara-login-input {
-  color: oklch(0.16 0.02 285);
-  -webkit-text-fill-color: oklch(0.16 0.02 285);
-  caret-color: oklch(0.16 0.02 285);
+  color: var(--login-input-foreground) !important;
+  -webkit-text-fill-color: var(--login-input-foreground) !important;
+  caret-color: var(--login-input-foreground) !important;
   color-scheme: light;
 }
 
 .athara-login-input:-webkit-autofill,
 .athara-login-input:-webkit-autofill:hover,
 .athara-login-input:-webkit-autofill:focus {
-  -webkit-text-fill-color: oklch(0.16 0.02 285);
-  caret-color: oklch(0.16 0.02 285);
+  color: var(--login-input-foreground) !important;
+  -webkit-text-fill-color: var(--login-input-foreground) !important;
+  caret-color: var(--login-input-foreground) !important;
 }
 
 .dark {
