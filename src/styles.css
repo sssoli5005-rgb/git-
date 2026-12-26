@@ -77,6 +77,7 @@
   --sage: oklch(0.85 0.045 150);
   --apricot: oklch(0.82 0.09 55);
   --login-input-foreground: oklch(0.16 0.02 285);
+  --login-input-background: oklch(1 0 0);
 }
 
 .athara-login-input {
@@ -1218,9 +1219,11 @@ body {
   font-size: 16px;
 }
 .athara-login-card input {
-  background: #0e0b07 !important;
+  background: var(--login-input-background) !important;
   border-color: #98713c !important;
-  color: #fff0cf !important;
+  color: var(--login-input-foreground) !important;
+  -webkit-text-fill-color: var(--login-input-foreground) !important;
+  caret-color: var(--login-input-foreground) !important;
   font-size: 16px;
 }
 .athara-login-card input:focus {
@@ -1229,6 +1232,16 @@ body {
 .athara-login-card input:focus-visible {
   outline: 3px solid #f1cf82;
   outline-offset: 2px;
+}
+.athara-login-card input:-webkit-autofill,
+.athara-login-card input:-webkit-autofill:hover,
+.athara-login-card input:-webkit-autofill:focus {
+  background: var(--login-input-background) !important;
+  color: var(--login-input-foreground) !important;
+  -webkit-text-fill-color: var(--login-input-foreground) !important;
+  caret-color: var(--login-input-foreground) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--login-input-background) inset !important;
+  box-shadow: 0 0 0 1000px var(--login-input-background) inset !important;
 }
 @media (max-width: 800px) {
   .egypt-quick-start {
